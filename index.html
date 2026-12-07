@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#121214">
-<meta name="kp-build" content="2026-12-07 22:44">
+<meta name="kp-build" content="2026-12-07 22:51">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>KitPilot</title>
@@ -1026,7 +1026,7 @@ function demoDrummer(i,sub,perf){
   simHit(42,62+rnd(18)+(off===0?18:0),perf+7+rnd(13));
   if(off===0&&beat%2===0)simHit(36,98+rnd(16),perf+3+rnd(9));
   if(off===0&&beat%2===1)simHit(38,104+rnd(20),perf+11+rnd(12))}
-function simHit(note,vel,t){vel=Math.max(1,Math.min(127,Math.round(vel)));setTimeout(()=>onHit(note,vel,t),Math.max(0,t-now()))}
+function simHit(note,vel,t){t+=S.calib||0;vel=Math.max(1,Math.min(127,Math.round(vel)));setTimeout(()=>onHit(note,vel,t),Math.max(0,t-now()))}
 
 function setBpm(b){b=Math.max(30,Math.min(280,Math.round(b)));S.met.bpm=b;$('#bpmOut').textContent=b;$('#bpmRange').value=b;const gb=document.getElementById('gvBpm');if(gb)gb.textContent=b;const sb=document.getElementById('stgBpm');if(sb)sb.textContent=b;if(!cal.on)store.set('met',S.met)}
 function renderMetUI(){setBpm(S.met.bpm);$('#sigSel').value=S.met.sig;$('#gridSel').value=S.met.grid;$('#accent').checked=S.met.accent;$('#vol').value=S.met.vol;
