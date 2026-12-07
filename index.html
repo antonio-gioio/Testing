@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#121214">
-<meta name="kp-build" content="2026-12-07 22:51">
+<meta name="kp-build" content="2026-12-07 23:02">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>KitPilot</title>
@@ -1932,8 +1932,15 @@ async function leBacking(ch,o,bk,t0){let r=null;try{r=await idb.get(bk.s)}catch(
   const sp=o.speed,base=(ch.shift||0)+(bk.off||0)/1000,lat=()=>outLatMs()+(S.met.sync||0),pos=T=>base+(T-t0)/1000*sp;
   await new Promise(res=>{au.addEventListener('canplay',res,{once:true});au.addEventListener('error',res,{once:true});setTimeout(res,4000)});
   if(!LE.au||LE.au.au!==au)return;au.playbackRate=sp;
+  // Keep the song on the notes by nudging its speed a few percent (pitch stays the same), never by jumping:
+  // a jump is heard as a hiccup and lands late again. Only a real stall (over 0.3 s off) jumps, aimed ahead by the
+  // delay a jump took last time.
   const go=()=>{if(!LE.au||LE.au.au!==au)return;const p=pos(now()+lat());au.currentTime=Math.max(0,p);au.play().catch(()=>toast('Tap the screen once to let the song play'));
-    LE.au.timer=setInterval(()=>{if(au.paused)return;const want=pos(now()+lat());if(Math.abs(au.currentTime-want)>.06)au.currentTime=Math.max(0,want)},1000)};
+    let e=null,lag=0,jt=0;const setR=r=>{if(Math.abs(au.playbackRate-r)>.0015)au.playbackRate=r};
+    LE.au.timer=setInterval(()=>{if(au.paused||au.seeking)return;const err=au.currentTime-pos(now()+lat());
+      if(jt&&now()-jt<1500){if(now()-jt>600){lag=Math.max(0,Math.min(.4,lag-err));jt=0}return}
+      if(Math.abs(err)>.3){au.currentTime=Math.max(0,pos(now()+lat())+lag);setR(sp);e=null;jt=now();return}
+      e=e==null?err:e*.6+err*.4;const k=Math.abs(e)<.015?0:Math.max(-.06,Math.min(.06,-e*(Math.abs(e)>.1?.6:.8)));setR(sp*(1+k))},250)};
   const p0=pos(now()+lat());if(p0<0)setTimeout(go,-p0*1000/sp);else go()}
 function leStopAu(){const A=LE.au;if(!A)return;LE.au=null;clearInterval(A.timer);try{A.au.pause()}catch(e){}setTimeout(()=>URL.revokeObjectURL(A.url),1000)}
 function lePass(T){const ch=LE.ch,o=LE.o,A=o.region?o.region[0]:0,B=o.region?o.region[1]:ch.len,tm=o.region?[[0,bpmAt(ch,A)]]:tmOf(ch),sp=o.speed,ms=b=>b2ms(tm,b)/sp,k=LE.passes.length,n0=LE.exp.length,add=[];
