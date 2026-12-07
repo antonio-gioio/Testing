@@ -321,6 +321,10 @@ table.pt{width:100%;border-collapse:collapse;font-size:15px}.pt th{font-size:13p
 .rbg{fill:none;stroke:var(--pad);stroke-width:7}.rfg{fill:none;stroke:var(--red);stroke-width:7;stroke-linecap:round}.rok{fill:none;stroke:var(--red);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
 .wkt{margin:2px 0}.wk .btn{white-space:nowrap}.wk h2{margin-bottom:2px}
 #lnSeg{margin:4px 0 12px}
+.dynm{position:relative;height:64px;margin:12px 0 14px}.dzs{display:flex;height:100%;border-radius:12px;overflow:hidden}.dzs span{display:grid;place-items:center;font-weight:600;font-size:14px;min-width:0;overflow:hidden;white-space:nowrap}
+.z-g{background:var(--pad)}.z-n{background:color-mix(in srgb,var(--red) 22%,var(--pad))}.z-a{background:color-mix(in srgb,var(--red) 50%,var(--pad))}
+#dynNeedle{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--ink);border-radius:2px;transition:left .08s}.dticks i{position:absolute;bottom:-12px;width:2px;height:8px;margin-left:-1px;background:var(--ink)}
+#indList .ind{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}#indList .ind .lvbar{margin:8px 0}.rev h3{font-size:22px}
 .lvl h3{font-size:22px}.lvl.lock{opacity:.6}.lvl .row.sb{align-items:baseline}
 .chi{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:none;border:0;padding:4px 0;text-align:left;cursor:pointer;min-height:52px;font-size:16px;font-weight:600}
 .chi[disabled]{cursor:default}.chn small{display:block;color:var(--mute);font-size:13px;font-weight:400}
@@ -371,7 +375,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:400px){n
   <div class="lvbox" id="lvlBox"></div>
   <div class="card" id="rtCard"><div class="row sb"><h2>Today</h2><span class="lbl" id="rtStreak"></span></div><div id="rtBox"></div></div>
   <div class="card wk" id="wkCard"></div>
-  <div class="seg2" id="lnSeg" role="group" aria-label="Learn section"><button data-s="play">Play-along<small>Levels and stars</small></button><button data-s="rud">Rudiments<small>Rep counter</small></button><button data-s="bb">Beat builder<small>Make it, share it</small></button><button data-s="tests">Skill tests<small>Speed, hi-hat, timing</small></button></div>
+  <div class="seg2" id="lnSeg" role="group" aria-label="Learn section"><button data-s="play">Play-along<small>Levels and stars</small></button><button data-s="rud">Rudiments<small>Rep counter</small></button><button data-s="ind">Independence<small>One limb steady</small></button><button data-s="dyn">Dynamics<small>Ghosts and accents</small></button><button data-s="bb">Beat builder<small>Make it, share it</small></button><button data-s="tests">Skill tests<small>Speed, hi-hat, timing</small></button></div>
   <div id="lnPlay">
     <div id="lvList"></div>
     <div class="card"><div class="row sb"><h2>My charts</h2><label class="btn sm" for="chFile">Import .mid</label></div><input type="file" id="chFile" hidden>
@@ -389,6 +393,18 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:400px){n
       <button class="btn pri go" id="rudGo">Start</button>
     </div>
     <p class="lbl">A rep counts as clean when every stroke lands within 90 ms of the click with no extra hits. Rudiment names come from the Percussive Arts Society's 40 International Drum Rudiments, and slow, fast, slow follows how PAS suggests practising them. KitPilot hears every stroke but can't tell which hand played it.</p>
+  </div>
+  <div id="lnInd" hidden>
+    <div class="card"><h2>Limb independence</h2><p class="lbl">One part stays the same while another changes. Play a pattern cleanly two bars in a row and KitPilot moves you to the next one, starting where you left off.</p>
+      <div class="bbtop"><span class="lbl">Tempo for every set</span><div class="bbtempo"><button class="round sm" id="indDown" aria-label="Slower">−</button><b class="num" id="indBpm">75</b><button class="round sm" id="indUp" aria-label="Faster">+</button></div></div></div>
+    <ul class="plain" id="indList"></ul>
+  </div>
+  <div id="lnDyn" hidden>
+    <div class="card"><h2>Volume control</h2><p class="lbl">Hit the snare and watch the meter. Ghost notes, normal hits and accents each have their own zone.</p>
+      <div class="dynm" id="dynMeter" aria-live="polite"><div class="dzs"><span class="z-g" id="dzG">Ghost</span><span class="z-n" id="dzN">Normal</span><span class="z-a" id="dzA">Accent</span></div><i id="dynNeedle" hidden></i><div class="dticks" id="dynTicks"></div></div>
+      <div class="row sb mt" style="flex-wrap:nowrap"><span class="lbl" id="dynLast">Hit the snare</span><button class="btn sm" id="dynCal">Set my zones</button></div>
+      <p class="lbl" id="dynInfo"></p></div>
+    <div class="card"><h2>Dynamics drills</h2><p class="lbl">Scored on timing and on playing each snare note at the right level. Small notes are ghosts, big outlined notes are accents, and the meter on the right shows the next note's zone.</p><ul class="plain chl" id="dynList"></ul></div>
   </div>
   <div id="lnBB" hidden>
     <div class="card">
@@ -1736,15 +1752,15 @@ $('#favEdit').addEventListener('click',e=>{const b=e.target.closest('[data-fe]')
 
 
 /* ---------- learn: shared state, XP and badges ---------- */
-const LRN=Object.assign({xp:0,best:{},badges:{},rud:{},speed:[],days:{},weeks:{},wkT:null,view:'hw',judge:'std',click:true,speed1:1,rudN:50,rudSfs:true,rudId:'para',rudBpm:80,hh:null,ic:{n:2,grid:1},spdDur:10,color:false,sec:'play',bb:null,rt2:false,fills:0,cleanRud:{},undoPads:null,guide:'smart',bk:{}},store.get('learn',{}));
+const LRN=Object.assign({xp:0,best:{},badges:{},rud:{},speed:[],days:{},weeks:{},wkT:null,view:'hw',judge:'std',click:true,speed1:1,rudN:50,rudSfs:true,rudId:'para',rudBpm:80,hh:null,ic:{n:2,grid:1},spdDur:10,color:false,sec:'play',bb:null,rt2:false,fills:0,cleanRud:{},undoPads:null,guide:'smart',bk:{},rev:{},revDone:0,ind:{},indBpm:75,dz:null},store.get('learn',{}));
 const LCH={list:store.get('charts',[])},LBT={list:store.get('beats',[])};
-function lClean(){const L=LRN;for(const k of['best','badges','rud','days','weeks','cleanRud'])if(!L[k]||typeof L[k]!=='object'||Array.isArray(L[k]))L[k]={};
+function lClean(){const L=LRN;for(const k of['best','badges','rud','days','weeks','cleanRud','rev','ind'])if(!L[k]||typeof L[k]!=='object'||Array.isArray(L[k]))L[k]={};
   for(const k in L.days){const d=L.days[k];if(!d||!Array.isArray(d.s)||d.s.length!==3)delete L.days[k];else d.s=d.s.map(x=>Math.max(0,+x||0))}
   for(const k in L.best){const b=L.best[k];if(!b||typeof b!=='object')delete L.best[k];else{b.acc=Math.max(0,Math.min(1,+b.acc||0));b.stars=Math.max(0,Math.min(3,Math.round(+b.stars||0)))}}
   if(!Array.isArray(L.speed))L.speed=[];L.speed=L.speed.filter(x=>x&&isFinite(x.hps)&&isFinite(x.even));L.xp=Math.max(0,Math.round(+L.xp||0));
   if(!L.ic||typeof L.ic!=='object')L.ic={};L.ic.n=[1,2,4].includes(L.ic.n)?L.ic.n:2;L.ic.grid=L.ic.grid===2?2:1;
   if(![10,20,30].includes(L.spdDur))L.spdDur=10;if(![20,50,100].includes(L.rudN))L.rudN=50;L.rudBpm=Math.max(40,Math.min(220,Math.round(+L.rudBpm||80)));
-  if(!['hw','staff'].includes(L.view))L.view='hw';if(!['mod','phone'].includes(L.clk))L.clk='mod';if(!['smart','on','off'].includes(L.guide))L.guide='smart';if(!L.bk||typeof L.bk!=='object'||Array.isArray(L.bk))L.bk={};if(!['easy','std','hard'].includes(L.judge))L.judge='std';if(!['play','rud','bb','tests'].includes(L.sec))L.sec='play';
+  if(!['hw','staff'].includes(L.view))L.view='hw';if(!['mod','phone'].includes(L.clk))L.clk='mod';if(!['smart','on','off'].includes(L.guide))L.guide='smart';if(!L.bk||typeof L.bk!=='object'||Array.isArray(L.bk))L.bk={};if(!['easy','std','hard'].includes(L.judge))L.judge='std';if(!['play','rud','ind','dyn','bb','tests'].includes(L.sec))L.sec='play';L.indBpm=Math.max(40,Math.min(200,Math.round(+L.indBpm||75)));L.revDone=Math.max(0,+L.revDone||0);if(L.dz&&!(L.dz.g>0&&L.dz.a>L.dz.g&&L.dz.a<127))L.dz=null;for(const k in L.rev){const R=L.rev[k];if(!R||!isFinite(R.due)||!isFinite(R.b))delete L.rev[k]}
   L.speed1=[.6,.7,.8,.9,1,1.1].includes(L.speed1)?L.speed1:1;if(L.wkT&&(typeof L.wkT!=='object'||typeof L.wkT.id!=='string'))L.wkT=null;if(L.hh&&typeof L.hh!=='object')L.hh=null;
   if(!Array.isArray(LCH.list))LCH.list=[];LCH.list=LCH.list.filter(c=>c&&typeof c.id==='string'&&Array.isArray(c.ev)&&c.ev.length&&c.len>0&&c.sig>0&&c.sig<=12&&c.bpm>=20&&c.bpm<=400).map(c=>Object.assign(c,{name:String(c.name||'Chart').slice(0,60),ev:c.ev.filter(e=>Array.isArray(e)&&isFinite(e[0])&&NOTES[e[1]]&&e[2]>0)}));
   if(!Array.isArray(LBT.list))LBT.list=[];LBT.list=LBT.list.map(b=>{const c=bbClean(b);return c&&Object.assign(c,{id:String(b.id||'b'+Math.random().toString(36).slice(2,8))})}).filter(Boolean)}
@@ -1761,7 +1777,7 @@ const BADGES=[
   ['speed10','Very fast hands','10 hits a second in the speed test.'],['even90','Even strokes','90% evenness in a 10-second speed test.'],
   ['clock','Inner clock','80% of your hits in the silent bars within 35 ms.'],['streak7','Week streak','Practise 7 days in a row.'],
   ['routine5','Daily habit','Finish the daily routine on 5 days.'],['week','Weekly winner','Complete a weekly challenge.'],
-  ['beat','Composer','Share a beat you built.'],['sheet','Transcriber','Turn your own playing into sheet music.'],['fills10','Fill lander','Land 10 fills in the fill trainer.']];
+  ['dyn','Volume control','3 stars on a dynamics drill.'],['ind','Independent limbs','Play every pattern in an independence set cleanly.'],['review10','Long memory','Pass 10 reviews.'],['beat','Composer','Share a beat you built.'],['sheet','Transcriber','Turn your own playing into sheet music.'],['fills10','Fill lander','Land 10 fills in the fill trainer.']];
 const LNEW=[];
 function award(n){if(!(n>0))return 0;const a=lvlOf(LRN.xp);LRN.xp+=Math.round(n);lSave();const b=lvlOf(LRN.xp);if(b>a)LNEW.push('Level '+b);renderLvl();return Math.round(n)}
 function badge(id){if(LRN.badges[id])return false;const B=BADGES.find(x=>x[0]===id);if(!B)return false;LRN.badges[id]=Date.now();LRN.xp+=50;lSave();LNEW.push('Badge: '+B[1]);if(!LE.on&&$('#modal').hidden)flushNew();renderLvl();return true}
@@ -1819,7 +1835,7 @@ const BUILTIN=[
   chartFrom('ft16f','Sixteenth tom fill, fast',110,16,FILLAT(GP('rock'),FT16),8,{lv:6,six:true,end:true}),
   chartFrom('funkf','Funk, faster',95,16,GP('funk'),8,{lv:6,six:true,end:true})];
 const LEVELS=[[1,'First beats',0],[2,'Rock basics',6],[3,'Fills',14],[4,'Hi-hat feet',22],[5,'Sixteenths and ghosts',32],[6,'Speed',42]];
-const chartById=id=>BUILTIN.find(c=>c.id===id)||LCH.list.find(c=>c.id===id)||null;
+const chartById=id=>BUILTIN.find(c=>c.id===id)||LCH.list.find(c=>c.id===id)||(DYN&&DYN.find(c=>c.id===id))||null;
 const starsOf=id=>{const b=LRN.best[id];return b?b.stars||0:0};
 function starTotal(){return BUILTIN.reduce((a,c)=>a+starsOf(c.id),0)}
 function lvUnlocked(){const s=starTotal();let u=1;for(const[n,,need]of LEVELS)if(s>=need)u=n;return u}
@@ -1881,10 +1897,10 @@ function lClick(ts,lvl){if(S.out&&LRN.clk!=='phone'){clickMidi(ts,lvl);return}en
 const canPlay=()=>{if(S.inp||S.demo)return true;toast('Connect the kit first, or try the demo kit');openConn();return false};
 function leStart(ch,o){if(!ch||!ch.ev||!ch.ev.length){toast('That chart is empty');return}if(!canPlay())return;
   stopOthers();if(LE.on)leFinish(true,true);
-  const bk=LRN.bk[ch.id];o=Object.assign({speed:1,click:LRN.click,loop:false,limit:0,region:null,mode:'game',title:ch.name,hat:!!ch.hat,pre:1,guide:bk&&bk.s&&LRN.guide!=='on'?'off':LRN.guide},o||{});
+  const bk=LRN.bk[ch.id];o=Object.assign({speed:1,click:LRN.click,loop:false,limit:0,region:null,mode:'game',title:ch.name,hat:!!ch.hat,dyn:!!ch.dyn,pre:1,guide:bk&&bk.s&&LRN.guide!=='on'?'off':LRN.guide},o||{});
   if(o.loop&&!o.region){const B=Math.floor(ch.len/ch.sig)*ch.sig||ch.len;o.region=[0,B]}
   ensureCtx();
-  Object.assign(LE,{on:true,ch,o,exp:[],q:[],qi:0,mi:0,passes:[],combo:0,maxc:0,cnt:[0,0,0,0,0],earned:0,xs:[],acc:{},bars:{},fx:null,hitF:{},beatT:[],stopReq:false,start:Date.now(),hatW:0,msg:'',msgT:0});
+  Object.assign(LE,{on:true,ch,o,exp:[],q:[],qi:0,mi:0,passes:[],combo:0,maxc:0,cnt:[0,0,0,0,0],earned:0,xs:[],acc:{},bars:{},fx:null,hitF:{},beatT:[],stopReq:false,start:Date.now(),hatW:0,msg:'',msgT:0,dyn:{n:0,ok:0,z:{g:[0,0],n:[0,0],a:[0,0]}},lastVel:null});
   LE.lanes=laneSet(ch);
   const b0=o.region?o.region[0]:0,bm=60000/bpmAt(ch,b0)/o.speed,pre=Math.round(ch.sig*o.pre),t0=now()+450+(bk&&bk.s&&!o.region?900:0)+pre*bm;LE.t0=t0;LE.ci={bm,n:pre};
   LE.look=Math.max(1300,Math.min(2600,bm*2.5));LE.lookS=Math.max(2600,Math.min(6500,bm*ch.sig*2));
@@ -1913,7 +1929,7 @@ function lePass(T){const ch=LE.ch,o=LE.o,A=o.region?o.region[0]:0,B=o.region?o.r
   for(let b=0;b<B-A-1e-6;b++)LE.beatT.push({t:T+ms(b),bar:((A+b)%ch.sig)===0,n:(A+b)%ch.sig+1});
   if(LE.beatT.length>900)LE.beatT.splice(0,LE.beatT.length-900);
   const seg=LE.exp.splice(n0).sort((a,b)=>a.t-b.t);for(const x of seg)LE.exp.push(x);
-  const P={k,t:T,end:T+ms(B-A),n0,n1:LE.exp.length,sp,done:false};LE.passes.push(P);
+  const P={k,t:T,end:T+ms(B-A),n0,n1:LE.exp.length,sp,done:false,tag:ch.pat};LE.passes.push(P);
   LE.q=LE.q.slice(LE.qi).concat(add).sort((a,b)=>a.t-b.t);LE.qi=0;leWin(n0,P.n1);return P}
 // Each note's window shrinks if the next note on the same pad is close, so one hit can't score two notes.
 function leWin(n0,n1){const sc=JSC[LRN.judge]||1,E=LE.exp,last={},a=Math.max(0,n0-64);
@@ -1935,11 +1951,12 @@ function leHit(note,pad,vel,t){if(!LE.on||!pad)return;const ta=t-S.calib,E=LE.ex
   if(LE.o.hat&&pad==='hihat'&&!best.gr){const want=best.n===46,got=note===46||note===23;if(want!==got){tier=2;best.hw=true;LE.hatW++}}
   best.j=tier;best.d=bd;best.vel=vel;LE.cnt[tier]++;LE.earned+=best.gr?0:JW[tier][2];if(!best.gr){LE.combo++;if(LE.combo>LE.maxc)LE.maxc=LE.combo}
   if(!best.gr){const A=LE.acc[pad]||(LE.acc[pad]=[0,0,0,0,0,0]);A[0]++;A[1]+=bd;A[2]+=bd*bd;A[3]+=vel;A[4]+=vel*vel;if(a<=15)A[5]++}
-  leBar(best,best.gr?0:JW[tier][2]);LE.hitF[pad]={t:now(),tier};LE.fx={t:now(),tier,d:bd,pad,hw:best.hw};tintPad(pad,bd)}
+  if(LE.o.dyn&&!best.gr&&pad===(LE.ch.dynPad||'snare')){const tz=tZone(best.v),hz=hZone(vel),Z=LE.dyn.z[tz];LE.dyn.n++;Z[1]++;if(tz===hz){LE.dyn.ok++;Z[0]++;best.dz=1}else best.dz=ZORD[hz]>ZORD[tz]?'loud':'soft';LE.lastVel={v:vel,t:now(),ok:best.dz===1}}
+  leBar(best,best.gr?0:JW[tier][2]);LE.hitF[pad]={t:now(),tier};LE.fx={t:now(),tier,d:bd,pad,hw:best.hw,dz:best.dz};tintPad(pad,bd)}
 function leBar(e,pts){if(e.gr)return;const B=LE.bars[e.bar]||(LE.bars[e.bar]={n:0,p:0});B.n++;B.p+=pts}
-function leResult(){const E=LE.exp.filter(e=>e.j>=0&&!e.gr),n=E.length,x=LE.cnt[4],pts=LE.earned,acc=n?pts/(100*(n+.5*x)):0,H=E.filter(e=>e.j<3),hn=H.length;
+function leResult(){const E=LE.exp.filter(e=>e.j>=0&&!e.gr),n=E.length,x=LE.cnt[4],pts=LE.earned,tacc=n?pts/(100*(n+.5*x)):0,H=E.filter(e=>e.j<3),hn=H.length,dyn=LE.o.dyn&&LE.dyn.n?LE.dyn.ok/LE.dyn.n:null,acc=dyn===null?tacc:(tacc+dyn)/2;
   const mean=hn?H.reduce((a,e)=>a+e.d,0)/hn:0,sd=hn?Math.sqrt(Math.max(0,H.reduce((a,e)=>a+e.d*e.d,0)/hn-mean*mean)):0,c=[0,0,0,0];E.forEach(e=>c[e.j]++);
-  return{n,x,pts,acc,stars:acc>=.92?3:acc>=.8?2:acc>=.6?1:0,mean,sd,cnt:c,maxc:LE.maxc,hits:hn,tight:H.filter(e=>Math.abs(e.d)<=15).length,full:!LE.o.region&&!LE.o.loop&&LE.o.speed>=.999,hatW:LE.hatW}}
+  return{n,x,pts,acc,tacc,dyn,dz:LE.dyn.z,stars:acc>=.92?3:acc>=.8?2:acc>=.6?1:0,mean,sd,cnt:c,maxc:LE.maxc,hits:hn,tight:H.filter(e=>Math.abs(e.d)<=15).length,full:!LE.o.region&&!LE.o.loop&&LE.o.speed>=.999,hatW:LE.hatW}}
 function leSaveSession(r){if(r.hits<8)return;const mins=Math.max(.5,Math.round((Date.now()-LE.start)/30000)/2),pads={};for(const p in LE.acc)if(PAD[p]&&p!=='other')pads[p]=LE.acc[p].map(Math.round);
   S.sessions.unshift({d:Date.now(),mins,bpm:String(Math.round(bpmAt(LE.ch,0)*LE.o.speed)),tight:Math.round(r.tight/r.hits*100),hits:r.hits,kind:{game:'Play-along',rud:'Rudiment',routine:'Routine',smart:'Hard bars',beat:'Beat'}[LE.o.mode]||'Play-along',pads});
   S.sessions=S.sessions.slice(0,300);store.set('sessions',S.sessions);renderHistory();checkStreak()}
@@ -1972,25 +1989,26 @@ function leFrame(){LE.raf=0;if($('#lep').hidden)return;LE.raf=requestAnimationFr
   if(t-LE.ui>120){LE.ui=t;const E=LE.exp;let n=0;for(let i=0;i<LE.mi&&i<E.length;i++)if(!E[i].gr)n++;const judged=Math.max(n,LE.cnt[0]+LE.cnt[1]+LE.cnt[2]+LE.cnt[3]),a=judged?LE.earned/(100*(judged+.5*LE.cnt[4])):0;
     $('#lepPct').textContent=judged?Math.round(a*100)+'%':'–';$('#lepStars').innerHTML=starsHtml(a>=.92?3:a>=.8?2:a>=.6?1:0);$('#lepCombo').textContent=LE.combo>=4?'Combo '+LE.combo:'';
     if(LE.msg&&t-LE.msgT>2600)leMsg('');if(LE.o&&LE.o.mode==='rud')rudLive()}}
-function drawHw(c,W,H,t){const L=LE.lanes,nl=L.length,mx=Math.max(8,W*.03),lw=(W-2*mx)/nl,hy=Math.round(H-Math.max(58,H*.09)),ppm=hy/LE.look,E=LE.exp;
+function drawHw(c,W,H,t){const L=LE.lanes,nl=L.length,mx=Math.max(8,W*.03),IW=W-2*mx-(LE.o&&LE.o.dyn?44:0),lw=IW/nl,hy=Math.round(H-Math.max(58,H*.09)),ppm=hy/LE.look,E=LE.exp;
   c.fillStyle='#121214';c.fillRect(0,0,W,H);
   for(let i=0;i<nl;i++){c.fillStyle=i%2?'#17171b':'#1c1c21';c.fillRect(mx+i*lw,0,lw,H)}
-  for(const B of LE.beatT){const y=hy-(B.t-t)*ppm;if(y<-4||y>hy)continue;c.fillStyle=B.bar?'#4d4d57':'#2b2b32';c.fillRect(mx,Math.round(y)-(B.bar?1:0),W-2*mx,B.bar?2:1)}
+  for(const B of LE.beatT){const y=hy-(B.t-t)*ppm;if(y<-4||y>hy)continue;c.fillStyle=B.bar?'#4d4d57':'#2b2b32';c.fillRect(mx,Math.round(y)-(B.bar?1:0),IW,B.bar?2:1)}
   for(let i=0;i<nl;i++){const p=L[i],cx=mx+(i+.5)*lw,F=LE.hitF[p],age=F?(t-F.t)/200:9;
     if(age<1){c.globalAlpha=1-age;c.fillStyle=F.tier>=3?'#6a6a75':JW[F.tier][3];gem(c,p,cx,hy,lw,1.3);c.globalAlpha=1}
     c.strokeStyle=LCOL[p];c.lineWidth=2;gem(c,p,cx,hy,lw,1,true)}
-  const kf=LE.hitF.kick;if(kf&&t-kf.t<200){c.globalAlpha=1-(t-kf.t)/200;c.fillStyle=kf.tier>=3?'#6a6a75':JW[kf.tier][3];rr(c,mx,hy+9,W-2*mx,5,3);c.fill();c.globalAlpha=1}
+  const kf=LE.hitF.kick;if(kf&&t-kf.t<200){c.globalAlpha=1-(t-kf.t)/200;c.fillStyle=kf.tier>=3?'#6a6a75':JW[kf.tier][3];rr(c,mx,hy+9,IW,5,3);c.fill();c.globalAlpha=1}
   for(let i=lbound(E,t-260);i<E.length&&E[i].t<t+LE.look;i++){const e=E[i];if(e.j>=0&&e.j<3)continue;const y=hy-(e.t-t)*ppm;c.globalAlpha=e.j===3?.3:1;
-    if(e.pad==='kick'){c.fillStyle=LCOL.kick;rr(c,mx+3,y-4,W-2*mx-6,8,4);c.fill()}
+    if(e.pad==='kick'){c.fillStyle=LCOL.kick;rr(c,mx+3,y-4,IW-6,8,4);c.fill()}
     else if(e.pad==='hhpedal'){const li=L.indexOf('hihat');if(li>=0){c.strokeStyle=LCOL.hhpedal;c.lineWidth=2;c.setLineDash([5,4]);rr(c,mx+li*lw+5,y-4,lw-10,8,3);c.stroke();c.setLineDash([])}}
     else{const li=L.indexOf(e.pad);if(li<0)continue;const cx=mx+(li+.5)*lw,s=e.gr?.5:e.v<=45?.68:e.v>=110?1.12:1;c.fillStyle=LCOL[e.pad];gem(c,e.pad,cx,y,lw,s);
       if(e.v>=110&&!e.gr){c.strokeStyle='#fff';c.lineWidth=2;gem(c,e.pad,cx,y,lw,s,true)}
       if(e.n===46){c.strokeStyle='#121214';c.lineWidth=2.5;c.beginPath();c.arc(cx,y,4.5,0,7);c.stroke()}}}
   c.globalAlpha=1;c.font='600 12px Barlow, sans-serif';c.textAlign='center';c.fillStyle='#a09fa8';for(let i=0;i<nl;i++)c.fillText(LSH[L[i]],mx+(i+.5)*lw,hy+27);
-  fxText(c,W/2,Math.round(hy*.42),false)}
+  if(LE.o&&LE.o.dyn)dynBar(c,W-mx-30,Math.round(hy*.3),28,Math.round(hy*.65),t);
+  fxText(c,mx+IW/2,Math.round(hy*.42),false)}
 function fxText(c,x,y,paper){const F=LE.fx;if(!F)return;const a=(now()-F.t)/600;if(a>1)return;c.globalAlpha=1-a*a;const tr=F.tier;
-  c.fillStyle=tr===4?(paper?'#66656c':'#a09fa8'):tr===3?(paper?'#cf241d':MISSC):JW[tr][paper?4:3];c.font='700 34px "Barlow Condensed", sans-serif';c.textAlign='center';
-  c.fillText(tr===4?'Extra':tr===3?'Miss':F.hw?'Wrong hi-hat':JW[tr][0],x,y);
+  const dzw=F.dz&&F.dz!==1&&tr<3;c.fillStyle=dzw?(paper?'#9a6200':'#f2b233'):tr===4?(paper?'#66656c':'#a09fa8'):tr===3?(paper?'#cf241d':MISSC):JW[tr][paper?4:3];c.font='700 34px "Barlow Condensed", sans-serif';c.textAlign='center';
+  c.fillText(tr===4?'Extra':tr===3?'Miss':F.hw?'Wrong hi-hat':dzw?(F.dz==='loud'?'Too loud':'Too soft'):JW[tr][0],x,y);
   if(tr<3&&Math.abs(F.d)>=3){c.font='500 15px Barlow, sans-serif';c.fillStyle=paper?'#44434a':'#d8d6d0';c.fillText(Math.abs(Math.round(F.d))+' ms '+(F.d<0?'early':'late'),x,y+21)}c.globalAlpha=1}
 function drawStaff(c,W,H,t){const ink='#141416',E=LE.exp;c.fillStyle='#fff';c.fillRect(0,0,W,H);
   const sp=Math.max(9,Math.min(20,H/14,W/20)),bot=Math.round(H*.5+2*sp),top=bot-4*sp,px=Math.round(W*.22),ppm=(W-px-8)/LE.lookS;
@@ -2030,16 +2048,19 @@ function leResults(r,abort){const ch=LE.ch,o=LE.o;let xp=0,note='';
   if(full){if(!prev||r.acc>prev.acc)LRN.best[ch.id]={acc:+r.acc.toFixed(3),stars:Math.max(r.stars,prev?prev.stars:0),d:Date.now()};else if(r.stars>prev.stars)prev.stars=r.stars;
     xp+=award(Math.max(0,r.stars-(prev?prev.stars:0))*25);badge('first');
     if(r.stars>=3){badge('star3');if(ch.six)badge('sixteen');if(ch.id==='funk'||ch.id==='funkf')badge('ghost');if(ch.feet)badge('feet');if(LRN.view==='staff')badge('reader')}
+    if(ch.dyn&&r.stars>=3)badge('dyn');
     if(r.acc>=.9&&Math.abs(r.mean)<=5&&r.n>=40)badge('pocket');if(lvUnlocked()>=6)badge('alllv');
     const W=wkInfo();if(W.ch&&W.ch.id===ch.id&&!W.done&&r.stars>=W.target){LRN.weeks[W.wn]=1;xp+=award(150);badge('week');note='Weekly challenge done. '}}
   else if(!abort&&o.speed<1&&!o.region)note=`Practice speed (${Math.round(o.speed*100)}%): stars count at full speed. `;
+  const rv=full&&!ch.dyn?revAfter(ch.id,r):null;
   xp+=award(Math.round(r.pts/60));lSave();
   const hb=!abort?hardBars():null,news=LNEW.splice(0);
   openModal(abort?'Stopped':'Result',`<div class="rbig"><span class="num">${Math.round(r.acc*100)}%</span>${starsHtml(r.stars)}</div>
     ${note?`<p class="lbl">${esc(note)}</p>`:''}
     <div class="stats four rcnt"><div><span class="num">${r.cnt[0]}</span><span class="lbl">Perfect</span></div><div><span class="num">${r.cnt[1]}</span><span class="lbl">Great</span></div><div><span class="num">${r.cnt[2]}</span><span class="lbl">Good</span></div><div><span class="num">${r.cnt[3]}</span><span class="lbl">Missed</span></div></div>
     <p>${r.x} extra hit${r.x===1?'':'s'} · best combo ${r.maxc}${r.hatW?` · ${r.hatW} hi-hat${r.hatW>1?'s':''} open when they should be closed, or the other way round`:''}</p>
-    <p class="lbl">${esc(feelTxt(r))}</p>${barStrip()}${padTable()}
+    ${r.dyn!=null?`<p><b>Volume: ${Math.round(r.dyn*100)}%</b> of snare notes at the right level (${['g','n','a'].filter(k=>r.dz[k][1]).map(k=>`${DZNAME[k]}s ${r.dz[k][0]} of ${r.dz[k][1]}`).join(', ')}). Your score mixes timing (${Math.round(r.tacc*100)}%) and volume equally.</p>`:''}
+    ${rv?`<p class="lbl">${esc(revTxt(rv))}</p>`:''}<p class="lbl">${esc(feelTxt(r))}</p>${barStrip()}${padTable()}
     <p class="xpline">+${xp} XP${news.length?' · '+esc(news.join(' · ')):''}</p>
     <div class="row mt"><button class="btn pri" data-a="again">Play again</button>${hb?`<button class="btn" data-a="hard">Practise bars ${hb.a+1}–${hb.a+2}</button>`:''}<button class="btn" data-a="slow">Slower</button>${o.speed<1.2?'<button class="btn" data-a="fast">Faster</button>':''}<button class="btn" data-a="done">Done</button></div>
     ${hb?`<p class="lbl">Bars ${hb.a+1} and ${hb.a+2} were your hardest (${Math.round(hb.acc*100)}%). KitPilot loops just those at 80% speed and speeds up 5% each time you play them cleanly.</p>`:''}`,
@@ -2339,15 +2360,15 @@ const DRILL={snare:{38:'X.x.X.x.X.x.X.x.',36:'x.......x.......'},kick:{36:'x...x
   crash1:{49:'x...x...x...x...',36:'x...x...x...x...',38:'....x.......x...'},crash2:{57:'x...x...x...x...',36:'x...x...x...x...',38:'....x.......x...'},ride:{51:'x.x.x.x.x.x.x.x.',36:'x.......x.......',38:'....x.......x...'}};
 function weakPad(){const to=Date.now()+1,from=to-28*864e5,cur=stAgg(from,to),rows=PORDER.filter(p=>cur[p]&&cur[p][0]>=20).map(p=>Object.assign({p},stPad(cur[p])));if(rows.length<2)return null;const bad=r=>r.sd/12+(100-r.ev)/12;return rows.reduce((a,b)=>bad(b)>bad(a)?b:a).p}
 const dayNo=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};
-function rtPlan(){const wp=weakPad(),p=wp||'snare',dn=dayNo(),R=RUDS[dn%RUDS.length],u=lvUnlocked(),pool=BUILTIN.filter(c=>c.lv<=u),g=pool.find(c=>starsOf(c.id)<3)||pool[dn%pool.length];
-  return[{k:'warm',name:PAD[p].name+' warm-up',sub:wp?'Your weakest pad lately':'Even eighth notes',ch:chartFrom('drill-'+p,PAD[p].name+' warm-up',80,16,DRILL[p]||DRILL.snare,4,{})},{k:'rud',name:R.name,sub:'Rudiment of the day',R},{k:'groove',name:g.name,sub:'Groove',ch:g}]}
+function rtPlan(){const wp=weakPad(),p=wp||'snare',dn=dayNo(),R=RUDS[dn%RUDS.length],u=lvUnlocked(),pool=BUILTIN.filter(c=>c.lv<=u),rd=revDue()[0],rc=rd?chartById(rd):null,g=rc||pool.find(c=>starsOf(c.id)<3)||pool[dn%pool.length];
+  return[{k:'warm',name:PAD[p].name+' warm-up',sub:wp?'Your weakest pad lately':'Even eighth notes',ch:chartFrom('drill-'+p,PAD[p].name+' warm-up',80,16,DRILL[p]||DRILL.snare,4,{})},{k:'rud',name:R.name,sub:'Rudiment of the day',R},{k:'groove',name:g.name,sub:rc?'Due for review':'Groove',ch:g,rev:!!rc}]}
 function rtDay(){const k=dayKey(Date.now());if(!LRN.days[k]||!Array.isArray(LRN.days[k].s)){LRN.days[k]={s:[0,0,0],done:false};const ks=Object.keys(LRN.days);if(ks.length>60)ks.slice(0,ks.length-60).forEach(x=>delete LRN.days[x])}return LRN.days[k]}
 const RT={on:false,order:[],plan:null};
 function rtOrder(){return LRN.rt2?[0,1,2,0,1,2]:[0,1,2]}
 function rtNextSeg(){const day=rtDay(),o=rtOrder(),seen=[0,0,0];for(let j=0;j<o.length;j++){const b=o[j];seen[b]++;if(day.s[b]<180*seen[b]-5)return j}return -1}
 function rtStart(){const j=rtNextSeg();if(j<0){const d=rtDay();d.s=[0,0,0];d.done=false;lSave();rtSeg(0);return}rtSeg(j)}
 function rtSeg(j){const o=rtOrder(),b=o[j],day=rtDay(),plan=RT.plan=rtPlan(),B=plan[b],seen=o.slice(0,j+1).filter(x=>x===b).length,left=Math.max(20,180*seen-day.s[b]);RT.on=true;
-  const end=(r,abort)=>{const secs=Math.max(0,Math.min(left+5,(now()-LE.t0)/1000));day.s[b]=Math.round(day.s[b]+secs);lSave();rtAfter(j,abort)};
+  const end=(r,abort)=>{const secs=Math.max(0,Math.min(left+5,(now()-LE.t0)/1000));day.s[b]=Math.round(day.s[b]+secs);if(B.rev&&r&&r.n>=12){const v=revAfter(B.ch.id,r,true);if(v)toast(revTxt(v))}lSave();rtAfter(j,abort)};
   const sub=`${B.sub} · part ${j+1} of ${o.length}`;
   if(B.k==='rud')rudStart(B.R.id,{limit:left*1000,onEnd:end});else leStart(B.ch,{mode:'routine',loop:true,limit:left*1000,title:B.name,sub,onEnd:end});
   $('#lepSub').textContent=sub}
@@ -2380,7 +2401,7 @@ function renderLvl(){const el=$('#lvlBox');if(!el)return;const l=lvlOf(LRN.xp),a
 $('#lvlBox').addEventListener('click',e=>{if(e.target.closest('[data-a2=badges]'))openModal('Badges',`<p class="lbl">Each badge is a skill to master. Earning one adds 50 XP.</p><ul class="plain bdg">${BADGES.map(([id,n,h])=>`<li class="${LRN.badges[id]?'got':''}"><span class="bdi" aria-hidden="true">${LRN.badges[id]?'★':'☆'}</span><span><b>${n}</b><span class="lbl">${h}${LRN.badges[id]?' Earned '+new Date(LRN.badges[id]).toLocaleDateString(undefined,{day:'numeric',month:'short'})+'.':''}</span></span></li>`).join('')}</ul>`)});
 function renderPlay(){const u=lvUnlocked(),tot=starTotal();
   const far=LEVELS.filter(([n])=>n>u+1);
-  $('#lvList').innerHTML=LEVELS.filter(([n])=>n<=u+1).map(([n,name,need])=>{const cs=BUILTIN.filter(c=>c.lv===n),got=cs.reduce((a,c)=>a+starsOf(c.id),0),lock=n>u;
+  $('#lvList').innerHTML=revCard()+LEVELS.filter(([n])=>n<=u+1).map(([n,name,need])=>{const cs=BUILTIN.filter(c=>c.lv===n),got=cs.reduce((a,c)=>a+starsOf(c.id),0),lock=n>u;
     return `<div class="card lvl${lock?' lock':''}"><div class="row sb"><h3>Level ${n}: ${esc(name)}</h3><span class="lbl">${lock?`${need-tot} more star${need-tot>1?'s':''} to unlock`:`${got} of ${cs.length*3} stars`}</span></div>
       <ul class="plain chl">${cs.map(c=>`<li><button class="chi" data-ch="${c.id}"${lock?' disabled':''}><span class="chn">${esc(c.name)}<small>${c.bpm} BPM · ${Math.floor(c.len/c.sig)} bars${LRN.best[c.id]?' · best '+Math.round(LRN.best[c.id].acc*100)+'%':''}</small></span>${starsHtml(starsOf(c.id))}</button></li>`).join('')}</ul></div>`}).join('')+
     (far.length?`<div class="card lvl lock"><h3>Still to come</h3><ul class="plain">${far.map(([n,name,need])=>`<li class="row sb"><span>Level ${n}: ${esc(name)}</span><span class="lbl">${need} stars</span></li>`).join('')}</ul></div>`:'');
@@ -2415,8 +2436,8 @@ $('#tab-learn').addEventListener('click',e=>{const b=e.target.closest('.chi[data
 $('#chFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.arrayBuffer().then(buf=>{const ch=midToChart(buf,f.name);LCH.list.unshift(ch);if(!chSave()){LCH.list.shift();return}renderLearn();toast(`Imported ${ch.ev.length} notes from ${ch.from}`);chOpen(ch.id)}).catch(err=>openModal('Can\'t use that file',`<p>${esc(err&&err.message||'That file couldn\'t be read.')}</p>`))};
 $('#lnSeg').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;LRN.sec=b.dataset.s;lSave();renderLearn()};
 function renderLearn(){if(!$('#tab-learn'))return;renderLvl();renderToday();renderWeek();const s=LRN.sec||'play';$$('#lnSeg [data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
-  $('#lnPlay').hidden=s!=='play';$('#lnRud').hidden=s!=='rud';$('#lnBB').hidden=s!=='bb';$('#lnTests').hidden=s!=='tests';
-  if(s==='play')renderPlay();else if(s==='rud')renderRud();else if(s==='bb')renderBB();else{renderSpd();renderHH();renderIC()}}
+  $('#lnPlay').hidden=s!=='play';$('#lnRud').hidden=s!=='rud';$('#lnInd').hidden=s!=='ind';$('#lnDyn').hidden=s!=='dyn';$('#lnBB').hidden=s!=='bb';$('#lnTests').hidden=s!=='tests';
+  if(s==='play')renderPlay();else if(s==='rud')renderRud();else if(s==='ind')renderInd();else if(s==='dyn')renderDyn();else if(s==='bb')renderBB();else{renderSpd();renderHH();renderIC()}}
 
 /* ---------- loudness and pad balance (Live processor) ---------- */
 $('#loudBtn').onclick=()=>{LRN.undoPads=JSON.stringify(PR.pads);for(const p of padsShown()){const s=pset(p);s.cur='soft';s.sen=Math.max(s.sen,1.3)}saveProc();renderStrips();lSave();$('#loudUndo').hidden=false;
@@ -2457,7 +2478,88 @@ function stgRender(){if(!STG.on)return;const L=tm.last;$('#stgLast').textContent
 
 lClean();
 /* ---------- learn: hit routing ---------- */
-function learnHit(note,pad,vel,t,suspect,blocked){hhNote(note);if(BAL.on)balHit(pad,vel);if(SPD.on&&!blocked)spdHit(pad,vel,t);if(IC.on&&!suspect&&!blocked)icHit(t);if(LE.on&&!blocked&&(!suspect||LE.o.mode==='rud'))leHit(note,pad,vel,t)}
+function learnHit(note,pad,vel,t,suspect,blocked){hhNote(note);if(DC.on)dcHit(pad,vel);else if(!LE.on)dynHit(pad,vel);if(BAL.on)balHit(pad,vel);if(SPD.on&&!blocked)spdHit(pad,vel,t);if(IC.on&&!suspect&&!blocked)icHit(t);if(LE.on&&!blocked&&(!suspect||LE.o.mode==='rud'))leHit(note,pad,vel,t)}
+
+/* ---------- learn: dynamics (volume control) ---------- */
+// Zones are in raw hit strength (0-127) as the module reports it. "Set my zones" fits them to your own soft and loud hits.
+const ZORD={g:0,n:1,a:2},DZNAME={g:'ghost',n:'normal',a:'accent'};
+function dzOf(){const z=LRN.dz;return z&&z.g>0&&z.a>z.g&&z.a<127?z:{g:50,a:100}}
+function tZone(v){return v<=50?'g':v>=110?'a':'n'}
+function hZone(vel){const z=dzOf();return vel<=z.g?'g':vel>=z.a?'a':'n'}
+var DYN=[
+  chartFrom('dyn1','Accents on the beat',80,16,{38:'X.x.X.x.X.x.X.x.'},4,{dyn:true}),
+  chartFrom('dyn2','Accents on the and',80,16,{38:'x.X.x.X.x.X.x.X.'},4,{dyn:true}),
+  chartFrom('dyn3','Loud, normal, ghost',70,16,{38:'X...x...o...x...'},4,{dyn:true}),
+  chartFrom('dyn4','Ghost notes in between',75,16,{38:'X.o.o.o.X.o.o.o.'},4,{dyn:true}),
+  chartFrom('dyn5','Getting louder',70,16,{38:'o.o.x.x.x.x.X.X.'},4,{dyn:true}),
+  chartFrom('dyn6','Sixteenths with one accent',70,16,{38:'XoooXoooXoooXooo'},4,{dyn:true}),
+  chartFrom('dyn7','Accents in threes',70,16,{38:'XooXooXooXooXoXo'},4,{dyn:true}),
+  chartFrom('dyn8','Ghost-note groove',75,16,{42:'x.x.x.x.x.x.x.x.',36:'x......x..x.....',38:'..o.X..o.o..X..o'},4,{dyn:true})];
+const DM={hits:[],raf:0};
+function dynHit(pad,vel){if(pad!=='snare'||LRN.sec!=='dyn'||$('#lnDyn').hidden)return;DM.hits.push(vel);if(DM.hits.length>10)DM.hits.shift();renderDynM()}
+function renderDynM(){if(DM.raf)return;DM.raf=requestAnimationFrame(()=>{DM.raf=0;const z=dzOf(),pc=v=>(v/127*100).toFixed(1)+'%';
+  $('#dzG').style.width=pc(z.g);$('#dzN').style.width=pc(z.a-z.g);$('#dzA').style.width=pc(127-z.a);
+  const L=DM.hits[DM.hits.length-1],nd=$('#dynNeedle');nd.hidden=L==null;if(L!=null)nd.style.left=pc(L);
+  $('#dynTicks').innerHTML=DM.hits.map((v,i)=>`<i style="left:${pc(v)};opacity:${((i+1)/DM.hits.length).toFixed(2)}"></i>`).join('');
+  $('#dynLast').textContent=L==null?'Hit the snare':`Last hit ${L}: ${DZNAME[hZone(L)]}`})}
+var DC={on:false,step:0,v:[[],[]]};
+$('#dynCal').onclick=()=>{if(!S.inp&&!S.demo){toast('Connect the kit first');return}Object.assign(DC,{on:true,step:0,v:[[],[]]});dcUI()};
+function dcUI(){const st=DC.step;if(st>1){dcDone();return}const n=DC.v[st].length;
+  openModal('Set my zones',`<p class="lbl">Step ${st+1} of 2 · snare</p><h2 class="dpad">${st?'Loud accents':'Quiet ghost notes'}</h2><p>${st?'Hit the snare 4 times as loud as you comfortably play.':'Hit the snare 4 times as quietly as you can while still making a sound.'}</p><p class="num" style="font-size:52px;line-height:1;margin:8px 0">${n} of 4</p>`,()=>{DC.on=false});
+  if(S.demo&&!n)for(let i=0;i<4;i++)simHit(38,(st?112:26)+rnd(6),now()+300+i*300)}
+function dcHit(pad,vel){if(pad!=='snare')return;const a=DC.v[DC.step];if(!a||a.length>=4)return;a.push(vel);if(a.length>=4){DC.step++;setTimeout(()=>{if(DC.on)dcUI()},300)}else dcUI()}
+function dcDone(){const s=median(DC.v[0]),L=median(DC.v[1]);DC.on=false;
+  if(L-s<20){openModal('Set my zones',`<p>Your quiet hits (${Math.round(s)}) and loud hits (${Math.round(L)}) were too close together for three zones. Try again with a bigger difference. If your loud hits never get above about 90, the snare's sensitivity on the module may be set low.</p>`);return}
+  LRN.dz={g:Math.round(s+(L-s)*.3),a:Math.round(s+(L-s)*.72)};lSave();closeModal();renderDyn();toast(`Zones set: ghost up to ${LRN.dz.g}, accent from ${LRN.dz.a}`)}
+function renderDyn(){if(!$('#dynList'))return;const z=dzOf();
+  $('#dynInfo').textContent=LRN.dz?`Fitted to your hits: ghost up to ${z.g}, accent from ${z.a}.`:`Standard zones: ghost up to ${z.g}, accent from ${z.a}. Set my zones fits them to how you play.`;
+  $('#dynList').innerHTML=DYN.map(c=>`<li><button class="chi" data-ch="${c.id}"><span class="chn">${esc(c.name)}<small>${c.bpm} BPM${LRN.best[c.id]?' · best '+Math.round(LRN.best[c.id].acc*100)+'%':''}</small></span>${starsHtml(starsOf(c.id))}</button></li>`).join('');renderDynM()}
+function dynBar(c,x,y,w,h,t){const z=dzOf(),Y=v=>y+h-v/127*h;
+  const zs=[['g',0,z.g,'#2c3440'],['n',z.g,z.a,'#3b3b45'],['a',z.a,127,'#5b2b28']];
+  let nx=null;for(let i=lbound(LE.exp,t-40);i<LE.exp.length;i++){const e=LE.exp[i];if(e.j===-1&&!e.gr&&e.pad===(LE.ch.dynPad||'snare')){nx=tZone(e.v);break}}
+  for(const[k,a,b,col]of zs){c.fillStyle=col;c.fillRect(x,Y(b),w,Y(a)-Y(b));if(nx===k){c.strokeStyle='#f3f1ed';c.lineWidth=2;c.strokeRect(x+1,Y(b)+1,w-2,Y(a)-Y(b)-2)}
+    c.fillStyle='#d8d6d0';c.font='700 12px Barlow, sans-serif';c.textAlign='center';c.fillText(k.toUpperCase(),x+w/2,(Y(a)+Y(b))/2+4)}
+  const L=LE.lastVel;if(L&&t-L.t<900){c.globalAlpha=1-(t-L.t)/900;c.fillStyle=L.ok?'#41d07f':'#f2b233';c.fillRect(x-5,Y(L.v)-2,w+10,4);c.globalAlpha=1}}
+
+/* ---------- learn: limb independence ---------- */
+// One part stays fixed while another works through patterns. Two clean bars in a row moves you on.
+var INDS=[
+  {id:'k8',name:'Kick under eighth-note hats',steps:16,base:{42:'x.x.x.x.x.x.x.x.',38:'....x.......x...'},v:36,pats:[[0,8],[0,8,10],[0,2,8],[0,6,8],[0,8,14],[0,4,8,12],[0,6,10],[0,2,8,10],[0,10],[0,6,12],[0,2,6,8],[0,6,8,14]]},
+  {id:'k16',name:'Kick on the sixteenths',steps:16,base:{42:'x.x.x.x.x.x.x.x.',38:'....x.......x...'},v:36,pats:[[0,8,11],[0,3,8],[0,7,8],[0,8,9],[0,3,6,8],[0,8,11,14],[0,6,9],[0,3,10],[0,7,10],[0,5,8,13],[0,3,7,10],[0,1,8,11]]},
+  {id:'sn',name:'Snare moves, hats and kick stay',steps:16,base:{42:'x.x.x.x.x.x.x.x.',36:'x.......x.......'},v:38,pats:[[4,12],[4,12,14],[4,10,12],[4,7,12],[4,12,15],[2,4,12],[4,6,12],[4,11,12],[4,12,13],[4,9,12,14],[3,4,12],[4,7,12,15]]},
+  {id:'ft',name:'Hands over a steady foot',steps:16,base:{51:'x.x.x.x.x.x.x.x.',44:'x...x...x...x...'},v:38,pats:[[4,12],[4,10],[2,12],[6,12],[4,14],[4,7,12],[2,6,12],[4,12,15],[6,10,14],[2,4,9,12],[4,11,14],[3,6,12]]},
+  {id:'jazz',name:'Jazz ride with comping',steps:12,base:{51:'x..x.xx..x.x',44:'...x.....x..'},v:38,pats:[[5],[2],[8],[11],[2,8],[5,11],[0,5],[8,11],[2,5],[6,11],[2,9],[5,8,11]]}];
+function indChart(D,i){const p=Object.assign({},D.base),s=Array(D.steps).fill('.');D.pats[i].forEach(k=>{s[k]='x'});p[D.v]=s.join('');const c=chartFrom('ind-'+D.id,D.name,LRN.indBpm,D.steps,p,1,{});c.pat=i;return c}
+function indStart(id){const D=INDS.find(x=>x.id===id);if(!D)return;let idx=(LRN.ind[id]||0)>=D.pats.length?0:(LRN.ind[id]||0),clean=0,cleanBars=0;
+  const sub=()=>`Pattern ${idx+1} of ${D.pats.length} · ${LRN.indBpm} BPM`;
+  leStart(indChart(D,idx),{mode:'ind',loop:true,title:D.name,sub:sub(),
+    onPass:(P,s)=>{if(P.tag!==idx)return;if(!s.clean){if(clean)leMsg('Not clean. Two in a row to move on.');clean=0;return}clean++;cleanBars++;
+      if(clean<2){leMsg('Clean. Once more.');return}
+      if(idx+1>=D.pats.length){LRN.ind[id]=D.pats.length;lSave();leMsg('Every pattern clean!');LE.stopReq=true;return}
+      idx++;clean=0;LRN.ind[id]=Math.max(LRN.ind[id]||0,idx);lSave();const nc=indChart(D,idx);LE.ch.ev=nc.ev;LE.ch.pat=idx;leMsg(`Next: pattern ${idx+1} of ${D.pats.length}, after this bar`);$('#lepSub').textContent=sub()},
+    onEnd:(r,abort)=>{const done=(LRN.ind[id]||0)>=D.pats.length,xp=award(cleanBars*2+(done?60:0));if(done)badge('ind');lSave();const news=LNEW.splice(0);
+      openModal(done?'Set complete':'Stopped',`<p>${done?`You played every pattern in ${esc(D.name)} cleanly. Try it again faster.`:`You reached pattern ${idx+1} of ${D.pats.length}. KitPilot starts you there next time.`}</p><p class="xpline">+${xp} XP${news.length?' · '+esc(news.join(' · ')):''}</p>
+        <div class="row mt"><button class="btn pri" data-a="go">${done?'Play it again':'Carry on'}</button><button class="btn" data-a="done">Done</button></div>`,()=>{if(!LE.on)leClose()},{go:()=>{closeModal();indStart(id)},done:()=>closeModal()})}})}
+function renderInd(){const box=$('#indList');if(!box)return;$('#indBpm').textContent=LRN.indBpm;const w=Math.max(280,Math.min(560,(box.clientWidth||330)-8));
+  box.innerHTML=INDS.map(D=>{const n=Math.min(LRN.ind[D.id]||0,D.pats.length),done=n>=D.pats.length,ch=indChart(D,done?0:n);
+    return `<li class="ind"><div class="row sb" style="flex-wrap:nowrap;align-items:flex-start"><span><b>${esc(D.name)}</b><span class="lbl" style="display:block">${done?'All '+D.pats.length+' patterns clean':'Pattern '+(n+1)+' of '+D.pats.length}</span></span><button class="btn sm${n?'':' pri'}" data-ind="${D.id}">${done?'Again':n?'Carry on':'Start'}</button></div>
+      <div class="lvbar"><i style="width:${(n/D.pats.length*100).toFixed(1)}%"></i></div><div class="sheetbox">${engrave(ch.ev.map(e=>({b:e[0],n:e[1],v:e[2]})),{sig:4,bars:1,perLine:1,width:w})}</div></li>`}).join('')}
+$('#indList').addEventListener('click',e=>{const b=e.target.closest('[data-ind]');if(b)indStart(b.dataset.ind)});
+holdBtn($('#indDown'),()=>{LRN.indBpm=Math.max(40,LRN.indBpm-1);lSave();$('#indBpm').textContent=LRN.indBpm});holdBtn($('#indUp'),()=>{LRN.indBpm=Math.min(200,LRN.indBpm+1);lSave();$('#indBpm').textContent=LRN.indBpm});
+
+/* ---------- learn: review queue (spaced repetition) ---------- */
+// A groove you've passed comes back after 1, 3, 7, 14 and 30 days. Passing moves it a step further out; missing brings it back tomorrow.
+const REVI=[1,3,7,14,30];
+function revOk(id){return!!chartById(id)&&!/^(drill|ind|rud)-/.test(id)}
+function revDue(){const d=dayNo();return Object.entries(LRN.rev).filter(([id,R])=>R&&R.due<=d&&revOk(id)).sort((a,b)=>a[1].due-b[1].due).map(([id])=>id)}
+function revAfter(id,r,force){if(!revOk(id))return null;const d=dayNo(),R=LRN.rev[id];
+  if(!R){if(r.stars>=2||(force&&r.acc>=.8)){LRN.rev[id]={b:0,due:d+1,last:d};lSave();return{st:'new',days:1}}return null}
+  if(R.due>d&&!force)return null;const ok=r.acc>=.8;
+  if(ok){R.b=Math.min(REVI.length-1,R.b+1);R.due=d+REVI[R.b];LRN.revDone=(LRN.revDone||0)+1;if(LRN.revDone>=10)badge('review10')}else{R.b=0;R.due=d+1}
+  R.last=d;lSave();return{st:ok?'pass':'fail',days:ok?REVI[R.b]:1}}
+function revTxt(v){if(!v)return'';return v.st==='new'?'Added to your review queue: it comes back tomorrow.':v.st==='pass'?`Review passed. It comes back in ${v.days} days.`:'Review not quite there. It comes back tomorrow.'}
+function revCard(){const due=revDue();if(!due.length)return'';
+  return `<div class="card rev"><div class="row sb"><h3>Due for review</h3><span class="lbl">${due.length} groove${due.length>1?'s':''}</span></div><p class="lbl">Grooves you've passed, coming back so they stick. 80% or better counts as a pass.</p><ul class="plain chl">${due.slice(0,5).map(id=>{const c=chartById(id);return `<li><button class="chi" data-ch="${id}"><span class="chn">${esc(c.name)}<small>${c.bpm} BPM</small></span>${starsHtml(starsOf(id))}</button></li>`}).join('')}</ul></div>`}
 
 /* ---------- phone-control test ---------- */
 function renderCaps(){const c=S.caps,yn=v=>v===true?'<b class="good">Yes</b>':v===false?'<b class="bad">No</b>':'<span class="lbl">Not tested</span>';
