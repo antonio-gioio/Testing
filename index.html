@@ -257,6 +257,8 @@ code,pre{font:13px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}pre{
   <details class="card" id="console">
     <summary><h2>MIDI console</h2></summary>
     <p class="lbl">Everything the kit sends, newest first. Send raw bytes in hex.</p>
+    <p class="lbl" id="portInfo"></p>
+    <label class="check"><input type="checkbox" id="hideNotes"> Hide drum hits, so anything else stands out</label>
     <div class="row"><input id="hexIn" class="sel" style="flex:1" placeholder="F0 7E 7F 06 01 F7" autocomplete="off" spellcheck="false"><button class="btn sm" id="hexSend">Send</button></div>
     <div class="row mt"><button class="btn sm" id="idBtn">Ask module to identify</button><button class="btn sm" id="logClear">Clear</button></div>
     <pre id="log">Nothing yet.</pre>
@@ -337,7 +339,8 @@ async function connect(){
 function pickPorts(){if(!S.midi)return;const want=store.get('port','');
   const score=p=>(p.name===want?4:0)+(/nitro/i.test(p.name)?2:0)+(/alesis/i.test(p.name)?1:0);
   const best=m=>[...m.values()].filter(p=>p.state!=='disconnected').sort((a,b)=>score(b)-score(a))[0]||null;
-  setIn(best(S.midi.inputs));S.out=best(S.midi.outputs);renderConn()}
+  setIn(best(S.midi.inputs));S.out=best(S.midi.outputs);listenAll();renderConn()}
+function listenAll(){for(const q of S.midi.inputs.values()){if(q===S.inp)continue;q.onmidimessage=e=>{const d=e.data;if(d[0]===0xF8||d[0]===0xFE)return;logMsg(d,'in',q.name);const st=d[0]&0xF0;if(S.probeLog&&st!==0x90&&st!==0x80){S.probeLog.push(hex(d)+'  '+decode(d)+'  ['+q.name+']');const n=$('#lrnN');if(n)n.textContent=S.probeLog.length+' messages'}}}}
 function setIn(p){if(S.inp&&S.inp!==p)S.inp.onmidimessage=null;S.inp=p;if(p)p.onmidimessage=onMsg}
 function setDemo(on){S.demo=on;renderConn();toast(on?'Demo kit on: tap the pads to play':'Demo kit off')}
 function openConn(){
@@ -694,8 +697,10 @@ const logA=[];
 function decode(d){const st=d[0]&0xF0,ch=(d[0]&15)+1;
   if(st===0x90){const m=NOTES[d[1]];return d[2]?`note ${d[1]} vel ${d[2]} ch${ch}${m?' · '+PAD[m[0]].name+(m[1]?' '+m[1]:''):''}`:`note off ${d[1]}`}
   if(st===0x80)return 'note off '+d[1];if(st===0xB0)return `CC ${d[1]} = ${d[2]} ch${ch}`;if(st===0xC0)return `program ${d[1]} ch${ch} (kit ${d[1]+1})`;if(d[0]===0xF0)return `SysEx, ${d.length} bytes`;return ''}
-function logMsg(d,dir){const t=new Date();logA.push(`${[t.getHours(),t.getMinutes(),t.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':')} ${dir==='in'?'←':'→'} ${hex(d)}  ${decode(d)}`);if(logA.length>120)logA.shift();if($('#console').open)renderLog()}
-const renderLog=()=>{$('#log').textContent=logA.length?logA.slice().reverse().join('\n'):'Nothing yet.'};
+function logMsg(d,dir,port){const t=new Date(),st=d[0]&0xF0;logA.push({n:st===0x90||st===0x80,s:`${[t.getHours(),t.getMinutes(),t.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':')} ${dir==='in'?'←':'→'} ${hex(d)}  ${decode(d)}${port?'  ['+port+']':''}`});if(logA.length>300)logA.shift();if($('#console').open)renderLog()}
+const renderLog=()=>{const h=$('#hideNotes').checked,L=logA.filter(x=>!h||!x.n);$('#log').textContent=L.length?L.slice().reverse().map(x=>x.s).join('\n'):(h&&logA.length?'Only drum hits so far.':'Nothing yet.');
+  const ins=S.midi?[...S.midi.inputs.values()].filter(q=>q.state!=='disconnected'):[];$('#portInfo').textContent=ins.length?'Listening on '+ins.length+' input port'+(ins.length>1?'s':'')+': '+ins.map(q=>q.name).join(', '):'Not connected.'};
+$('#hideNotes').onchange=renderLog;
 $('#console').addEventListener('toggle',renderLog);
 $('#logClear').onclick=()=>{logA.length=0;renderLog()};
 $('#hexSend').onclick=()=>{const parts=$('#hexIn').value.trim().split(/[\s,]+/).filter(Boolean),b=parts.map(p=>parseInt(p,16));
