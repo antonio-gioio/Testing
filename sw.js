@@ -1,5 +1,5 @@
 // KitPilot service worker: the app opens offline; online, the page always loads fresh.
-const V = 'kitpilot-v1';
+const V = 'kitpilot-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -9,11 +9,12 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const r = e.request;
-  if (r.method !== 'GET') return;
+  if (r.method !== 'GET' || r.cache === 'no-store') return;
   const u = new URL(r.url);
   // The page itself: network first so updates arrive at once, cached copy when offline.
   if (r.mode === 'navigate') {
-    e.respondWith(fetch(r).then(res => {
+    // no-cache: always ask the server, so a reload never shows a stale copy.
+    e.respondWith(fetch(r.url, {cache: 'no-cache', credentials: 'same-origin'}).then(res => res.redirected ? fetch(r) : res).then(res => {
       const cp = res.clone(); caches.open(V).then(c => c.put('./index.html', cp)); return res;
     }).catch(() => caches.match('./index.html')));
     return;

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#121214">
+<meta name="kp-build" content="2026-12-07 21:31">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>KitPilot</title>
@@ -57,6 +58,7 @@ nav.tabs button.on{color:var(--red)}nav svg,.ico{width:24px;height:24px;fill:non
 .modal{position:fixed;inset:0;z-index:10;background:rgb(0 0 0/.55);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
 .sheet .row.sb:first-child{margin-bottom:8px}.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px;cursor:pointer}
+#updBar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:19;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:14px;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25)}#updBar span{flex:1}
 #toast{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}#toast.on{opacity:1}
 </style>
 <header class="top">
@@ -609,6 +611,7 @@ body:not(.exp-on) .exp{display:none!important}
     <div class="row sb" style="flex-wrap:nowrap;align-items:flex-start"><div><h2>Experimental</h2><span class="lbl">Off: you only see what works with your Nitro Max. On: also shows untested extras and best guesses, marked Experimental. They may do nothing on your kit.</span></div><button class="switch" id="expSw" role="switch" aria-checked="false" aria-label="Show experimental features"><i></i></button></div>
     <ul class="plain expl lbl mt"><li>Explore more controls: tempo, start/stop and volume over USB. Your kit said no to all three.</li><li>MIDI console: raw messages and identity request.</li><li>Tom 4 and Crash 2 expansion pads.</li><li>By-ear suggestions in Save to Nitro Max hardware, for swaps the module can't copy exactly.</li></ul>
   </div>
+  <p class="lbl" id="appVer" style="text-align:center;margin:16px 0 8px"></p>
 </section>
 </main>
 
@@ -2655,6 +2658,16 @@ $$('nav.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 function renderAll(){setExtra('tom4',S.extras.tom4);setExtra('crash2',S.extras.crash2);renderStrips();renderProcUI();renderSrc();renderGates();renderMetUI();renderCalib();renderHistory();renderTiming();renderDoc();renderLive();renderKits();renderCaps();renderKitNow();renderConn();renderSl();renderGx();renderGv();renderGvRes();renderStats();renderXt();renderFav();renderLearn();renderTC();$('#trOn').checked=S.trainer.on}
 renderAll();setPMode(store.get('pmode','click'));{const ls=store.get('lastSong',null),m=S.songs.find(x=>x.id===ls);if(m)openSong(m)}showTab(store.get('tab','play'));bbFromHash();addEventListener('hashchange',bbFromHash);
 if(store.get('debug',false))window.__kp={song,met,G,gst,PR,MK,SL,GX,gv,tm,FAV,LE,LRN,LCH,LBT,RUD,SPD,IC,HH,BB,BAL,RT,BUILTIN,chartById,leStart,midToChart,engrave,recQuant,rec,click,S};
+/* ---------- new version banner ---------- */
+const KP_BUILD=(document.querySelector('meta[name="kp-build"]')||{}).content||'';
+{const v=$('#appVer');if(v&&KP_BUILD)v.textContent='App version '+KP_BUILD}
+let updShown=false,updBusy=false;
+async function checkUpdate(){if(updShown||updBusy||!KP_BUILD||!navigator.onLine||location.protocol==='file:')return;updBusy=true;
+  try{const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});if(r.ok){const m=(await r.text()).match(/name="kp-build" content="([^"]+)"/);if(m&&m[1]>KP_BUILD)showUpd()}}catch(e){}updBusy=false}
+function showUpd(){if(updShown)return;updShown=true;const b=document.createElement('div');b.id='updBar';b.setAttribute('role','status');b.innerHTML='<span>A new version of KitPilot is ready.</span><button class="btn pri" id="updGo">Reload</button>';document.body.appendChild(b);
+  $('#updGo').onclick=()=>{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(g=>g&&g.update()).catch(()=>{}).finally(()=>location.reload());else location.reload()}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+setTimeout(checkUpdate,4000);
 /* ---------- experimental switch ---------- */
 function setExp(on,quiet){EXP.on=on;store.set('exp',on);document.body.classList.toggle('exp-on',on);const b=$('#expSw');b.setAttribute('aria-checked',String(on));
   if(!on)['tom4','crash2'].forEach(p=>{if(S.extras[p])setExtra(p,false)});if(!quiet)toast(on?'Experimental features shown, marked Experimental':'Showing only what works with your Nitro Max')}
