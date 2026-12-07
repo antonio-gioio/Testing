@@ -48,7 +48,7 @@ details>summary{list-style:none;cursor:pointer;display:flex;justify-content:spac
 details>summary::-webkit-details-marker{display:none}details>summary::after{content:"+";font:700 26px/1 "Barlow Condensed",sans-serif;color:var(--mute)}details[open]>summary::after{content:"–"}
 details.card>summary h2{margin:0}
 .good{color:var(--ok)}.bad{color:var(--red)}
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{position:relative;min-height:64px;background:none;border:0;display:grid;place-items:center;align-content:center;gap:2px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer}
 nav.tabs button.on{color:var(--red)}nav svg,.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .badge{position:absolute;top:6px;left:calc(50% + 8px);background:var(--red);color:#fff;font-size:12px;line-height:18px;border-radius:9px;padding:0 6px;min-width:18px}
@@ -130,6 +130,7 @@ nav.tabs button.on{color:var(--red)}nav svg,.ico{width:24px;height:24px;fill:non
     <div class="row sb"><h2>Record</h2><span id="recTime" class="num" style="font-size:24px">0:00</span></div>
     <p class="lbl" id="recInfo">Records every hit. Save it as a MIDI file for your computer, or play it back.</p>
     <div class="row3"><button class="btn rec" id="recBtn">Record</button><button class="btn" id="recSave" disabled>Save .mid</button><button class="btn" id="recPlay" disabled>Play back</button></div>
+    <label class="check mt" id="pbClickWrap" hidden><input type="checkbox" id="pbClick" checked> Play the click with the playback, in time</label>
   </div>
 </section>
 
@@ -173,6 +174,20 @@ table.pt{width:100%;border-collapse:collapse;font-size:15px}.pt th{font-size:13p
   <div class="beats" id="beats" aria-hidden="true"></div>
   <button class="btn pri go" id="go">Start</button>
   <div class="vrow mt"><label class="check"><input type="checkbox" id="accent"> Accent beat 1</label><label class="vol"><span class="lbl">Click volume</span><input type="range" id="vol" min="0" max="1" step="0.05"></label></div>
+  <style>.seg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 10px}.seg2 button{min-height:60px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}.seg2 button small{display:block;font-weight:400;font-size:13px;color:var(--mute)}.seg2 button.on{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}</style>
+  <div class="card mt">
+    <h2>Click sound</h2>
+    <div class="seg2" id="srcSeg"><button data-src="phone">Phone audio<small>Aux in or Bluetooth</small></button><button data-src="module">On the module<small>Zero lag, over USB</small></button></div>
+    <div id="srcPhone">
+      <label class="rg"><span><b>Audio delay</b><small>Extra delay of your phone-to-module audio</small></span><input type="range" id="syncMs" min="0" max="400" step="5"><output id="syncOut">0 ms</output></label>
+      <p class="lbl">Bluetooth usually adds 150 to 250 ms and a cable almost none. Run the sync test and drag the slider until the phone click and the module's tick land as one sound. KitPilot then delays everything it sends to the module by that amount, so playback, click and timing scores stay locked together.</p>
+      <button class="btn sm" id="syncTest">Sync test</button>
+    </div>
+    <div id="srcModule" hidden>
+      <label class="zn"><span>Click note</span><select id="clickNote" class="sel"><option value="58">58 · Tom 3 rim</option><option value="39">39 · Tom 4 rim</option><option value="50">50 · Tom 1 rim</option><option value="47">47 · Tom 2 rim</option><option value="40">40 · Snare rim</option><option value="42">42 · Hi-hat closed</option><option value="51">51 · Ride</option><option value="57">57 · Crash 2</option></select><button class="btn sm" id="clickTry">Try</button></label>
+      <p class="lbl">The click plays in the module's own sound engine, so it's in your headphones with no delay. Your toms are single-zone, so the tom-rim notes are free and usually make a clean click. Which sound you hear depends on the kit.</p>
+    </div>
+  </div>
 
   <div class="card mt">
     <div class="row sb"><h2>Timing</h2><span class="lbl" id="tCount"></span></div>
@@ -198,7 +213,7 @@ table.pt{width:100%;border-collapse:collapse;font-size:15px}.pt th{font-size:13p
   </details>
   <div class="card">
     <div class="row sb"><h2>Calibration</h2><span class="num" id="calibOut" style="font-size:24px"></span></div>
-    <p class="lbl">Phones play the click slightly late, and Bluetooth adds more delay. Calibrate once for each setup so the timing numbers are fair.</p>
+    <p class="lbl">Set Audio delay in Click sound first. Calibration then measures whatever delay is left, so your timing numbers are fair. Calibrate once for each setup.</p>
     <button class="btn" id="calBtn">Calibrate</button>
     <p class="lbl tip">Want the click in your drum headphones? Pair your phone with the module over Bluetooth (press the module's Bluetooth button, then choose Alesis Nitro Max in Android's Bluetooth settings). Then calibrate again.</p>
   </div>
@@ -207,6 +222,49 @@ table.pt{width:100%;border-collapse:collapse;font-size:15px}.pt th{font-size:13p
     <div class="stats two"><div><span class="num" id="streak">0</span><span class="lbl">Day streak</span></div><div><span class="num" id="weekMins">0</span><span class="lbl">Minutes this week</span></div></div>
     <ul id="hist" class="plain hist"></ul>
   </div>
+</section>
+
+<style>
+.procbar h2{font-size:34px;margin:0}.procbar>.row.sb{flex-wrap:nowrap;align-items:flex-start}
+.switch{position:relative;width:68px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--pad);cursor:pointer;flex:none}
+.switch i{position:absolute;top:3px;left:3px;width:32px;height:32px;border-radius:50%;background:var(--bg);box-shadow:0 1px 3px rgb(0 0 0/.3);transition:left .15s}
+.switch[aria-checked=true]{background:var(--red);border-color:var(--red)}.switch[aria-checked=true] i{left:31px}
+.io{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:10px;align-items:end;margin:14px 0 6px}
+.io b{display:block;font-size:52px;line-height:.9}.io .arrow{font:700 28px/1 "Barlow Condensed",sans-serif;color:var(--mute);padding-bottom:6px}
+.io .pname{font-weight:600;padding-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats.four{grid-template-columns:repeat(4,minmax(0,1fr))}.stats.four .num{font-size:26px}
+@media(max-width:420px){.stats.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.strip{padding:12px 16px}.strip summary h3{font-size:24px}.strip summary .lbl{font-size:13px}.mini{font-size:18px;color:var(--mute);white-space:nowrap}
+.curve{display:block;width:100%;height:110px;background:var(--bg);border-radius:12px;margin:10px 0 6px}
+.curve .ref{stroke:var(--line);fill:none;vector-effect:non-scaling-stroke}.curve polyline{fill:none;stroke:var(--red);stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}.curve line{stroke:var(--mute);stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.rg{display:grid;grid-template-columns:7.2em minmax(0,1fr) 3.8em;gap:8px;align-items:center;margin:4px 0}
+.rg small,.zn small{display:block;color:var(--mute);font-size:13px;line-height:1.2}.rg output{text-align:right;font:700 18px "Barlow Condensed",sans-serif;white-space:nowrap}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0}.seg button{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:14px;cursor:pointer;padding:0 2px}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.zones,.layer{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.zn{display:grid;grid-template-columns:7.2em 76px minmax(0,1fr);gap:8px;align-items:center;margin:6px 0;font-size:15px}.zn input{width:76px}
+</style>
+<section id="tab-live" class="tab" aria-label="Live processor">
+  <h1>Live processor</h1>
+  <p class="lbl">With LOC off on the module, every hit goes through KitPilot before the module plays it: threshold, curve, double-trigger lockout, sound swaps and layers, per pad.</p>
+  <div class="card procbar mt">
+    <div class="row sb"><div><h2 id="procState">Off</h2><span class="lbl" id="procSub">Pads play the module directly.</span></div><button class="switch" id="procSw" role="switch" aria-checked="false" aria-label="Live processor"><i></i></button></div>
+    <div class="io" aria-live="polite"><div><span class="lbl">In</span><b class="num" id="pIn">–</b></div><div class="arrow">→</div><div><span class="lbl">Out</span><b class="num" id="pOut">–</b></div><div class="pname" id="pPad">Hit a pad</div></div>
+    <div class="stats four"><div><span class="num" id="dThr">0</span><span class="lbl">Below THR</span></div><div><span class="num" id="dLock">0</span><span class="lbl">Lockout</span></div><div><span class="num" id="dX">0</span><span class="lbl">Crosstalk</span></div><div><span class="num" id="dEcho">0</span><span class="lbl">Echoes blocked</span></div></div>
+    <div class="row"><button class="btn sm" id="locCheck">Check LOC is off</button><button class="btn sm" id="panicBtn">All notes off</button><button class="btn sm" id="dReset">Clear counts</button></div>
+  </div>
+  <details class="card" id="locHelp">
+    <summary><h2>Set up the module</h2></summary>
+    <ol class="steps">
+      <li>On the module, press <b>Utility</b> until <b>LOC</b> shows, then press <b>–</b> to set it to OFF. Press <b>Save</b> so it stays off after power-off.</li>
+      <li>Check <b>GM</b> is OFF too (Utility until GM), so the module plays your kit's own sounds.</li>
+      <li>Switch the processor on above, then tap <b>Check LOC is off</b>.</li>
+      <li>Keep KitPilot open with the screen on. With LOC off the module stays silent whenever KitPilot isn't running, so turn LOC back on to play without the phone.</li>
+      <li>Click and backing audio from the phone: the USB-C port is busy with the MIDI cable, so send audio over Bluetooth, or a headphone jack if your phone has one, into the module's Aux in.</li>
+    </ol>
+  </details>
+  <div class="row sb mt"><h2>Pads</h2><button class="btn sm" id="procReset">Reset all pads</button></div>
+  <p class="lbl">Tap a pad to open its controls. Changes apply on the next hit.</p>
+  <div id="padStrips"></div>
 </section>
 
 <style>
@@ -268,6 +326,7 @@ code,pre{font:13px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}pre{
 
 <nav class="tabs" aria-label="Sections">
   <button data-tab="play" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/></svg>Play</button>
+  <button data-tab="live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Live<span class="badge" id="liveDot" hidden>ON</span></button>
   <button data-tab="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 16l5-9"/></svg>Practice</button>
   <button data-tab="fix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Fix<span class="badge" id="fixBadge" hidden>0</span></button>
   <button data-tab="kits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Kits</button>
@@ -303,7 +362,7 @@ const GLOSS=[['SEN','Sensitivity','Higher means you need less force to get a lou
 const S={midi:null,inp:null,out:null,demo:false,hits:0,mAct:{},
   caps:Object.assign({tested:false,pc:null,pcCh:9,notes:null,noteCh:9,id:null},store.get('caps',{})),
   kit:store.get('kit',1),meta:store.get('kits',{}),calib:store.get('calib',0),
-  met:Object.assign({bpm:90,sig:4,grid:1,accent:true,vol:.8},store.get('met',{})),
+  met:Object.assign({bpm:90,sig:4,grid:1,accent:true,vol:.8,src:'phone',sync:0,clickNote:58},store.get('met',{})),
   trainer:Object.assign({on:false,step:4,every:4,target:140},store.get('trainer',{})),
   sessions:store.get('sessions',[]),doc:store.get('doc',null),extras:Object.assign({tom4:false,crash2:false},store.get('extras',{})),probeLog:null,kitFilter:'all',tapKit:{on:false,n:0,last:0}};
 
@@ -339,7 +398,7 @@ async function connect(){
 function pickPorts(){if(!S.midi)return;const want=store.get('port','');
   const score=p=>(p.name===want?4:0)+(/nitro/i.test(p.name)?2:0)+(/alesis/i.test(p.name)?1:0);
   const best=m=>[...m.values()].filter(p=>p.state!=='disconnected').sort((a,b)=>score(b)-score(a))[0]||null;
-  setIn(best(S.midi.inputs));S.out=best(S.midi.outputs);listenAll();renderConn()}
+  setIn(best(S.midi.inputs));S.out=best(S.midi.outputs);listenAll();renderConn();if(S.out&&!PR.on&&store.get('procOn',false))setProc(true);else renderProcUI()}
 function listenAll(){for(const q of S.midi.inputs.values()){if(q===S.inp)continue;q.onmidimessage=e=>{const d=e.data;if(d[0]===0xF8||d[0]===0xFE)return;logMsg(d,'in',q.name);const st=d[0]&0xF0;if(S.probeLog&&st!==0x90&&st!==0x80){S.probeLog.push(hex(d)+'  '+decode(d)+'  ['+q.name+']');const n=$('#lrnN');if(n)n.textContent=S.probeLog.length+' messages'}}}}
 function setIn(p){if(S.inp&&S.inp!==p)S.inp.onmidimessage=null;S.inp=p;if(p)p.onmidimessage=onMsg}
 function setDemo(on){S.demo=on;renderConn();toast(on?'Demo kit on: tap the pads to play':'Demo kit off')}
@@ -354,11 +413,15 @@ function openConn(){
     {go:async()=>{closeModal();await connect()},demo:()=>{setDemo(!S.demo);closeModal()}});
   if(S.midi){$('#selIn').onchange=e=>{const p=S.midi.inputs.get(e.target.value);if(p){setIn(p);store.set('port',p.name);renderConn()}};
     $('#selOut').onchange=e=>{S.out=S.midi.outputs.get(e.target.value)||null}}}
-function send(bytes){logMsg(bytes,'out');if(!S.out)return false;try{S.out.send(bytes);return true}catch(e){toast(bytes[0]===0xF0?'SysEx not allowed. Allow full MIDI control when Chrome asks.':'Send failed: '+e.message);return false}}
+function send(bytes,at){logMsg(bytes,'out');markSent(bytes,at||now());if(!S.out)return false;try{if(at)S.out.send(bytes,at);else S.out.send(bytes);return true}catch(e){toast(bytes[0]===0xF0?'SysEx not allowed. Allow full MIDI control when Chrome asks.':'Send failed: '+e.message);return false}}
 let idWait=null;
-function onMsg(e){const d=e.data,n0=now();let t=e.timeStamp||n0;if(Math.abs(t-n0)>1000)t=n0;if(d[0]===0xF8||d[0]===0xFE)return;logMsg(d,'in');
+function onMsg(e){const d=e.data,n0=now();let t=e.timeStamp||n0;if(Math.abs(t-n0)>1000)t=n0;if(d[0]===0xF8||d[0]===0xFE)return;
+  if(isEcho(d,t)){PR.echoes++;renderProcStatus();return}
+  logMsg(d,'in');
   const st=d[0]&0xF0;
-  if(st===0x90&&d[2]>0)onHit(d[1],d[2],t);
+  if(st===0x90&&d[2]>0){if(!loopGuard(t,d[1]))onHit(d[1],d[2],t)}
+  else if(PR.on&&(st===0x80||st===0x90))procOff(d[1]);
+  else if(PR.on&&(st===0xA0||st===0xB0||st===0xD0||st===0xE0))procOther(d);
   if(S.probeLog&&st!==0x90&&st!==0x80){S.probeLog.push(hex(d)+'  '+decode(d));const n=$('#lrnN');if(n)n.textContent=S.probeLog.length+' message'+(S.probeLog.length===1?'':'s')}
   if(st===0xC0){setKit(d[1]+1);toast('Module is on kit '+(d[1]+1))}
   else if(d[0]===0xF0&&idWait)idWait(d)}
@@ -367,16 +430,19 @@ function onMsg(e){const d=e.data,n0=now();let t=e.timeStamp||n0;if(Math.abs(t-n0
 function onHit(note,vel,t){
   const m=NOTES[note],pad=m?m[0]:null,zone=m?m[1]:'';
   S.hits++;
+  let outs=null;
+  if(PR.on){outs=procHit(note,vel,t);if(outs){if(!PR.mute&&!S.demo){const ch=outCh();outs.forEach(([n,v])=>send([0x90|ch,n,v]))}PR.active[note]=outs.map(o=>o[0])}renderProcHit(note,pad||'other',vel,outs)}
+  const blocked=PR.on&&!outs;
   const suspect=liveWatch(pad,vel,t);
   showHit(pad,zone,vel,note);
-  if(rec.on)rec.ev.push([Math.max(0,t-rec.t0),note,vel]);
+  if(rec.on){const rt=Math.max(0,t-rec.t0);if(PR.on){if(outs)outs.forEach(([n,v])=>rec.ev.push([rt,n,v]))}else rec.ev.push([rt,note,vel])}
   if(S.tapKit.on&&t-S.tapKit.last>150){S.tapKit.last=t;tapAt(t);if(++S.tapKit.n>=4){S.tapKit.on=false;$('#tapKit').classList.remove('on');toast('Tempo set to '+S.met.bpm)}}
-  if(cal.on)calHit(t);else if(met.running&&!suspect)timingHit(pad,vel,t);
+  if(cal.on)calHit(t);else if(met.running&&!suspect&&!blocked)timingHit(pad,vel,t);
   if(doc.on)docHit(note,pad,vel,t)}
 function flash(pad,v){const g=document.getElementById('g-'+pad);if(!g)return;
   g.style.transition='none';g.style.opacity=.25+.7*v;g.getBoundingClientRect();g.style.transition='opacity .45s ease-out';g.style.opacity=0;
 }
-function setExtra(pad,on){S.extras[pad]=on;store.set('extras',S.extras);const o=document.getElementById('o-'+pad);if(o)o.classList.toggle('off',!on);const c=$(pad==='tom4'?'#xTom4':'#xCrash2');if(c)c.checked=on}
+function setExtra(pad,on){S.extras[pad]=on;store.set('extras',S.extras);if(typeof renderStrips==='function'&&$('#padStrips').children.length)renderStrips();const o=document.getElementById('o-'+pad);if(o)o.classList.toggle('off',!on);const c=$(pad==='tom4'?'#xTom4':'#xCrash2');if(c)c.checked=on}
 $('#xTom4').onchange=e=>setExtra('tom4',e.target.checked);$('#xCrash2').onchange=e=>setExtra('crash2',e.target.checked);
 const HHS={46:'Open',23:'Half-open',42:'Closed',44:'Closed',21:'Splash'};
 function showHit(pad,zone,vel,note){if((pad==='tom4'||pad==='crash2')&&!S.extras[pad]&&!S.demo){setExtra(pad,true);toast(PAD[pad].name+' detected and added')}if(pad)flash(pad,vel/127);
@@ -385,7 +451,89 @@ function showHit(pad,zone,vel,note){if((pad==='tom4'||pad==='crash2')&&!S.extras
   if(HHS[note])$('#hhState').textContent=HHS[note];$('#hitCount').textContent=S.hits}
 $('#kitSvg').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-pad]');if(!g)return;const pad=g.dataset.pad,note=PLAYNOTE[pad];
   if(S.demo){onHit(note,Math.round(80+Math.random()*40),now());return}
-  flash(pad,.8);const nc=S.caps.noteCh??9;if(S.out){send([0x90|nc,note,100]);setTimeout(()=>send([0x80|nc,note,0]),80)}else toast('Connect the kit, or try the demo')});
+  flash(pad,.8);if(S.out){const ch=outCh(),outs=PR.on?shape(pset(pad),note,100):[[note,100]];outs.forEach(([n,v])=>{send([0x90|ch,n,v]);setTimeout(()=>send([0x80|ch,n,0]),80)})}else toast('Connect the kit, or try the demo')});
+
+/* ---------- live processor: LOC off loop-back ---------- */
+const CURVES={lin:['Linear',x=>x],soft:['Soft',x=>Math.pow(x,.6)],hard:['Hard',x=>Math.pow(x,1.7)],s:['S-curve',x=>x*x*(3-2*x)],max:['Fixed',()=>1]};
+const PZONES={kick:[36],snare:[38,40],hihat:[46,23,42],hhpedal:[44,21],tom1:[48,50],tom2:[45,47],tom3:[43,58],tom4:[41,39],crash1:[49],crash2:[57],ride:[51]};
+const PORDER=['kick','snare','hihat','hhpedal','tom1','tom2','tom3','tom4','crash1','crash2','ride'];
+const ZNAME=n=>{const m=NOTES[n];return m?PAD[m[0]].name+(m[1]?' '+m[1]:''):'Note '+n};
+const defPad=()=>({thr:0,sen:1,cur:'lin',cro:0,vol:100,map:{},layer:{on:false,note:51,lvl:60}});
+const PR={on:false,pads:store.get('proc',{}),last:{},active:{},sent:[],echoes:0,drops:{thr:0,lock:0,xtalk:0},rate:[],mute:false,hidden:false};
+const pset=pad=>{const d=defPad(),s=PR.pads[pad]||(PR.pads[pad]=d);for(const k in d)if(s[k]===undefined)s[k]=d[k];return s};
+let saveT=0;const saveProc=()=>{clearTimeout(saveT);saveT=setTimeout(()=>store.set('proc',PR.pads),250)};
+const outCh=()=>S.caps.noteCh??9;
+// Every message we send is fingerprinted, so if the module echoes it back it is dropped, never re-processed.
+function markSent(b,at){const st=b[0]&0xF0;if(st===0x90||st===0x80||st===0xA0||st===0xB0){PR.sent.push({k:b[0]+':'+b[1]+':'+b[2],t:at});if(PR.sent.length>128)PR.sent.shift()}}
+function isEcho(d,t){if(!PR.sent.length)return false;const k=d[0]+':'+d[1]+':'+d[2];for(let i=PR.sent.length-1;i>=0;i--){const x=PR.sent[i];if(x.k===k&&t>=x.t-5&&t-x.t<60){PR.sent.splice(i,1);return true}}return false}
+// Fuse: nobody hits one pad 8+ times, or the whole kit 25+ times, inside 100 ms. If that happens it's a loop: stop and silence.
+function loopGuard(t,n){PR.rate.push({t,n});while(PR.rate.length&&t-PR.rate[0].t>100)PR.rate.shift();
+  let same=0;for(const r of PR.rate)if(r.n===n)same++;
+  if(PR.on&&(same>8||PR.rate.length>25)){setProc(false);panic();openModal('MIDI loop stopped','<p>KitPilot received the same note far faster than anyone can play, which only happens when messages loop back. The live processor is off and every note was silenced.</p><p class="lbl">Make sure only one copy of KitPilot is open, then switch the processor back on.</p>');return true}return false}
+function shape(s,note,vel){const x=Math.min(1,vel/127*s.sen),y=(CURVES[s.cur]||CURVES.lin)[1](x),ov=Math.min(127,Math.round(y*127*s.vol/100)),outs=[];
+  if(ov>=1)outs.push([s.map[note]??note,ov]);if(s.layer.on){const lv=Math.min(127,Math.round(ov*s.layer.lvl/100));if(lv>=1)outs.push([s.layer.note,lv])}return outs}
+function procHit(note,vel,t){const m=NOTES[note],pad=m?m[0]:'other',s=pset(pad);
+  if(vel<s.thr){PR.drops.thr++;return null}
+  if(s.cro>0){const L=PR.last[pad];if(L&&t-L.t<s.cro){PR.drops.lock++;return null}
+    for(const q in PR.last){const Q=PR.last[q];if(q!==pad&&!(isHH(q)&&isHH(pad))&&t-Q.t<s.cro&&vel<Q.v*.35){PR.drops.xtalk++;return null}}}
+  PR.last[pad]={t,v:vel};return shape(s,note,vel)}
+function procOff(note){const outs=PR.active[note];if(!outs)return;delete PR.active[note];if(S.demo)return;const ch=outCh();outs.forEach(n=>send([0x80|ch,n,0]))}
+function procOther(d){if(S.demo||PR.mute)return;const st=d[0]&0xF0,ch=outCh();
+  if(st===0xA0){const m=NOTES[d[1]],s=pset(m?m[0]:'other');send([0xA0|ch,s.map[d[1]]??d[1],d[2]]);if(s.layer.on)send([0xA0|ch,s.layer.note,d[2]])}
+  else send([st|ch,...Array.from(d).slice(1)])}
+function panic(){for(const k in PR.active)delete PR.active[k];if(!S.out)return;const ch=outCh();send([0xB0|ch,123,0]);send([0xB0|ch,120,0])}
+function setProc(on){if(on&&!S.out&&!S.demo){toast('Connect the kit first');openConn();return}PR.on=on;store.set('procOn',on);PR.last={};if(!on)panic();renderProcUI();lockScreen();
+  if(on)toast(S.out?'Live processor on. LOC must be OFF on the module.':'Demo: hits are shaped but nothing is sent')}
+function renderProcUI(){const sw=$('#procSw');sw.setAttribute('aria-checked',String(PR.on));$('#procState').textContent=PR.on?'On':'Off';
+  $('#procSub').textContent=!S.out&&!S.demo?'Kit not connected. Tap Connect kit at the top.':PR.on?(S.out?'Hits go through KitPilot, then to the module on channel '+(outCh()+1)+'.':'Demo: hits are shaped, nothing is sent.'):'Pads play the module directly (LOC on).';
+  $('#liveDot').hidden=!PR.on;renderProcStatus()}
+function renderProcStatus(){$('#dThr').textContent=PR.drops.thr;$('#dLock').textContent=PR.drops.lock;$('#dX').textContent=PR.drops.xtalk;$('#dEcho').textContent=PR.echoes}
+let prRaf=0,prL=null;
+function renderProcHit(note,pad,vel,outs){prL={note,pad,vel,outs};if(prRaf)return;prRaf=requestAnimationFrame(()=>{prRaf=0;const L=prL,o=L.outs,ot=o?(o.length?o.map(x=>x[1]).join('+'):'muted'):'blocked';
+  $('#pIn').textContent=L.vel;$('#pOut').textContent=ot;$('#pOut').classList.toggle('bad',!o||!o.length);
+  $('#pPad').textContent=ZNAME(L.note)+(o&&o[0]&&o[0][0]!==L.note?' → '+ZNAME(o[0][0]):'')+(o&&o.length>1?' + '+ZNAME(o[o.length-1][0]):'');
+  const mm=document.getElementById('m-'+L.pad);if(mm)mm.textContent=L.vel+' → '+ot;renderProcStatus()})}
+const fmtK={thr:v=>String(v),sen:v=>'×'+(+v).toFixed(2),cro:v=>v?v+' ms':'off',vol:v=>v+'%',llvl:v=>v+'%'};
+const rng=(k,label,help,min,max,step,val)=>`<label class="rg"><span><b>${label}</b><small>${help}</small></span><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${label}"><output>${fmtK[k](val)}</output></label>`;
+function curvePts(s){let p='';for(let i=0;i<=24;i++){const v=i/24*127,o=v<s.thr?0:Math.min(127,(CURVES[s.cur]||CURVES.lin)[1](Math.min(1,v/127*s.sen))*127*s.vol/100);p+=(v/127*100).toFixed(1)+','+(100-o/127*100).toFixed(1)+' '}return p}
+const sumTxt=s=>`THR ${s.thr} · ${fmtK.sen(s.sen)} ${CURVES[s.cur][0]} · ${s.cro?s.cro+' ms lockout':'no lockout'} · ${s.vol}%${Object.keys(s.map).length?' · remapped':''}${s.layer.on?' · layer':''}`;
+function renderStrips(){const box=$('#padStrips');if(!box)return;const open=new Set($$('#padStrips details[open]').map(d=>d.dataset.p));
+  box.innerHTML=PORDER.filter(p=>!((p==='tom4'||p==='crash2')&&!S.extras[p])).map(p=>{const s=pset(p),tx=s.thr/127*100;
+    return `<details class="card strip" data-p="${p}"${open.has(p)?' open':''}><summary><div><h3>${PAD[p].name}</h3><span class="lbl" data-sum>${esc(sumTxt(s))}</span></div><span class="mini num" id="m-${p}"></span></summary>
+    <svg class="curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ref" d="M0 100L100 0"/><polyline data-curve points="${curvePts(s)}"/><line data-thr x1="${tx}" x2="${tx}" y1="0" y2="100"/></svg>
+    ${rng('thr','THR','Ignore hits softer than this',0,60,1,s.thr)}
+    ${rng('sen','SEN','Velocity gain',.5,2,.05,s.sen)}
+    <div class="seg" role="group" aria-label="Velocity curve">${Object.entries(CURVES).map(([k,[n]])=>`<button data-cur="${k}" class="${s.cur===k?'on':''}">${n}</button>`).join('')}</div>
+    ${rng('cro','CRO','Lockout after a hit. Also blocks quiet crosstalk',0,80,1,s.cro)}
+    ${rng('vol','VOL','Output level',0,150,5,s.vol)}
+    <div class="zones"><p class="lbl" style="margin:0 0 4px">Note sent to the module for each zone</p>${PZONES[p].map(z=>`<label class="zn"><span>${esc(ZNAME(z))}</span><input type="number" min="0" max="127" inputmode="numeric" class="sel" data-z="${z}" value="${s.map[z]??z}"><small data-zn="${z}">${esc(ZNAME(s.map[z]??z))}</small></label>`).join('')}</div>
+    <div class="layer"><label class="check"><input type="checkbox" data-k="lon"${s.layer.on?' checked':''}> Layer a second note</label>
+      <label class="zn"><span>Layer note</span><input type="number" min="0" max="127" inputmode="numeric" class="sel" data-k="lnote" value="${s.layer.note}"><small data-ln>${esc(ZNAME(s.layer.note))}</small></label>
+      ${rng('llvl','Layer level','% of the main hit',0,100,5,s.layer.lvl)}</div>
+    <div class="row mt"><button class="btn sm" data-try="${p}">Try soft + hard</button><button class="btn sm" data-reset="${p}">Reset pad</button></div></details>`}).join('')}
+function updStrip(det,s){det.querySelector('[data-sum]').textContent=sumTxt(s);det.querySelector('[data-curve]').setAttribute('points',curvePts(s));const l=det.querySelector('[data-thr]'),x=s.thr/127*100;l.setAttribute('x1',x);l.setAttribute('x2',x)}
+$('#padStrips').addEventListener('input',e=>{const el=e.target,det=el.closest('details');if(!det)return;const s=pset(det.dataset.p),k=el.dataset.k;
+  if(el.dataset.z){if(el.value==='')return;const z=+el.dataset.z,v=Math.max(0,Math.min(127,Math.round(+el.value)));if(v===z)delete s.map[z];else s.map[z]=v;det.querySelector(`[data-zn="${z}"]`).textContent=ZNAME(v)}
+  else if(k==='lon')s.layer.on=el.checked;
+  else if(k==='lnote'){if(el.value==='')return;s.layer.note=Math.max(0,Math.min(127,Math.round(+el.value)));det.querySelector('[data-ln]').textContent=ZNAME(s.layer.note)}
+  else if(k==='llvl')s.layer.lvl=+el.value;
+  else if(k)s[k]=+el.value;
+  if(k&&fmtK[k]){const o=el.parentElement.querySelector('output');if(o)o.textContent=fmtK[k](+el.value)}
+  updStrip(det,s);saveProc()});
+$('#padStrips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const det=b.closest('details'),p=det.dataset.p,s=pset(p);
+  if(b.dataset.cur){s.cur=b.dataset.cur;det.querySelectorAll('[data-cur]').forEach(x=>x.classList.toggle('on',x===b));updStrip(det,s);saveProc()}
+  else if(b.dataset.reset){PR.pads[p]=defPad();store.set('proc',PR.pads);renderStrips();toast(PAD[p].name+' reset')}
+  else if(b.dataset.try){if(!S.out){toast('Connect the kit to hear it');return}const ch=outCh(),n=PZONES[p][0];
+    [40,115].forEach((v,i)=>setTimeout(()=>{shape(s,n,v).forEach(([on,ov])=>{send([0x90|ch,on,ov]);setTimeout(()=>send([0x80|ch,on,0]),80)});flash(p,v/127)},i*450))}});
+$('#procSw').onclick=()=>setProc(!PR.on);
+$('#panicBtn').onclick=()=>{panic();toast('All notes off sent')};
+$('#dReset').onclick=()=>{PR.drops={thr:0,lock:0,xtalk:0};PR.echoes=0;renderProcStatus()};
+$('#procReset').onclick=()=>{PR.pads={};store.set('proc',{});renderStrips();toast('All pads reset')};
+$('#locCheck').onclick=()=>{if(!PR.on||!S.out){toast('Connect the kit and switch the processor on first');return}let n=5,T=0;PR.mute=true;
+  const res=h=>{$('#mBody').innerHTML=h?'<h2>LOC is still on</h2><p>The module played your snare without KitPilot, so with the processor on you would hear every hit twice.</p><ol class="steps"><li>Press <b>Utility</b> until <b>LOC</b> shows.</li><li>Press <b>–</b> to set it to OFF.</li><li>Press <b>Save</b> so it stays off.</li></ol>':'<h2>LOC is off</h2><p>Every sound you hear now comes through KitPilot.</p>'};
+  openModal('Check LOC','<p>KitPilot stops passing your hits to the module for 5 seconds. Hit the snare a few times now.</p><p class="num" id="locN" style="font-size:72px;line-height:1;margin:12px 0">5</p>',()=>{PR.mute=false;clearInterval(T)},{y:()=>res(true),n:()=>res(false)});
+  T=setInterval(()=>{n--;const el=$('#locN');if(el)el.textContent=n;if(n<=0){clearInterval(T);PR.mute=false;$('#mBody').innerHTML='<h2>Did you hear the snare during the countdown?</h2><div class="row mt"><button class="btn pri" data-a="n">No, silence</button><button class="btn" data-a="y">Yes, I heard it</button></div>'}},1000)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){PR.hidden=PR.on}else{lockScreen();if(PR.hidden){PR.hidden=false;toast('Welcome back. While KitPilot was hidden, hits were not passed to the module.')}}});
 
 /* ---------- live double-trigger / crosstalk watch ---------- */
 const live={last:{},double:{},cross:{},recent:[]};
@@ -406,8 +554,8 @@ $('#liveReset').onclick=()=>{live.double={};live.cross={};renderLive()};
 /* ---------- recording ---------- */
 const rec={on:false,ev:[],t0:0,timer:null};
 $('#recBtn').onclick=()=>{const b=$('#recBtn');
-  if(!rec.on){rec.ev=[];rec.t0=now();rec.on=true;b.classList.add('on');b.textContent='Stop';rec.timer=setInterval(()=>$('#recTime').textContent=fmt(now()-rec.t0),250);$('#recInfo').textContent='Recording. Play anything.'}
-  else{rec.on=false;clearInterval(rec.timer);b.classList.remove('on');b.textContent='Record';$('#recInfo').textContent=rec.ev.length?`${rec.ev.length} hits recorded.`:'Nothing recorded. Hit a pad while recording.'}
+  if(!rec.on){rec.ev=[];rec.t0=now();rec.on=true;rec.click=met.running?{bpm:S.met.bpm,sub:S.met.grid,sig:S.met.sig,accent:S.met.accent,phase:null,i0:0}:null;b.classList.add('on');b.textContent='Stop';rec.timer=setInterval(()=>$('#recTime').textContent=fmt(now()-rec.t0),250);$('#recInfo').textContent='Recording. Play anything.'}
+  else{rec.on=false;rec.dur=now()-rec.t0;clearInterval(rec.timer);$('#pbClickWrap').hidden=!(rec.click&&rec.click.phase!=null&&rec.ev.length);b.classList.remove('on');b.textContent='Record';$('#recInfo').textContent=rec.ev.length?`${rec.ev.length} hits recorded.`:'Nothing recorded. Hit a pad while recording.'}
   $('#recSave').disabled=$('#recPlay').disabled=rec.on||!rec.ev.length};
 function smf(ev,bpm){const ppq=480,us=Math.round(6e7/bpm),msTick=60000/bpm/ppq;
   const vlq=n=>{const b=[n&0x7f];while(n>>=7)b.unshift((n&0x7f)|0x80);return b};
@@ -429,10 +577,26 @@ function download(name,data,type){
     dlCap.save({filename:name,data}).then(()=>toast('Saved '+name)).catch(e=>{const c=e&&e.code;toast(c==='declined'?'Save cancelled':c==='host_unavailable'?'This app can\'t save files. Open KitPilot in a browser to save.':c==='rate_limited'?'One moment, then try again':'Saving isn\'t available here')});return}
   const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
   toast(name.endsWith('.mid')?'MIDI file saved to Downloads':'Backup saved to Downloads')}
-$('#recSave').onclick=()=>{const d=new Date();download(`kitpilot-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.mid`,smf(rec.ev,S.met.bpm),'audio/midi')};
-$('#recPlay').onclick=()=>{if(!S.out&&!S.demo){toast('Connect the kit first');return}
+$('#recSave').onclick=()=>{const d=new Date(),bpm=rec.click?rec.click.bpm:S.met.bpm;let ev=rec.ev;
+  if(rec.click&&rec.click.phase!=null){const C=rec.click,bm=60000/bpm,tk=bm/C.sub,fb=C.phase+((C.sub-C.i0%C.sub)%C.sub)*tk,off=((fb%bm)+bm)%bm;ev=ev.map(([t,n,v])=>[t-off+bm,n,v])}
+  download(`kitpilot-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.mid`,smf(ev,bpm),'audio/midi')};
+const pb={on:false,timer:0};
+function stopPb(){pb.on=false;clearInterval(pb.timer);$('#recPlay').textContent='Play back'}
+$('#recPlay').onclick=()=>{if(pb.on){stopPb();return}if(!rec.ev.length)return;if(!S.out&&!S.demo){toast('Connect the kit first');return}
   if(S.caps.notes===false&&!S.demo)toast('In the test your module ignored phone notes. Trying anyway.');
-  const nc=S.caps.noteCh??9;rec.ev.forEach(([t,n,v])=>setTimeout(()=>{if(S.out){send([0x90|nc,n,v]);setTimeout(()=>send([0x80|nc,n,0]),60)}const m=NOTES[n];if(m)flash(m[0],v/127)},200+t))};
+  ensureCtx();const c=met.ctx,c0=c.currentTime+.3,mod=S.met.src==='module'&&!!S.out,base=ctxToPerf(c0)+(mod?0:(S.met.sync||0)),ch=outCh();
+  const mq=rec.ev.map(([t,n,v])=>({ts:base+t,n,v})),aq=[],C=rec.click;
+  if($('#pbClick').checked&&C&&C.phase!=null){const tk=60000/C.bpm/C.sub,per=C.sig*C.sub,end=(rec.dur||rec.ev[rec.ev.length-1][0])+tk;
+    for(let j=0;C.phase+j*tk<=end;j++){const tt=C.phase+j*tk,idx=(C.i0+j)%per,lvl=idx===0&&C.accent?2:idx%C.sub===0?1:0;if(mod)mq.push({ts:base+tt,click:lvl});else aq.push({ca:c0+tt/1000,lvl})}}
+  mq.sort((a,b)=>a.ts-b.ts);let mi=0,ai=0;pb.on=true;$('#recPlay').textContent='Stop';
+  const last=Math.max(mq.length?mq[mq.length-1].ts:0,aq.length?ctxToPerf(aq[aq.length-1].ca)+(S.met.sync||0):0);
+  const step=()=>{const n0=now();
+    while(mi<mq.length&&mq[mi].ts<n0+200){const q=mq[mi++],at=Math.max(q.ts,n0+1);
+      if(q.click!==undefined)clickMidi(at,q.click);
+      else{if(S.out){send([0x90|ch,q.n,q.v],at);send([0x80|ch,q.n,0],at+60)}const m=NOTES[q.n];if(m)setTimeout(()=>flash(m[0],q.v/127),Math.max(0,at-n0))}}
+    while(ai<aq.length&&aq[ai].ca<c.currentTime+.2){const q=aq[ai++];if(q.ca>c.currentTime)click(q.ca,q.lvl)}
+    if(mi>=mq.length&&ai>=aq.length&&n0>last+300)stopPb()};
+  pb.timer=setInterval(step,25);step()};
 
 /* ---------- metronome ---------- */
 const met={running:false,ctx:null,next:0,tick:0,bars:0,timer:null,grid:[],t0:0,b0:0};
@@ -446,16 +610,19 @@ function click(t,level){const c=met.ctx,o=c.createOscillator(),g=c.createGain();
 function schedule(){const c=met.ctx;
   while(met.next<c.currentTime+.12){const sub=S.met.grid,per=S.met.sig*sub,i=met.tick%per,isBeat=i%sub===0;
     if(i===0&&met.tick>0){met.bars++;trainerStep()}
-    if(S.met.vol>0)click(met.next,i===0&&S.met.accent?2:isBeat?1:0);
-    const perf=ctxToPerf(met.next);met.grid.push({t:perf,s:met.tick>=per,i:met.tick});if(met.grid.length>96)met.grid.shift();
+    const outT=ctxToPerf(met.next),mod=S.met.src==='module'&&!!S.out,perf=mod?outT:outT+(S.met.sync||0),lvl=i===0&&S.met.accent?2:isBeat?1:0;
+    if(S.met.vol>0){if(mod)clickMidi(outT,lvl);else click(met.next,lvl)}
+    met.grid.push({t:perf,s:met.tick>=per,i:met.tick});if(met.grid.length>96)met.grid.shift();
+    if(rec.on&&rec.click&&rec.click.phase==null&&perf>=rec.t0){rec.click.phase=perf-rec.t0;rec.click.i0=i}
     if(isBeat){const k=i/sub;setTimeout(()=>{if(!met.running)return;$$('#beats i').forEach((d,j)=>d.classList.toggle('now',j===k))},Math.max(0,perf-now()))}
     if(S.demo)demoDrummer(i,sub,perf);
     met.next+=60/S.met.bpm/sub;met.tick++}}
-function startMet(){ensureCtx();met.running=true;met.tick=0;met.bars=0;met.grid=[];met.next=met.ctx.currentTime+.15;met.t0=Date.now();met.b0=S.met.bpm;
-  resetTiming();clearInterval(met.timer);met.timer=setInterval(schedule,25);schedule();const g=$('#go');g.textContent='Stop';g.classList.add('stop');lockScreen(true)}
-function stopMet(save){met.running=false;clearInterval(met.timer);$$('#beats i').forEach(i=>i.classList.remove('now'));const g=$('#go');g.textContent='Start';g.classList.remove('stop');lockScreen(false);if(save)saveSession()}
+function startMet(){if(sync.on)stopSync();ensureCtx();met.running=true;met.tick=0;met.bars=0;met.grid=[];met.next=met.ctx.currentTime+.15;met.t0=Date.now();met.b0=S.met.bpm;
+  resetTiming();clearInterval(met.timer);met.timer=setInterval(schedule,25);schedule();const g=$('#go');g.textContent='Stop';g.classList.add('stop');lockScreen()}
+function stopMet(save){met.running=false;clearInterval(met.timer);$$('#beats i').forEach(i=>i.classList.remove('now'));const g=$('#go');g.textContent='Start';g.classList.remove('stop');lockScreen();if(save)saveSession()}
 $('#go').onclick=()=>met.running?stopMet(true):startMet();
-let wl=null;async function lockScreen(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');else if(!on&&wl){await wl.release();wl=null}}catch(e){}}
+let wl=null;async function lockScreen(){const need=met.running||PR.on;try{if(need&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!need&&wl){const w=wl;wl=null;await w.release()}}catch(e){}}
+function clickMidi(ts,lvl){if(!S.out)return;const ch=outCh(),n=S.met.clickNote||58,v=Math.max(1,Math.min(127,Math.round(127*S.met.vol*(lvl===2?1:lvl===1?.75:.4))));send([0x90|ch,n,v],ts);send([0x80|ch,n,0],ts+40)}
 function trainerStep(){const T=S.trainer;if(!T.on||cal.on)return;if(met.bars%Math.max(1,T.every)===0&&S.met.bpm<T.target){setBpm(Math.min(T.target,S.met.bpm+T.step));toast('Speed up: '+S.met.bpm+' BPM')}}
 function demoDrummer(i,sub,perf){
   if(cal.on){if(i%sub===0)simHit(38,95+rnd(15),perf+44+rnd(8));return}
@@ -486,6 +653,19 @@ $('#tapKit').onclick=()=>{if(!S.inp&&!S.demo){toast('Connect the kit first');ret
 ['trStep','trEvery','trTarget'].forEach(id=>{const k={trStep:'step',trEvery:'every',trTarget:'target'}[id];const el=$('#'+id);el.value=S.trainer[k];
   el.onchange=()=>{const v=Math.round(+el.value);if(v>0){S.trainer[k]=v;store.set('trainer',S.trainer)}else el.value=S.trainer[k]}});
 $('#trOn').checked=S.trainer.on;$('#trOn').onchange=e=>{S.trainer.on=e.target.checked;store.set('trainer',S.trainer)};
+
+/* ---------- click source + Aux/Bluetooth sync ---------- */
+function renderSrc(){const m=S.met.src==='module';$$('#srcSeg [data-src]').forEach(b=>b.classList.toggle('on',b.dataset.src===S.met.src));$('#srcPhone').hidden=m;$('#srcModule').hidden=!m;
+  $('#syncMs').value=S.met.sync||0;$('#syncOut').textContent=(S.met.sync||0)+' ms';$('#clickNote').value=S.met.clickNote||58}
+$('#srcSeg').onclick=e=>{const b=e.target.closest('[data-src]');if(!b)return;S.met.src=b.dataset.src;store.set('met',S.met);renderSrc();if(S.met.src==='module'&&!S.out)toast('Connect the kit to hear the module click')};
+$('#syncMs').oninput=e=>{S.met.sync=+e.target.value;$('#syncOut').textContent=S.met.sync+' ms';store.set('met',S.met)};
+$('#clickNote').onchange=e=>{S.met.clickNote=+e.target.value;store.set('met',S.met)};
+$('#clickTry').onclick=()=>{if(!S.out){toast('Connect the kit first');return}const t0=now()+60;[2,1,1,1].forEach((l,i)=>clickMidi(t0+i*450,l))};
+const sync={on:false,timer:0,next:0};
+function stopSync(){sync.on=false;clearInterval(sync.timer);$('#syncTest').textContent='Sync test'}
+$('#syncTest').onclick=()=>{if(sync.on){stopSync();return}if(!S.out){toast('Connect the kit first');return}if(met.running)stopMet(true);
+  ensureCtx();sync.on=true;sync.next=met.ctx.currentTime+.25;$('#syncTest').textContent='Stop sync test';toast('Drag Audio delay until you hear one sound per beat');
+  sync.timer=setInterval(()=>{const c=met.ctx;while(sync.next<c.currentTime+.15){click(sync.next,1);const ts=ctxToPerf(sync.next)+(S.met.sync||0),ch=outCh(),n=S.met.clickNote||58;send([0x90|ch,n,100],ts);send([0x80|ch,n,0],ts+40);sync.next+=.6}},25)};
 
 /* ---------- timing analysis ---------- */
 const tm={n:0,tight:0,ok:0,loose:0,sum:0,sq:0,dots:[],pads:{},last:null};
@@ -684,11 +864,11 @@ function explore(){if(!S.out&&!S.demo){toast('Connect the kit first');openConn()
 $('#exploreBtn').onclick=explore;
 
 /* ---------- backup ---------- */
-const backup=()=>JSON.stringify({app:'KitPilot',v:1,saved:new Date().toString(),kits:S.meta,kit:S.kit,met:S.met,trainer:S.trainer,calib:S.calib,caps:S.caps,sessions:S.sessions,doc:S.doc},null,1);
+const backup=()=>JSON.stringify({app:'KitPilot',v:1,saved:new Date().toString(),kits:S.meta,kit:S.kit,met:S.met,trainer:S.trainer,calib:S.calib,caps:S.caps,sessions:S.sessions,doc:S.doc,proc:PR.pads},null,1);
 $('#bkSave').onclick=()=>{download('kitpilot-backup.json',backup(),'application/json')};
 $('#bkCopy').onclick=()=>{navigator.clipboard.writeText(backup()).then(()=>toast('Backup copied. Paste it into a note or email.'),()=>toast('Copy was blocked here. Use Save file.'))};
 $('#bkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(o.app!=='KitPilot')throw 0;
-  ['kits','kit','met','trainer','calib','caps','sessions','doc'].forEach(k=>{if(o[k]!==undefined)store.set(k,o[k])});
+  ['kits','kit','met','trainer','calib','caps','sessions','doc','proc'].forEach(k=>{if(o[k]!==undefined)store.set(k,o[k])});if(o.proc)PR.pads=o.proc;
   Object.assign(S,{meta:o.kits||{},kit:o.kit||1,calib:o.calib||0,sessions:o.sessions||[],doc:o.doc||null});Object.assign(S.met,o.met||{});Object.assign(S.trainer,o.trainer||{});Object.assign(S.caps,o.caps||{});
   renderAll();toast('Backup restored')}).catch(()=>toast('That isn\'t a KitPilot backup file'));e.target.value=''};
 
@@ -711,7 +891,7 @@ $('#idBtn').onclick=async()=>{if(!S.out){toast('Connect the kit first');return}c
 $('#conn').onclick=()=>S.midi||S.demo?openConn():connect();
 $('#helloConnect').onclick=()=>connect();$('#helloDemo').onclick=()=>setDemo(true);
 $$('nav.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
-function renderAll(){setExtra('tom4',S.extras.tom4);setExtra('crash2',S.extras.crash2);renderMetUI();renderCalib();renderHistory();renderTiming();renderDoc();renderLive();renderKits();renderCaps();renderKitNow();renderConn();$('#trOn').checked=S.trainer.on}
+function renderAll(){setExtra('tom4',S.extras.tom4);setExtra('crash2',S.extras.crash2);renderStrips();renderProcUI();renderSrc();renderMetUI();renderCalib();renderHistory();renderTiming();renderDoc();renderLive();renderKits();renderCaps();renderKitNow();renderConn();$('#trOn').checked=S.trainer.on}
 renderAll();showTab(store.get('tab','play'));
 if(navigator.requestMIDIAccess&&navigator.permissions)navigator.permissions.query({name:'midi',sysex:true}).then(p=>{if(p.state==='granted')connect()}).catch(()=>{});
 }
