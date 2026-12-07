@@ -1,5 +1,5 @@
 // KitPilot service worker: the app opens offline; online, the page always loads fresh.
-const V = 'kitpilot-v2';
+const V = 'kitpilot-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

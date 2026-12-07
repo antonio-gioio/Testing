@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#121214">
-<meta name="kp-build" content="2026-12-07 21:31">
+<meta name="kp-build" content="2026-12-07 22:20">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>KitPilot</title>
@@ -204,33 +204,37 @@ table.pt{width:100%;border-collapse:collapse;font-size:15px}.pt th{font-size:13p
     .sbig{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;margin:12px 0 4px}
     .pos{font:700 24px "Barlow Condensed",sans-serif;text-align:center;margin:4px 0 8px}
     .songlib .kgo{grid-template-columns:minmax(0,1fr) auto}
+    .ytbox{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;background:#000;border-radius:14px;overflow:hidden;margin:0 0 10px}.ytbox iframe,.ytbox>div{position:absolute;inset:0;width:100%;height:100%;border:0}
+    .wave.thin{height:44px}.ytmsg{margin:0 0 10px}.libh{display:flex;gap:8px}
     </style>
     <div id="songEmpty" class="card">
       <h2>Play along to your music</h2>
-      <p class="lbl">Load a song from your phone. KitPilot finds the tempo, slows it down without changing the pitch, loops the part you're stuck on, and scores your timing against the song.</p>
-      <label class="btn pri" for="songFile">Load a song</label>
+      <p class="lbl">Load a song from your phone, or play a YouTube video. KitPilot finds the tempo, slows it down without changing the pitch, loops the part you're stuck on, and scores your timing against the song.</p>
+      <div class="row" style="justify-content:flex-start"><label class="btn pri" for="songFile">Load a song</label><button class="btn" id="ytAdd">Play a YouTube video</button></div>
     </div>
     <input type="file" id="songFile" accept="audio/*" hidden>
     <div id="songPanel" hidden>
       <div class="songtop"><h2 id="songName"></h2><span class="lbl num" id="songTime">0:00</span></div>
+      <div class="ytbox" id="ytBox" hidden><div id="ytPlayer"></div></div><p class="lbl ytmsg" id="ytMsg" hidden></p>
       <canvas class="wave" id="wave" aria-label="Song waveform. Tap to jump to a spot."></canvas>
       <div class="sbig"><button class="round" id="songBack" aria-label="Back to the start of the loop">⏮</button><button class="btn pri go" id="songPlay">Play</button></div>
       <div class="pos" id="songPos">Bar 1 · Beat 1</div>
       <div class="row3"><button class="btn" id="setA">Set A</button><button class="btn" id="setB">Set B</button><button class="btn" id="loopBtn" aria-pressed="false">Loop off</button></div>
       <p class="lbl" id="loopInfo">Play to the part you want, then tap Set A and Set B. They snap to the nearest bar.</p>
       <label class="rg"><span><b>Speed</b><small id="speedBpm">–</small></span><input type="range" id="speed" min="0.5" max="1.2" step="0.05" value="1" aria-label="Speed"><output id="speedOut">100%</output></label>
+      <p class="lbl" id="speedNote" hidden></p>
       <label class="check"><input type="checkbox" id="loopTrain"> Speed up 5% each loop, up to 100%</label>
       <label class="rg"><span><b>Volume</b><small>Song level</small></span><input type="range" id="songVol" min="0" max="1" step="0.05" value="1" aria-label="Song volume"><output id="songVolOut">100%</output></label>
       <div class="card mt">
         <div class="row sb"><h2>Tempo</h2><span class="num" id="songBpm" style="font-size:30px">–</span></div>
-        <p class="lbl">Found from the audio. If it's wrong, play the song and tap the beat 8 times, or halve or double it.</p>
+        <p class="lbl" id="songTempoNote">Found from the audio. If it's wrong, play the song and tap the beat 8 times, or halve or double it.</p>
         <div class="row"><button class="btn" id="tapBeat">Tap the beat</button><button class="btn sm" id="bpmHalf" aria-label="Halve tempo">½×</button><button class="btn sm" id="bpmDouble" aria-label="Double tempo">2×</button></div>
         <label class="check mt"><input type="checkbox" id="countIn"> One-bar count-in</label>
         <label class="check"><input type="checkbox" id="clickAlong"> Click along with the song</label>
         <label class="zn wide"><span>Timing grid</span><select id="songGrid" class="sel"><option value="1">Quarter notes</option><option value="2">Eighth notes</option><option value="3">Triplets</option><option value="4">Sixteenths</option></select></label>
       </div>
     </div>
-    <div class="card"><div class="row sb"><h2>Your songs</h2><label class="btn sm" for="songFile">Add song</label></div><ul class="plain songlib" id="songLib"></ul><p class="lbl">Songs are kept on this phone only.</p></div>
+    <div class="card"><div class="row sb"><h2>Your songs</h2><div class="libh"><button class="btn sm" id="ytAdd2">YouTube</button><label class="btn sm" for="songFile">Add song</label></div></div><ul class="plain songlib" id="songLib"></ul><p class="lbl">Song files are kept on this phone only. YouTube videos play from YouTube, so they need internet.</p></div>
   </div>
   <div id="gvMode" hidden>
     <div class="seg2" id="gvSeg" role="group" aria-label="Trainer"><button data-g="fill">Fill trainer<small>Groove, then your fill</small></button><button data-g="copy">Copy the groove<small>Listen, then play it back</small></button></div>
@@ -380,9 +384,9 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:400px){n
   <div class="seg2" id="lnSeg" role="group" aria-label="Learn section"><button data-s="play">Play-along<small>Levels and stars</small></button><button data-s="rud">Rudiments<small>Rep counter</small></button><button data-s="ind">Independence<small>One limb steady</small></button><button data-s="dyn">Dynamics<small>Ghosts and accents</small></button><button data-s="bb">Beat builder<small>Make it, share it</small></button><button data-s="tests">Skill tests<small>Speed, hi-hat, timing</small></button></div>
   <div id="lnPlay">
     <div id="lvList"></div>
-    <div class="card"><div class="row sb"><h2>My charts</h2><label class="btn sm" for="chFile">Import .mid</label></div><input type="file" id="chFile" hidden>
+    <div class="card"><div class="row sb"><h2>My charts</h2><button class="btn sm" id="chAdd">Add</button></div><input type="file" id="chFile" multiple hidden>
       <ul class="plain chl" id="myCh"></ul>
-      <p class="lbl">Import a General MIDI drum file, or the notes.mid from a Rock Band or Clone Hero song: KitPilot plays its Expert drum part. Sheet music you make from your recordings, and beats you build, show up here too.</p></div>
+      <p class="lbl">Add a Clone Hero song and the band plays behind its drum part, like Guitar Hero. You can also add a Groove Scribe beat from its link, or a MIDI drum file. Sheet music you make from your recordings, and beats you build, show up here too.</p></div>
     <details class="card"><summary><h2>How scoring works</h2></summary><p class="lbl">Perfect is within 22.5 ms of the note, Great within 45 ms and Good within 90 ms. Those are the default windows of StepMania, a long-running open-source rhythm game. Strict narrows them by a third and Relaxed widens them by half. Each extra hit costs half a note.</p><p class="lbl">60% earns one star, 80% two and 92% three. Stars only count at full speed, and they unlock the next level. Set Calibration on the Practice tab first so your phone's delay isn't counted against you.</p></details>
   </div>
   <div id="lnRud" hidden>
@@ -708,7 +712,7 @@ const GX=Object.assign({on:false,beep:true},store.get('gx',{}));['next','prev','
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
 
 /* ---------- tabs and modal ---------- */
-function showTab(id){$$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+id));$$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));store.set('tab',id);window.scrollTo(0,0);if(id==='kits')renderMk();if(id==='learn')renderLearn()}
+function showTab(id){$$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+id));$$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));store.set('tab',id);window.scrollTo(0,0);if(id==='kits')renderMk();if(id==='learn')renderLearn();if(id==='practice'&&song.meta&&song.meta.yt)renderSong()}
 let modalClose=null;
 function openModal(title,html,onClose,act){$('#mTitle').textContent=title;$('#mBody').innerHTML=html;S.mAct=act||{};modalClose=onClose||null;$('#modal').hidden=false}
 function closeModal(){$('#modal').hidden=true;const f=modalClose;modalClose=null;S.mAct={};if(f)f()}
@@ -1128,6 +1132,7 @@ function drawWave(){const cv=$('#wave'),m=song.meta;if(!cv||!m||$('#songMode').h
   if(m.A!=null&&m.B!=null){c.fillStyle=cssCol('--redsoft');c.fillRect(X(m.A),0,X(m.B)-X(m.A),H)}
   const bar=60/m.bpm*S.met.sig;if(X(bar)>4){c.fillStyle=cssCol('--line');for(let t=m.phase;t<dur;t+=bar)c.fillRect(Math.round(X(t)),0,1,H)}
   const cur=song.el?song.el.currentTime:0,P=m.peaks||[],bw=W/Math.max(1,P.length),ink=cssCol('--ink'),mute=cssCol('--mute');
+  if(!P.length){const y=Math.round(H/2)-3;c.fillStyle=mute;c.fillRect(0,y,W,6);c.fillStyle=ink;c.fillRect(0,y,X(cur),6)}
   for(let i=0;i<P.length;i++){const h=Math.max(1,P[i]*(H-8));c.fillStyle=i*bw<X(cur)?ink:mute;c.fillRect(i*bw,(H-h)/2,Math.max(1,bw-.6),h)}
   c.fillStyle=cssCol('--red');[m.A,m.B].forEach((t,i)=>{if(t==null)return;const x=X(t);c.fillRect(x-1,0,2,H);c.font='600 13px Barlow,sans-serif';c.fillText(i?'B':'A',x+4,14)});
   c.fillRect(X(cur)-1.5,0,3,H)}
@@ -1140,14 +1145,14 @@ function renderSong(){const m=song.meta;$('#songEmpty').hidden=!!m;$('#songPanel
   $('#loopBtn').textContent=m.loop?'Loop on':'Loop off';$('#loopBtn').classList.toggle('pri',!!m.loop);$('#loopBtn').setAttribute('aria-pressed',String(!!m.loop));
   $('#loopInfo').textContent=m.A!=null&&m.B!=null?`Loop ${fmtS(m.A)} → ${fmtS(m.B)} · ${Math.round((m.B-m.A)/(60/m.bpm*S.met.sig))} bars`:m.A!=null?`A at ${fmtS(m.A)}. Now set B.`:'Play to the part you want, then tap Set A and Set B. They snap to the nearest bar.';
   $('#songPlay').textContent=song.pending?'Counting in…':el&&!el.paused?'Pause':'Play';$('#songPlay').classList.toggle('stop',!!(el&&!el.paused));
-  slBtns();$('#countIn').checked=!!S.songOpt.countIn;$('#clickAlong').checked=!!S.songOpt.click;$('#loopTrain').checked=!!S.songOpt.train;$('#songGrid').value=S.met.grid;renderPos();drawWave()}
-function renderSongLib(){$('#songLib').innerHTML=S.songs.length?S.songs.map(m=>`<li class="kit"><button class="kgo" data-song="${esc(m.id)}"><span class="kt">${esc(m.name)}<small>${Math.round(m.bpm)} BPM · ${fmt((m.dur||0)*1000)}</small></span>${song.meta&&song.meta.id===m.id?'<span class="tag">Loaded</span>':''}</button><button class="kmore" data-sdel="${esc(m.id)}" aria-label="Remove ${esc(m.name)}">×</button><span></span></li>`).join(''):'<li class="empty" style="padding:8px 0">No songs yet.</li>'}
+  slBtns();$('#countIn').checked=!!S.songOpt.countIn;$('#clickAlong').checked=!!S.songOpt.click;$('#loopTrain').checked=!!S.songOpt.train;$('#songGrid').value=S.met.grid;ytUi(m);renderPos();drawWave()}
+function renderSongLib(){$('#songLib').innerHTML=S.songs.length?S.songs.map(m=>`<li class="kit"><button class="kgo" data-song="${esc(m.id)}"><span class="kt">${esc(m.name)}<small>${m.yt?'YouTube · ':''}${m.needTap?'tempo not set':Math.round(m.bpm)+' BPM'}${m.dur?' · '+fmt(m.dur*1000):''}</small></span>${song.meta&&song.meta.id===m.id?'<span class="tag">Loaded</span>':''}</button><button class="kmore" data-sdel="${esc(m.id)}" aria-label="Remove ${esc(m.name)}">×</button><span></span></li>`).join(''):'<li class="empty" style="padding:8px 0">No songs yet.</li>'}
 S.songOpt=Object.assign({countIn:true,click:false,train:false},store.get('songOpt',{}));
 const saveSongOpt=()=>store.set('songOpt',S.songOpt);
 let metaT=0;const saveMeta2=()=>{clearTimeout(metaT);metaT=setTimeout(saveSongs,300)};
-async function openSong(meta,blob){try{if(!blob){const r=await idb.get(meta.id);blob=r&&r.blob}}catch(e){}
+async function openSong(meta,blob){if(meta.yt){openYt(meta);return}try{if(!blob){const r=await idb.get(meta.id);blob=r&&r.blob}}catch(e){}
   if(!blob){toast('That song is no longer stored on this phone. Load it again.');return}
-  if(song.el){song.el.pause();URL.revokeObjectURL(song.url)}
+  if(song.el){song.el.pause();if(song.url)URL.revokeObjectURL(song.url)}yt.el=null;
   const el=new Audio();el.preload='auto';el.preservesPitch=true;song.url=URL.createObjectURL(blob);el.src=song.url;
   el.onpause=onSongPause;el.onended=onSongPause;el.onloadedmetadata=()=>{if(!meta.dur){meta.dur=el.duration;saveMeta2()}renderSong()};
   song.el=el;song.meta=meta;song.loops=0;el.playbackRate=meta.rate||1;el.volume=meta.vol??1;store.set('lastSong',meta.id);renderSong()}
@@ -1159,7 +1164,7 @@ $('#songFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if
 $('#songLib').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.song){const m=S.songs.find(x=>x.id===b.dataset.song);if(m)openSong(m)}
   else if(b.dataset.sdel){const id=b.dataset.sdel;S.songs=S.songs.filter(x=>x.id!==id);saveSongs();try{await idb.del(id)}catch(err){}if(song.meta&&song.meta.id===id){song.el.pause();song.el=null;song.meta=null}renderSong();toast('Removed from KitPilot. The file on your phone is untouched.')}};
-function setRate(r){const el=song.el,m=song.meta;if(!el)return;el.preservesPitch=true;el.playbackRate=r;m.rate=r;saveMeta2();renderSong()}
+function setRate(r){const el=song.el,m=song.meta;if(!el)return;el.preservesPitch=true;el.playbackRate=r;m.rate=el.playbackRate;saveMeta2();renderSong()}
 function snapBar(t){const m=song.meta,bar=60/m.bpm*S.met.sig;return Math.max(0,Math.min(m.dur||t,m.phase+Math.round((t-m.phase)/bar)*bar))}
 function onSongPause(){clearInterval(song.timer);cancelAnimationFrame(song.raf);song.raf=0;
   if(tm.n>=8&&song.t0&&song.meta){const mins=Math.max(1,Math.round((Date.now()-song.t0)/60000)),tight=Math.round(tm.tight/tm.n*100);
@@ -1168,7 +1173,8 @@ function onSongPause(){clearInterval(song.timer);cancelAnimationFrame(song.raf);
 function songFrame(){renderPos();drawWave();if(song.el&&!song.el.paused)song.raf=requestAnimationFrame(songFrame)}
 function songTick(){const el=song.el,m=song.meta;if(!el||el.paused||!m)return;const r=el.playbackRate,cur=el.currentTime;
   if(m.loop&&m.A!=null&&m.B!=null&&cur>=m.B-.005){el.currentTime=m.A;song.last=m.A-.001;song.loops++;
-    if(S.songOpt.train&&r<1){const nr=Math.min(1,Math.round((r+.05)*100)/100);setRate(nr);toast(`Loop ${song.loops}: speed ${Math.round(nr*100)}%`)}return}
+    if(S.songOpt.train&&r<1){const nr=el.yt?ytNext(r):Math.min(1,Math.round((r+.05)*100)/100);setRate(nr);toast(`Loop ${song.loops}: speed ${Math.round(nr*100)}%`)}return}
+  if(m.needTap)return;
   if(cur<song.last-.25)song.last=cur-.001;
   const sub=S.met.grid,step=60/m.bpm/sub,hz=cur+.15*r,n0=now(),lat=outLatMs()+(S.met.sync||0),sig=S.met.sig;
   for(let k=Math.floor((Math.max(song.last,cur-.02)-m.phase)/step)+1;;k++){const st=m.phase+k*step;if(st>hz)break;if(m.loop&&m.B!=null&&st>=m.B-.001)break;if(st<=song.last||st<0)continue;
@@ -1182,8 +1188,8 @@ function songPlay(){const el=song.el,m=song.meta;if(!el)return;
   if(met.running)stopMet(true);if(gv.on)gvStop(true);if(sync.on)stopSync();ensureCtx();
   if(m.loop&&m.A!=null&&m.B!=null&&(el.currentTime<m.A||el.currentTime>=m.B))el.currentTime=m.A;
   const go=()=>{song.pending=0;song.last=el.currentTime-.001;met.grid=[];resetTiming();song.t0=Date.now();
-    el.play().then(()=>{clearInterval(song.timer);song.timer=setInterval(songTick,20);songTick();lockScreen();renderSong();song.raf=requestAnimationFrame(songFrame)}).catch(err=>{toast('Playback was blocked: '+err.message);renderSong()})};
-  if(!S.songOpt.countIn){go();return}
+    el.play().then(()=>{clearInterval(song.timer);song.timer=setInterval(songTick,20);songTick();lockScreen();renderSong();song.raf=requestAnimationFrame(songFrame)}).catch(err=>{song.t0=0;if(!(err&&err.quiet))toast(el.yt?err.message:'Playback was blocked: '+err.message);renderSong()})};
+  if(!S.songOpt.countIn||m.needTap){go();return}
   const c=met.ctx,r=el.playbackRate,bd=60/(m.bpm*r),step=60/m.bpm,p=el.currentTime,nb=m.phase+Math.ceil((p-m.phase)/step-1e-6)*step,lead=Math.max(0,(nb-p)/r),t0=c.currentTime+.12,sig=S.met.sig;
   for(let k=0;k<sig;k++){const ct=t0+k*bd;if(S.met.src==='module'&&S.out)clickMidi(ctxToPerf(ct)+(S.met.sync||0),k===0?2:1);else click(ct,k===0?2:1)}
   song.pending=setTimeout(go,Math.max(0,(t0+sig*bd-lead-c.currentTime)*1000));renderSong()}
@@ -1204,7 +1210,7 @@ $('#tapBeat').addEventListener('pointerdown',()=>{const el=song.el,m=song.meta;i
   $('#tapBeat').textContent=`Tap the beat (${Math.min(T.length,8)}/8)`;
   if(T.length>=4){const d=[];for(let i=1;i<T.length;i++)d.push(T[i]-T[i-1]);const P=median(d);if(P>.25&&P<1.6){let sx=0,sy=0;T.forEach(t=>{const a=2*Math.PI*(((t%P)+P)%P)/P;sx+=Math.cos(a);sy+=Math.sin(a)});
     m.bpm=Math.round(600/P)/10;m.phase=((Math.atan2(sy,sx)/(2*Math.PI)*P)+P)%P;if(Math.abs(m.bpm-Math.round(m.bpm))<.35)m.bpm=Math.round(m.bpm);saveMeta2();renderSong()}}
-  if(T.length>=8){T.length=0;$('#tapBeat').textContent='Tap the beat';toast(`Tempo set to ${Math.round(m.bpm)} BPM, aligned to your taps`)}});
+  if(T.length>=8){T.length=0;if(m.needTap){m.needTap=false;saveMeta2();song.last=el.currentTime-.001;renderSong()}$('#tapBeat').textContent='Tap the beat';toast(`Tempo set to ${Math.round(m.bpm)} BPM, aligned to your taps`)}});
 function setPMode(md){if(!['click','song','groove'].includes(md))md='click';S.pmode=md;store.set('pmode',md);$$('#modeSeg [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===md));$('#clickMode').hidden=md!=='click';$('#songMode').hidden=md!=='song';$('#gvMode').hidden=md!=='groove';$('#trainerCard').hidden=md!=='click';$('#timingCard').hidden=md==='groove';
   if(md!=='groove'&&gv.on)gvStop(true);if(md!=='click'&&met.running)stopMet(true);if(md==='song')renderSong();else if(song.el&&!song.el.paused)song.el.pause();if(md==='groove'){renderGv();renderGvRes()}}
 $('#modeSeg').onclick=e=>{const b=e.target.closest('[data-mode]');if(b)setPMode(b.dataset.mode)};
@@ -1900,7 +1906,7 @@ function lClick(ts,lvl){if(S.out&&LRN.clk!=='phone'){clickMidi(ts,lvl);return}en
 const canPlay=()=>{if(S.inp||S.demo)return true;toast('Connect the kit first, or try the demo kit');openConn();return false};
 function leStart(ch,o){if(!ch||!ch.ev||!ch.ev.length){toast('That chart is empty');return}if(!canPlay())return;
   stopOthers();if(LE.on)leFinish(true,true);
-  const bk=LRN.bk[ch.id];o=Object.assign({speed:1,click:LRN.click,loop:false,limit:0,region:null,mode:'game',title:ch.name,hat:!!ch.hat,dyn:!!ch.dyn,pre:1,guide:bk&&bk.s&&LRN.guide!=='on'?'off':LRN.guide},o||{});
+  const bk=LRN.bk[ch.id];o=Object.assign({speed:1,click:LRN.click,loop:false,limit:0,region:null,mode:'game',title:ch.name,hat:!!ch.hat,dyn:!!ch.dyn,pre:1,guide:bk&&bk.s&&LRN.guide!=='on'&&!(S.songs.find(x=>x.id===bk.s)||{}).noDr?'off':LRN.guide},o||{});
   if(o.loop&&!o.region){const B=Math.floor(ch.len/ch.sig)*ch.sig||ch.len;o.region=[0,B]}
   ensureCtx();
   Object.assign(LE,{on:true,ch,o,exp:[],q:[],qi:0,mi:0,passes:[],combo:0,maxc:0,cnt:[0,0,0,0,0],earned:0,xs:[],acc:{},bars:{},fx:null,hitF:{},beatT:[],stopReq:false,start:Date.now(),hatW:0,msg:'',msgT:0,dyn:{n:0,ok:0,z:{g:[0,0],n:[0,0],a:[0,0]}},lastVel:null});
@@ -2411,9 +2417,9 @@ function renderPlay(){const u=lvUnlocked(),tot=starTotal();
   $('#myCh').innerHTML=LCH.list.length?LCH.list.map(c=>`<li><button class="chi" data-ch="${c.id}"><span class="chn">${esc(c.name)}<small>${{mid:'Imported',rec:'From your playing',beat:'Your beat'}[c.src]||'Chart'} · ${Math.round(c.bpm)} BPM · ${Math.floor(c.len/c.sig)} bars</small></span>${LRN.best[c.id]?starsHtml(starsOf(c.id)):''}</button></li>`).join(''):'<li class="empty">Nothing yet.</li>'}
 function chOpen(id){const ch=chartById(id);if(!ch)return;const st={sp:ch.id===(LRN.wkT&&LRN.wkT.id)?1:(LRN.speed1||1)},bars=Math.floor(ch.len/ch.sig),pv=ch.ev.filter(e=>e[0]<ch.sig*2).map(e=>({b:e[0],n:e[1],v:e[2]})),b=LRN.best[id];
   const ui=()=>{$$('#chSp [data-v]').forEach(x=>x.classList.toggle('on',+x.dataset.v===st.sp));$$('#chVw [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===LRN.view));$$('#chJd [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===LRN.judge));$('#chBpm').textContent=Math.round(ch.bpm*st.sp);$$('#chClk [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===LRN.clk));const bk=LRN.bk[id]||{};$$('#chGd [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===LRN.guide));
-    $('#chGdTxt').textContent=bk.s&&LRN.guide!=='on'?'Off while a backing song plays, so you don\'t hear two drummers.':LRN.guide==='smart'?'The module plays the part with you, gets quieter as your streak grows and comes back when you miss. You always hear your own hits.':LRN.guide==='on'?'The module plays the part quietly the whole way through, under your own hits.':'Only your own hits and the click.';
+    $('#chGdTxt').textContent=bk.s&&LRN.guide!=='on'&&!(S.songs.find(x=>x.id===bk.s)||{}).noDr?'Off while a backing song plays, so you don\'t hear two drummers.':LRN.guide==='smart'?'The module plays the part with you, gets quieter as your streak grows and comes back when you miss. You always hear your own hits.':LRN.guide==='on'?'The module plays the part quietly the whole way through, under your own hits.':'Only your own hits and the click.';
     $('#chBk').value=bk.s||'';$('#chBkBox').hidden=!bk.s;$('#chOff').value=bk.off||0;$('#chOffOut').textContent=(bk.off||0)+' ms';
-    $('#chBkTxt').textContent=S.songs.length?(bk.s?'The song plays behind the chart, like Guitar Hero. For a Clone Hero song, add its song.ogg in Practice › Song.':'Play one of your songs behind the notes.'):'Add songs in Practice › Song, then pick one here to play behind the notes.';
+    $('#chBkTxt').textContent=S.songs.some(m=>!m.yt)?(bk.s?'The song plays behind the notes, like Guitar Hero.':'Play one of your song files behind the notes. YouTube videos can\'t be used here.'):'Add song files in Practice › Song, then pick one here to play behind the notes.';
     $('#chClkTxt').textContent=LRN.clk==='phone'?'Your metronome sound from Practice › Click sound, played by the phone. To hear it in your drum headphones, pair the phone with the module over Bluetooth and run the Sync test once.':'One of your kit\'s drum sounds, played by the module: no delay and always in your headphones, but it sounds like a drum. Pick which one under Practice › Click sound.'};
   openModal(ch.name,`<p class="lbl"><span id="chBpm"></span> BPM · ${bars} bars${ch.tm?' · tempo changes':''}${ch.from?' · '+esc(ch.from):''}${b?` · best ${Math.round(b.acc*100)}%`:''}</p>
     <div class="sheetbox">${engrave(pv,{sig:ch.sig,bars:Math.min(2,bars),width:Math.max(300,Math.min(600,($('#mBody').clientWidth||360)-4))})}</div>
@@ -2425,7 +2431,7 @@ function chOpen(id){const ch=chartById(id);if(!ch)return;const st={sp:ch.id===(L
     <p class="lbl" id="chClkTxt" style="margin-top:0"></p>
     <p class="mh">Hear the drum part</p><div class="seg s3" id="chGd" role="group" aria-label="Hear the drum part"><button data-a="gd" data-v="smart">Smart</button><button data-a="gd" data-v="on">Always</button><button data-a="gd" data-v="off">Off</button></div>
     <p class="lbl" id="chGdTxt" style="margin-top:0"></p>
-    <p class="mh">Backing song</p><select id="chBk" class="sel w" aria-label="Backing song"><option value="">None</option>${S.songs.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select>
+    <p class="mh">Backing song</p><select id="chBk" class="sel w" aria-label="Backing song"><option value="">None</option>${S.songs.filter(m=>!m.yt).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select>
     <div id="chBkBox"><label class="rg"><span><b>Song start</b><small>Nudge if song and notes drift apart</small></span><input type="range" id="chOff" min="-2000" max="2000" step="10" aria-label="Song start offset"><output id="chOffOut">0 ms</output></label></div>
     <p class="lbl" id="chBkTxt" style="margin-top:0"></p>
     <div class="row mt"><button class="btn pri" data-a="go">Play</button><button class="btn" data-a="hear">Hear it</button>${['mid','rec','beat'].includes(ch.src)?'<button class="btn" data-a="del">Delete</button>':''}</div>`,null,
@@ -2656,6 +2662,275 @@ $('#conn').onclick=()=>S.midi||S.demo?openConn():connect();
 $('#helloConnect').onclick=()=>connect();$('#helloDemo').onclick=()=>setDemo(true);
 $$('nav.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 function renderAll(){setExtra('tom4',S.extras.tom4);setExtra('crash2',S.extras.crash2);renderStrips();renderProcUI();renderSrc();renderGates();renderMetUI();renderCalib();renderHistory();renderTiming();renderDoc();renderLive();renderKits();renderCaps();renderKitNow();renderConn();renderSl();renderGx();renderGv();renderGvRes();renderStats();renderXt();renderFav();renderLearn();renderTC();$('#trOn').checked=S.trainer.on}
+/* ---------- YouTube play-along (Practice › Song) ---------- */
+// The video plays in YouTube's own player. KitPilot can't hear its audio, so the tempo comes from 8 taps,
+// and the song clock is YouTube's reported time, smoothed against the phone's clock.
+const yt={api:null,player:null,ready:false,creating:false,el:null,vid:null,anchor:null,raw:-1,rates:[1],poll:0,want:null,playT:0,seekT:-1e9,started:false};
+const pnow=()=>performance.now();
+function ytId(s){s=String(s||'').trim();if(/^[\w-]{11}$/.test(s))return s;
+  const m=s.match(/(?:https?:\/\/)?(?:[\w-]+\.)*(?:youtube\.com|youtube-nocookie\.com|youtu\.be)\/[^\s<>"']*/i);if(!m)return null;
+  let u;try{u=new URL(/^https?:/i.test(m[0])?m[0]:'https://'+m[0])}catch(e){return null}
+  const h=u.hostname.toLowerCase().replace(/^(www|m|music)\./,'');let id=null;
+  if(h==='youtu.be')id=u.pathname.split('/')[1];else{id=u.searchParams.get('v');if(!id){const p=u.pathname.match(/^\/(?:shorts|embed|live|v)\/([\w-]{11})/);if(p)id=p[1]}}
+  return id&&/^[\w-]{11}$/.test(id)?id:null}
+function ytApi(){if(window.YT&&window.YT.Player)return Promise.resolve(window.YT);if(yt.api)return yt.api;
+  yt.api=new Promise((res,rej)=>{const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{try{prev&&prev()}catch(e){}res(window.YT)};
+    const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.async=true;s.onerror=()=>{yt.api=null;s.remove();rej(new Error('offline'))};document.head.appendChild(s);
+    setTimeout(()=>{if(!(window.YT&&window.YT.Player)){yt.api=null;rej(new Error('timeout'))}},20000)});return yt.api}
+function ytRaw(){try{const t=yt.player.getCurrentTime();return typeof t==='number'&&isFinite(t)?t:null}catch(e){return null}}
+function ytNow(el){if(yt.el!==el||!yt.anchor)return el._pos||0;const a=yt.anchor;return a.r?a.vt+(pnow()-a.pt)/1000*a.r:a.vt}
+function ytHold(vt){yt.anchor={vt:Math.max(0,vt),pt:pnow(),r:0}}
+// YouTube reports its time in steps. Each new report nudges the clock a little, so the beat grid stays steady.
+function ytSample(){const el=yt.el;if(!el||!yt.ready||el.paused)return;const raw=ytRaw();if(raw==null||raw===yt.raw)return;yt.raw=raw;
+  const n=pnow(),a=yt.anchor,pred=a?(a.r?a.vt+(n-a.pt)/1000*a.r:a.vt):raw,err=raw-pred;
+  if(Math.abs(err)>.3){if(n-yt.seekT<1500)return;yt.anchor={vt:raw,pt:n,r:el._rate};return}
+  if(!a||!a.r){yt.anchor={vt:raw,pt:n,r:el._rate};return}
+  a.vt=pred+err*.12;a.pt=n}
+function ytNear(r){const R=yt.rates&&yt.rates.length?yt.rates:[1];let b=R[0];for(const x of R)if(Math.abs(x-r)<Math.abs(b-r)-1e-9)b=x;return b}
+function ytNext(r){const R=(yt.rates||[1]).filter(x=>x>r+.001&&x<=1);return R.length?Math.min(...R):1}
+function ytSetRate(el,r){const x=ytNear(+r||1);if(yt.el===el&&yt.anchor&&yt.anchor.r)yt.anchor={vt:ytNow(el),pt:pnow(),r:x};el._rate=x;if(yt.el===el&&yt.ready)try{yt.player.setPlaybackRate(x)}catch(e){}}
+function ytRateChanged(x){const el=yt.el;if(!el||!x)return;if(yt.anchor&&yt.anchor.r)yt.anchor={vt:ytNow(el),pt:pnow(),r:x};el._rate=x;if(song.meta&&song.meta.yt){song.meta.rate=x;saveMeta2()}renderSong()}
+function ytSeek(el,v){v=Math.max(0,+v||0);if(el.duration)v=Math.min(v,el.duration);el._pos=v;if(yt.el!==el)return;yt.seekT=pnow();ytHold(v);yt.raw=-1;
+  if(yt.ready&&yt.started)try{yt.player.seekTo(v,true)}catch(e){}}
+function ytWant(err){const w=yt.want;if(!w)return;yt.want=null;clearTimeout(yt.playT);if(err)w.rej(err);else w.res()}
+function ytGo(el){try{if(!yt.started&&el._pos>.05)yt.player.seekTo(el._pos,true);else yt.player.playVideo()}catch(e){}}
+function ytPlay(el){return new Promise((res,rej)=>{if(yt.el!==el){rej(new Error('That video is no longer loaded.'));return}
+  ytWant(Object.assign(new Error('again'),{quiet:true}));yt.want={res,rej};
+  yt.playT=setTimeout(()=>ytWant(new Error(yt.ready?'YouTube didn\'t start. Tap the play button on the video once, then try again.':'The video is still loading. Try again in a moment.')),yt.ready?9000:20000);
+  if(yt.ready)ytGo(el);else ytEnsure()})}
+// Stands in for an <audio> element, so the song player's loop, speed, count-in and scoring all work unchanged.
+function ytEl(meta){const el={yt:true,paused:true,_rate:meta.rate||1,_vol:meta.vol??1,_pos:0,duration:meta.dur||0,preservesPitch:true,onpause:null,onended:null,onloadedmetadata:null};
+  Object.defineProperties(el,{currentTime:{get:()=>ytNow(el),set:v=>ytSeek(el,v)},playbackRate:{get:()=>el._rate,set:r=>ytSetRate(el,r)},
+    volume:{get:()=>el._vol,set:v=>{el._vol=v;if(yt.el===el&&yt.ready)try{yt.player.setVolume(Math.round(v*100))}catch(e){}}}});
+  el.play=()=>ytPlay(el);
+  el.pause=()=>{ytWant(Object.assign(new Error('stopped'),{quiet:true}));if(el.paused)return;el.paused=true;clearInterval(yt.poll);
+    if(yt.el===el){ytHold(ytNow(el));if(yt.ready)try{yt.player.pauseVideo()}catch(e){}}setTimeout(()=>el.onpause&&el.onpause(),0)};
+  return el}
+function ytMsg(t){const b=$('#ytMsg');if(b){b.textContent=t||'';b.hidden=!t}}
+function ytMeta(){const el=yt.el,m=song.meta;if(!el||!m||!m.yt||!yt.ready)return;
+  try{const d=yt.player.getDuration();if(d>0){el.duration=d;if(Math.abs((m.dur||0)-d)>.5){m.dur=d;saveMeta2()}}}catch(e){}
+  try{const vd=yt.player.getVideoData&&yt.player.getVideoData();if(vd&&vd.title&&m.autoName){m.name=String(vd.title).slice(0,90);m.autoName=false;saveMeta2()}}catch(e){}}
+function ytApplyCue(){const el=yt.el;if(!el||!yt.ready)return;ytMsg('');
+  try{const R=yt.player.getAvailablePlaybackRates();if(R&&R.length)yt.rates=R.slice().sort((a,b)=>a-b)}catch(e){}
+  ytSetRate(el,song.meta&&song.meta.rate||1);try{yt.player.setVolume(Math.round(el._vol*100))}catch(e){}ytMeta();
+  if(el.onloadedmetadata)el.onloadedmetadata();if(yt.want)ytGo(el)}
+function ytState(e){const el=yt.el;if(!el||song.el!==el)return;const s=e.data;
+  if(s===1){yt.started=true;el.paused=false;ytMeta();const r=ytRaw(),cur=ytNow(el);ytHold(r!=null&&(pnow()-yt.seekT>1500||Math.abs(r-cur)<.3)?r:cur);yt.raw=r??-1;
+    clearInterval(yt.poll);yt.poll=setInterval(ytSample,10);ytMsg('');
+    if(yt.want)ytWant();else if(!song.t0&&!song.pending)ytExternal()}
+  else if(s===2||s===0){clearInterval(yt.poll);const was=!el.paused;el.paused=true;const r=ytRaw();ytHold(r!=null?r:ytNow(el));if(s===0){yt.started=false;el._pos=0}
+    if(was){const f=s===0?el.onended:el.onpause;if(f)f()}}
+  else if(s===3){if(!el.paused)ytHold(ytNow(el))}
+  else if(s===5){yt.started=false;ytApplyCue()}}
+// Started from the video's own play button: score it like a normal start, just without the count-in.
+function ytExternal(){const el=song.el;if(!el||!el.yt)return;if(met.running)stopMet(true);if(gv.on)gvStop(true);if(sync.on)stopSync();ensureCtx();
+  song.last=el.currentTime-.001;met.grid=[];resetTiming();song.t0=Date.now();clearInterval(song.timer);song.timer=setInterval(songTick,20);songTick();lockScreen();renderSong();song.raf=requestAnimationFrame(songFrame)}
+const YTERR={2:'That link doesn\'t point to a video. Copy the link again from YouTube.',5:'This video can\'t play inside other apps on this phone.',100:'That video was removed or made private.',
+  101:'The owner of this video doesn\'t let it play inside other apps. Try another upload of the same song, such as a lyric video or a live version.',150:'The owner of this video doesn\'t let it play inside other apps. Try another upload of the same song, such as a lyric video or a live version.',
+  153:'YouTube didn\'t accept the request from this page. Open KitPilot from its usual address and try again.'};
+function ytError(c){const msg=YTERR[c]||'YouTube couldn\'t play this video (error '+c+').';ytMsg(msg);if(yt.want)ytWant(new Error(msg));else toast(msg)}
+function ytBlocked(){ytWant(new Error('Tap the play button on the video once. After that, KitPilot\'s Play button works.'))}
+async function ytEnsure(){const el=yt.el,m=song.meta;if(!el||!m||!m.yt)return;
+  if(yt.player){if(yt.ready&&yt.vid!==m.yt){yt.vid=m.yt;yt.started=false;try{yt.player.cueVideoById(m.yt)}catch(e){}}return}
+  if(yt.creating)return;yt.creating=true;ytMsg('Loading the video…');let Y;
+  try{Y=await ytApi()}catch(e){yt.creating=false;ytMsg('Couldn\'t reach YouTube. Check your internet connection, then tap Play.');ytWant(new Error('Couldn\'t reach YouTube. Check your internet connection.'));return}
+  const cm=song.meta;if(!cm||!cm.yt){yt.creating=false;return}
+  const pv={playsinline:1,rel:0,fs:0,iv_load_policy:3,modestbranding:1};if(/^https?:$/.test(location.protocol))pv.origin=location.origin;yt.vid=cm.yt;
+  yt.player=new Y.Player('ytPlayer',{width:'100%',height:'100%',videoId:yt.vid,playerVars:pv,events:{
+    onReady:()=>{yt.ready=true;yt.creating=false;const c=song.meta;if(c&&c.yt&&c.yt!==yt.vid){yt.vid=c.yt;try{yt.player.cueVideoById(c.yt)}catch(e){}}else ytApplyCue()},
+    onStateChange:ytState,onPlaybackRateChange:e=>ytRateChanged(e.data),onError:e=>ytError(e.data),onAutoplayBlocked:ytBlocked}})}
+function openYt(meta){if(song.el){song.el.pause();if(song.url)URL.revokeObjectURL(song.url)}song.url=null;
+  const el=ytEl(meta);el.onpause=onSongPause;el.onended=onSongPause;el.onloadedmetadata=()=>renderSong();
+  song.el=el;song.meta=meta;song.loops=0;yt.el=el;yt.anchor={vt:0,pt:pnow(),r:0};yt.raw=-1;yt.started=false;ytMsg('');store.set('lastSong',meta.id);renderSong()}
+function ytUi(m){const isY=!!m.yt;$('#ytBox').hidden=!isY;$('#wave').classList.toggle('thin',isY);
+  $('#songTempoNote').textContent=isY?(m.needTap?'YouTube doesn\'t let apps listen to the music, so KitPilot can\'t find the tempo. Play the video and tap the beat 8 times. Scoring starts after that.':'Set from your taps. If your score drifts, play the video and tap the beat 8 times again.'):'Found from the audio. If it\'s wrong, play the song and tap the beat 8 times, or halve or double it.';
+  $('#tapBeat').classList.toggle('pri',!!m.needTap);if(m.needTap){$('#songBpm').textContent='–';$('#speedBpm').textContent='–'}
+  const sn=$('#speedNote');if(isY){const R=(yt.rates||[1]).filter(x=>x>=.5&&x<=1.2);sn.hidden=false;sn.textContent=R.length>1?'YouTube allows '+R.map(x=>Math.round(x*100)+'%').join(', ')+' here, so the slider jumps to the nearest one.':'Speed options appear once the video has loaded.'}else sn.hidden=true;
+  if(isY&&!$('#songMode').hidden&&$('#tab-practice').classList.contains('on'))ytEnsure()}
+function addYt(id,title){let m=S.songs.find(x=>x.yt===id);
+  if(!m){m={id:'y'+id,yt:id,name:(title&&String(title).trim().slice(0,90))||'YouTube video',autoName:!title,bpm:120,phase:0,peaks:[],dur:0,A:null,B:null,loop:false,rate:1,vol:1,needTap:true};S.songs.unshift(m);saveSongs()}
+  showTab('practice');if(S.pmode!=='song')setPMode('song');openYt(m);
+  toast(m.needTap?'Play the video, then tap the beat 8 times':'Loaded '+m.name)}
+/* ---------- Groove Scribe links → play-along charts ---------- */
+// Groove Scribe (mikeslessons.com/groove) keeps the whole beat in its link: H= hi-hat, S= snare, K= kick, T1–T4 toms.
+function gsLink(t){return /[?&](?:H|S|K|T[1-4])=/.test(t)&&/[?&](?:TimeSig|Div|Tempo|Measures)=/i.test(t)}
+const GSH={x:[42,90],X:[42,118],o:[46,96],'+':[42,80],c:[49,110],r:[51,90],R:[51,90],b:[51,112],B:[51,112],s:[49,96],m:[51,90]},
+  GSS={o:[38,96],O:[38,118],g:[38,36],x:[40,90],b:[38,90],B:[38,90],f:[38,110],d:[38,96]},GSK={o:[36],x:[44],X:[36,44]},GST={T1:48,T2:45,T3:45,T4:43};
+function gsChart(t){const q=(String(t).split('?')[1]||'').split('#')[0];
+  const get=(k,d)=>{for(const p of q.split('&')){const i=p.indexOf('=');if(i>0&&p.slice(0,i).toLowerCase()===k.toLowerCase())return p.slice(i+1)}return d};
+  const dec=s=>{try{return decodeURIComponent(String(s).replace(/\+/g,' '))}catch(e){return String(s)}};
+  const ts=dec(get('TimeSig','4/4')).split('/');let top=parseInt(ts[0],10),bot=parseInt(ts[1],10);if(!(top>=1&&top<=32))top=4;if(![2,4,8,16].includes(bot))bot=4;
+  let div=parseInt(get('Div','16'),10);if(!(div>=4&&div<=48))div=16;
+  const npm=Math.round(div/bot*top),meas=Math.max(1,Math.min(10,parseInt(get('Measures','1'),10)||1)),N=npm*meas;
+  let bpm=parseInt(get('Tempo','80'),10);if(!(bpm>=20&&bpm<=400))bpm=80;
+  const sw=div%12===0?0:Math.max(0,Math.min(99,parseInt(get('Swing','0'),10)||0))/100;
+  const lane=k=>{let s=get(k,'');if(!s)return null;s=dec(s).replace(/[:!()\[\]|]/g,'');if(!s)return null;const a=new Array(N).fill(null);let sc=1,ds=1;
+    if(s.length>N&&s.length/N>=2)sc=Math.ceil(s.length/N);else if(s.length<N&&N/s.length>=2)ds=Math.ceil(N/s.length);
+    for(let j=0,i=0;j<s.length&&i<N;j+=sc,i+=ds)a[i]=s[j];return a};
+  const step=4/div,at=i=>+((i+(sw&&i%2===1?sw:0))*step).toFixed(4),ev=[],H=lane('H'),Sn=lane('S'),K=lane('K');
+  for(let i=0;i<N;i++){const b=at(i);
+    const h=H&&GSH[H[i]];if(h)ev.push([b,h[0],h[1]]);
+    const s=Sn&&Sn[i],sn=s&&GSS[s];if(sn){if(s==='f')ev.push([b,38,40,'',30]);if(s==='d'){ev.push([b,38,36,'',55]);ev.push([b,38,36,'',28])}ev.push([b,sn[0],sn[1]])}
+    const k=K&&GSK[K[i]];if(k)k.forEach(n=>ev.push([b,n,n===44?80:100]))}
+  for(const T of ['T1','T2','T3','T4']){const a=lane(T);if(a)for(let i=0;i<N;i++)if(a[i]==='o'||a[i]==='x')ev.push([at(i),GST[T],96])}
+  if(!ev.length)throw new Error('That Groove Scribe link has no notes in it.');
+  const sig=top*4/bot,rep=Math.max(1,Math.ceil(4/meas)),all=[];
+  for(let r=0;r<rep;r++)for(const e of ev){const x=e.slice();x[0]=+(e[0]+r*meas*sig).toFixed(4);all.push(x)}
+  all.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const title=dec(get('Title','')).trim();
+  return{id:'gs-'+Date.now().toString(36),name:(title||'Groove Scribe beat').slice(0,50),bpm,sig:Math.round(sig)||4,len:Math.ceil(meas*rep*sig),ev:all,src:'mid',
+    from:'Groove Scribe'+(rep>1?` · ${meas} bar${meas>1?'s':''}, repeated`:'')}}
+
+/* ---------- links: YouTube or Groove Scribe ---------- */
+function openLink(t,kind){t=String(t||'').trim();if(!t){toast('Paste a link first');return false}
+  const id=ytId(t);if(id){addYt(id);return true}
+  if(gsLink(t)){try{const ch=gsChart(t);LCH.list.unshift(ch);if(!chSave()){LCH.list.shift();return false}
+      LRN.sec='play';lSave();showTab('learn');toast(`Added ${ch.name} to My charts`);setTimeout(()=>chOpen(ch.id),60);return true}
+    catch(e){toast(e.message||'That Groove Scribe link couldn\'t be read');return false}}
+  if(/gscribe\.com\/share|\.page\.link\//i.test(t)){openModal('Use the full link','<p>That\'s a short Groove Scribe link, and short links no longer work. In Groove Scribe, open the beat, tap <b>Share</b> and copy the full link. It starts with https://www.mikeslessons.com/groove/</p>');return false}
+  toast(kind==='yt'?'That isn\'t a YouTube link':'KitPilot opens YouTube and Groove Scribe links');return false}
+function linkDlg(kind){const Y=kind==='yt';
+  openModal(Y?'Play a YouTube video':'Add from a link',`<p class="lbl">${Y?'In the YouTube app, tap <b>Share</b>, then <b>Copy link</b>, and paste it here.':'Paste a Groove Scribe link to add the beat to My charts. A YouTube link opens in Practice › Song.'}</p>
+    <input id="lnkIn" class="sel w" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${Y?'https://youtu.be/…':'https://www.mikeslessons.com/groove/?…'}" aria-label="Link">
+    <div class="row"><button class="btn" id="lnkPaste">Paste</button><button class="btn pri" id="lnkGo">Open</button></div>
+    <p class="lbl">${Y?'If you installed KitPilot as an app, you can also tap <b>Share</b> in YouTube and pick <b>KitPilot</b>.':'In Groove Scribe, tap <b>Share</b> and copy the full link.'}</p>`);
+  const go=()=>{if(openLink($('#lnkIn').value,kind)&&$('#mTitle').textContent!=='Use the full link')closeModal()};$('#lnkGo').onclick=go;$('#lnkIn').onkeydown=e=>{if(e.key==='Enter')go()};
+  $('#lnkPaste').onclick=async()=>{try{const t=await navigator.clipboard.readText();$('#lnkIn').value=(t||'').trim();if(t)go()}catch(e){toast('Long-press the box and choose Paste');$('#lnkIn').focus()}}}
+
+/* ---------- Clone Hero songs → chart plus backing music ---------- */
+const sliceAB=(f,a,b)=>f.slice(a,b).arrayBuffer(),u64=(d,p)=>Number(d.getBigUint64(p,true));
+async function zipList(file){const size=file.size,tl=Math.min(size,65557),tail=new DataView(await sliceAB(file,size-tl,size));let e=-1;
+  for(let i=tl-22;i>=0;i--)if(tail.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('That .zip file looks damaged. Try downloading it again.');
+  const cnt=tail.getUint16(e+10,true),cdSize=tail.getUint32(e+12,true),cdOff=tail.getUint32(e+16,true);
+  const big='That .zip is too big for KitPilot to open. Unpack it with your phone\'s Files app, then pick the song\'s files.';
+  if(cdOff===0xFFFFFFFF||cnt===0xFFFF)throw new Error(big);
+  const cd=new DataView(await sliceAB(file,cdOff,cdOff+cdSize)),out=[],td=new TextDecoder();let p=0;
+  for(let k=0;k<cnt&&p+46<=cd.byteLength;k++){if(cd.getUint32(p,true)!==0x02014b50)break;
+    const flag=cd.getUint16(p+8,true),meth=cd.getUint16(p+10,true),cs=cd.getUint32(p+20,true),nl=cd.getUint16(p+28,true),xl=cd.getUint16(p+30,true),cl=cd.getUint16(p+32,true),lo=cd.getUint32(p+42,true);
+    const path=td.decode(new Uint8Array(cd.buffer,cd.byteOffset+p+46,nl)).replace(/\\/g,'/');p+=46+nl+xl+cl;
+    if(path.endsWith('/')||/(^|\/)__MACOSX\//.test(path))continue;
+    out.push({path,size:cs,blob:async()=>{if(flag&1)throw new Error('That .zip is password-protected.');if(cs===0xFFFFFFFF||lo===0xFFFFFFFF)throw new Error(big);
+      const h=new DataView(await sliceAB(file,lo,lo+30));if(h.getUint32(0,true)!==0x04034b50)throw new Error('That .zip file looks damaged. Try downloading it again.');
+      const st=lo+30+h.getUint16(26,true)+h.getUint16(28,true),raw=file.slice(st,st+cs);if(meth===0)return raw;
+      if(meth!==8)throw new Error('That .zip is packed in a way KitPilot can\'t read. Unpack it with your phone\'s Files app, then pick the song\'s files.');
+      if(typeof DecompressionStream==='undefined')throw new Error('Update Chrome to open .zip files, or unpack it with your phone\'s Files app.');
+      return await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob()}})}
+  return out}
+// .sng (Clone Hero 1.1+): header, song.ini values, file list, then the files, each XOR-masked.
+async function sngList(file){const h=new DataView(await sliceAB(file,0,Math.min(file.size,34)));
+  if(h.byteLength<34||String.fromCharCode(...new Uint8Array(h.buffer,0,6))!=='SNGPKG')throw new Error('That .sng file looks damaged. Try downloading it again.');
+  const mask=new Uint8Array(await sliceAB(file,10,26)),ml=u64(h,26),md=new DataView(await sliceAB(file,34,34+ml)),td=new TextDecoder(),ini={};let p=8;
+  for(let i=0,n=u64(md,0);i<n&&p+4<=md.byteLength;i++){const kl=md.getInt32(p,true);p+=4;const k=td.decode(new Uint8Array(md.buffer,md.byteOffset+p,kl));p+=kl;
+    const vl=md.getInt32(p,true);p+=4;ini[k.toLowerCase()]=td.decode(new Uint8Array(md.buffer,md.byteOffset+p,vl));p+=vl}
+  const io=34+ml,il=u64(new DataView(await sliceAB(file,io,io+8)),0),ix=new DataView(await sliceAB(file,io+8,io+8+il)),out=[];p=8;
+  for(let i=0,n=u64(ix,0);i<n&&p<ix.byteLength;i++){const nl=ix.getUint8(p);p++;const name=td.decode(new Uint8Array(ix.buffer,ix.byteOffset+p,nl));p+=nl;const len=u64(ix,p),at=u64(ix,p+8);p+=16;
+    out.push({path:name,size:len,ini,blob:async()=>{const b=new Uint8Array(await sliceAB(file,at,at+len));for(let j=0;j<b.length;j++)b[j]^=mask[j&15]^(j&255);return new Blob([b])}})}
+  return out}
+async function chEntries(files){const all=[];
+  for(const f of files){const n=f.name.toLowerCase(),base=f.name.replace(/\.[^.]+$/,'');
+    if(n.endsWith('.zip'))(await zipList(f)).forEach(x=>{x.path=base+'/'+x.path;all.push(x)});
+    else if(n.endsWith('.sng'))(await sngList(f)).forEach(x=>{x.path=base+'/'+x.path;all.push(x)});
+    else if(/\.(rar|7z)$/.test(n))throw new Error('KitPilot can\'t open .rar or .7z files. Look for a .zip or .sng download of the song, or unpack it on a computer.');
+    else all.push({path:f.name,size:f.size,blob:async()=>f})}
+  return all}
+function chGroups(all){const g=new Map();
+  for(const x of all){const i=x.path.lastIndexOf('/'),dir=i<0?'':x.path.slice(0,i),base=(i<0?x.path:x.path.slice(i+1)).toLowerCase();
+    if(!g.has(dir))g.set(dir,{dir,files:{},ini:null});const G=g.get(dir);G.files[base]=x;if(x.ini)G.ini=x.ini}
+  return[...g.values()].filter(G=>Object.keys(G.files).some(n=>/\.(mid|midi|chart)$/.test(n)))}
+function iniParse(t){const o={};for(const l of String(t).split(/\r?\n/)){const m=l.match(/^\s*([^=;\[#]+?)\s*=\s*(.*?)\s*$/);if(m)o[m[1].toLowerCase()]=m[2]}return o}
+// Shared tail for imported charts: tempo map, time signature, duplicate removal, and a start on the first note's bar.
+function chartFinish(ev,tm0,sg,name,from){let tm=tm0.map(([b,v])=>[+b.toFixed(4),Math.round(v*100)/100]).sort((a,b)=>a[0]-b[0]);if(!tm.length||tm[0][0]>0)tm.unshift([0,tm.length?tm[0][1]:120]);
+  {const mm=new Map();for(const x of tm)mm.set(x[0],x[1]);tm=[...mm].filter(x=>x[1]>=20&&x[1]<=400)}if(!tm.length)tm=[[0,120]];
+  sg.sort((a,b)=>a[0]-b[0]);const sig=sg.length&&sg[0][1]>=2&&sg[0][1]<=12?sg[0][1]*4/sg[0][2]:4;
+  ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const seen=new Set();ev=ev.filter(e=>{const m=NOTES[e[1]],k=Math.round(e[0]*96)+':'+(m?m[0]:e[1]);if(seen.has(k))return false;seen.add(k);return true}).map(e=>[+e[0].toFixed(4),e[1],e[2]]);
+  const sb=Math.floor(ev[0][0]/sig)*sig;let shift=0;if(sb>0&&tm.length===1){ev=ev.map(e=>[+(e[0]-sb).toFixed(4),e[1],e[2]]);shift=+(sb*60/tm[0][1]).toFixed(3)}
+  if(ev.length>6000)throw new Error('That chart has '+ev.length+' notes, too many for the phone. Try a shorter song.');
+  const last=ev[ev.length-1][0];
+  return{id:'ch-'+Date.now().toString(36),name:String(name||'Clone Hero song').slice(0,50),bpm:tm[0][1],tm:tm.length>1?tm:undefined,sig:Math.round(sig)||4,len:Math.ceil((last+.01)/sig)*sig,ev,src:'mid',from,shift}}
+// notes.chart: text sections. Drums lanes 0 kick, 1 red, 2 yellow, 3 blue, 4 green (orange on 5-lane), 5 green (5-lane);
+// 66/67/68 mark yellow/blue/green as cymbals; 34–38 accents and 40–44 ghosts.
+function chartTxt(txt,ini,name){const sec={};let cur=null;
+  for(const raw of txt.replace(/^﻿/,'').split(/\r?\n/)){const l=raw.trim();if(!l)continue;const h=l.match(/^\[(.+)\]$/);if(h){cur=sec[h[1].trim()]=[];continue}if(l==='{'||l==='}'||!cur)continue;cur.push(l)}
+  const sng={};for(const l of sec.Song||[]){const m=l.match(/^(\w+)\s*=\s*"?(.*?)"?$/);if(m)sng[m[1]]=m[2]}
+  const res=+sng.Resolution||192,off=parseFloat(sng.Offset)||0,tm=[],sg=[];
+  for(const l of sec.SyncTrack||[]){const m=l.match(/^(\d+)\s*=\s*(B|TS)\s+(\d+)(?:\s+(\d+))?/);if(!m)continue;const b=+m[1]/res;if(m[2]==='B')tm.push([b,+m[3]/1000]);else sg.push([b,+m[3],m[4]!=null?Math.pow(2,+m[4]):4])}
+  const tr=['ExpertDrums','HardDrums','MediumDrums','EasyDrums'].find(k=>sec[k]&&sec[k].some(l=>/=\s*N\s/.test(l)));
+  if(!tr)throw new Error('This song has no drum part, so there\'s nothing to play along to.');
+  const N=new Map();for(const l of sec[tr]){const m=l.match(/^(\d+)\s*=\s*N\s+(\d+)/);if(!m)continue;const t=+m[1];if(!N.has(t))N.set(t,new Set());N.get(t).add(+m[2])}
+  const T=[...N.keys()].sort((a,b)=>a-b),yes=v=>String(v||'').toLowerCase()==='true';let pro=yes(ini.pro_drums),five=yes(ini.five_lane_drums);
+  if(!pro&&!five){if(T.some(t=>[66,67,68].some(c=>N.get(t).has(c))))pro=true;else if(T.some(t=>N.get(t).has(5)))five=true}
+  const ev=[];for(const t of T){const s=N.get(t),b=t/res,v=(a,g)=>s.has(a)?118:s.has(g)?36:96;
+    if(s.has(0))ev.push([b,36,96]);if(s.has(1))ev.push([b,38,v(34,40)]);
+    if(five){if(s.has(2))ev.push([b,42,v(35,41)]);if(s.has(3))ev.push([b,45,v(36,42)]);if(s.has(4))ev.push([b,49,v(37,43)]);if(s.has(5))ev.push([b,43,v(38,44)])}
+    else if(pro){if(s.has(2))ev.push([b,s.has(66)?42:48,v(35,41)]);if(s.has(3))ev.push([b,s.has(67)?51:45,v(36,42)]);if(s.has(4))ev.push([b,s.has(68)?49:43,v(37,43)])}
+    else{if(s.has(2))ev.push([b,42,v(35,41)]);if(s.has(3))ev.push([b,45,v(36,42)]);if(s.has(4))ev.push([b,49,v(37,43)])}}
+  if(!ev.length)throw new Error('This song has no drum part, so there\'s nothing to play along to.');
+  const ch=chartFinish(ev,tm,sg,name,'Clone Hero drums, '+tr.replace('Drums',''));ch.shift=+(ch.shift+off).toFixed(3);return ch}
+const MIME={ogg:'audio/ogg',opus:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',aac:'audio/aac',flac:'audio/flac',webm:'audio/webm'};
+function peaksOf(get,len){const NP=600,pk=new Array(NP),per=Math.max(1,Math.floor(len/NP));for(let i=0;i<NP;i++){let m=0;const s0=i*per,e=Math.min(len,s0+per);for(let j=s0;j<e;j+=4){const v=Math.abs(get(j));if(v>m)m=v}pk[i]=Math.round(Math.min(1,m)*100)/100}return pk}
+// One music file is kept as it is. Several stems are mixed into one WAV at 32 kHz, so the phone plays a single file in sync with the notes.
+async function chAudio(list,msg){const SR=32000;
+  if(list.length===1){const x=list[0],b=await x.blob(),ext=(x.path.match(/\.(\w+)$/)||[])[1]||'';let buf;
+    try{buf=await new OfflineAudioContext(1,1,8000).decodeAudioData(await b.arrayBuffer())}catch(e){throw new Error('KitPilot couldn\'t read the music file ('+x.path.split('/').pop()+').')}
+    const d=buf.getChannelData(0);return{blob:new Blob([b],{type:MIME[ext.toLowerCase()]||'audio/ogg'}),dur:buf.duration,peaks:peaksOf(j=>d[j],d.length)}}
+  let L=null,R=null,len=0,got=0;
+  for(let i=0;i<list.length;i++){msg(`Mixing the music: part ${i+1} of ${list.length}…`);let b;
+    try{b=await new OfflineAudioContext(2,1,SR).decodeAudioData(await (await list[i].blob()).arrayBuffer())}catch(e){continue}
+    const n=b.length;if(!L){L=new Float32Array(n);R=new Float32Array(n);len=n}else if(n>len){const L2=new Float32Array(n),R2=new Float32Array(n);L2.set(L);R2.set(R);L=L2;R=R2;len=n}
+    const a=b.getChannelData(0),c=b.numberOfChannels>1?b.getChannelData(1):a;for(let j=0;j<n;j++){L[j]+=a[j];R[j]+=c[j]}got++}
+  if(!got)throw new Error('KitPilot couldn\'t read the music files in this song.');
+  msg('Saving the mix…');let pk=0;for(let j=0;j<len;j++){const v=Math.max(Math.abs(L[j]),Math.abs(R[j]));if(v>pk)pk=v}const g=pk>.98?.98/pk:1;
+  const wav=new ArrayBuffer(44+len*4),d=new DataView(wav),ws=(o,s)=>{for(let i=0;i<s.length;i++)d.setUint8(o+i,s.charCodeAt(i))};
+  ws(0,'RIFF');d.setUint32(4,36+len*4,true);ws(8,'WAVE');ws(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,2,true);d.setUint32(24,SR,true);d.setUint32(28,SR*4,true);d.setUint16(32,4,true);d.setUint16(34,16,true);ws(36,'data');d.setUint32(40,len*4,true);
+  const pcm=new Int16Array(wav,44,len*2),q=v=>Math.max(-32768,Math.min(32767,Math.round(v*g*32767)));for(let j=0;j<len;j++){pcm[2*j]=q(L[j]);pcm[2*j+1]=q(R[j])}
+  return{blob:new Blob([wav],{type:'audio/wav'}),dur:len/SR,peaks:peaksOf(j=>Math.max(Math.abs(L[j]),Math.abs(R[j]))*g,len)}}
+function chAsk(){return new Promise(res=>openModal('Hear the band\'s drummer?','<p>This song comes with its drums on a separate track.</p><div class="opts"><button class="btn pri" data-a="no">Without the drums</button><button class="btn" data-a="yes">With the drums</button></div><p class="lbl">Without the drums, you\'re the band\'s drummer. While you learn it, your module plays the drum part quietly and fades out as you lock in.</p>',()=>res(null),{no:()=>res('no'),yes:()=>res('yes')}))}
+const impMsg=t=>{const e=$('#impMsg');if(e)e.textContent=t;else openModal('Adding the song',`<p id="impMsg" class="lbl">${esc(t)}</p>`)};
+async function chImportGroup(G){const F=G.files;impMsg('Reading the notes…');
+  const ini=Object.assign({},G.ini||{});if(F['song.ini']){try{Object.assign(ini,iniParse(await (await F['song.ini'].blob()).text()))}catch(e){}}
+  const cf=F['notes.chart']&&!F['notes.mid']?F['notes.chart']:F['notes.mid']||F['notes.midi']||Object.entries(F).find(([n])=>/\.(mid|midi|chart)$/.test(n))[1];
+  const title=[ini.artist,ini.name].filter(Boolean).join(' – ')||G.dir.split('/').pop()||cf.path.replace(/^.*\//,'').replace(/\.\w+$/,'');let ch;
+  if(/\.chart$/i.test(cf.path))ch=chartTxt(await (await cf.blob()).text(),ini,title);
+  else{try{ch=midToChart(await (await cf.blob()).arrayBuffer(),title)}catch(e){throw new Error(/notes\.midi?$/i.test(cf.path)?'This song has no drum part, so there\'s nothing to play along to.':(e.message||'That file couldn\'t be read.'))}}
+  ch.id='ch-'+Date.now().toString(36);ch.name=title.slice(0,50);ch.shift=+((ch.shift||0)+(parseFloat(ini.delay)||0)/1000).toFixed(3);
+  const stems={};for(const[n,x]of Object.entries(F)){const m=n.match(/^([a-z_0-9]+)\.(ogg|opus|mp3|wav|m4a|aac|flac|webm)$/);if(m&&/^(song|guitar|bass|rhythm|keys|vocals(_\d)?|crowd|drums(_\d)?)$/.test(m[1]))stems[m[1]]=x}
+  if(Object.keys(stems).some(k=>/^drums_\d$/.test(k)))delete stems.drums;if(Object.keys(stems).some(k=>/^vocals_\d$/.test(k)))delete stems.vocals;
+  const dk=Object.keys(stems).filter(k=>k.startsWith('drums')),ok=Object.keys(stems).filter(k=>!k.startsWith('drums'));let use=Object.keys(stems),noDr=false;
+  if(dk.length&&ok.length){const c=await chAsk();if(c==null)return;noDr=c==='no';if(noDr)use=ok;openModal('Adding the song','<p id="impMsg" class="lbl"></p>')}
+  let sid=null;
+  if(use.length){impMsg(use.length>1?'Mixing the music…':'Reading the music…');const r=await chAudio(use.map(k=>stems[k]),impMsg);sid='s'+Date.now();
+    try{await idb.put({id:sid,blob:r.blob})}catch(e){throw new Error('The phone has no room to store this song. Remove a few songs in Practice › Song and try again.')}
+    const beat=60/ch.bpm,base=ch.shift||0;S.songs.unshift({id:sid,name:ch.name+(noDr?' (no drums)':''),bpm:ch.bpm,phase:+(((base%beat)+beat)%beat).toFixed(4),peaks:r.peaks,dur:r.dur,A:null,B:null,loop:false,rate:1,vol:1,noDr:noDr});saveSongs()}
+  LCH.list.unshift(ch);if(!chSave()){LCH.list.shift();if(sid){S.songs=S.songs.filter(x=>x.id!==sid);saveSongs();try{await idb.del(sid)}catch(e){}}closeModal();return}
+  if(sid)LRN.bk[ch.id]={s:sid,off:0};LRN.sec='play';lSave();closeModal();showTab('learn');
+  toast(`Added ${ch.name}: ${ch.ev.length} notes${sid?(noDr?' and the band without drums':' and the music'):''}`);setTimeout(()=>chOpen(ch.id),60)}
+function chFail(e){openModal('Can\'t use that file',`<p>${esc(e&&e.message||'That file couldn\'t be read.')}</p>`)}
+async function chImport(files){files=[...files];if(!files.length)return;
+  if(files.length===1&&/\.(mid|midi)$/i.test(files[0].name)&&!/^notes\./i.test(files[0].name)){const f=files[0];
+    try{const ch=midToChart(await f.arrayBuffer(),f.name);LCH.list.unshift(ch);if(!chSave()){LCH.list.shift();return}renderLearn();toast(`Imported ${ch.ev.length} notes from ${ch.from}`);chOpen(ch.id)}catch(e){chFail(e)}return}
+  try{openModal('Adding the song','<p id="impMsg" class="lbl">Opening the file…</p>');const G=chGroups(await chEntries(files));
+    if(!G.length)throw new Error(files.some(f=>/\.(ogg|opus|mp3|wav|m4a)$/i.test(f.name))?'KitPilot needs the song\'s notes too. Select notes.mid or notes.chart together with the music files.':'No drum notes found. Pick a Clone Hero song (.zip or .sng), its notes.mid or notes.chart with the music, or a MIDI drum file.');
+    if(G.length===1){await chImportGroup(G[0]);return}
+    const nm=g=>g.ini&&g.ini.name?[g.ini.artist,g.ini.name].filter(Boolean).join(' – '):g.dir.split('/').pop()||'Song';
+    G.sort((a,b)=>nm(a).localeCompare(nm(b)));
+    openModal('Pick a song',`<p class="lbl">This pack has ${G.length} songs. Pick one to add.</p><ul class="plain chl">${G.slice(0,300).map((g,i)=>`<li><button class="chi" data-a="p${i}"><span class="chn">${esc(nm(g))}</span></button></li>`).join('')}</ul>`,null,
+      Object.fromEntries(G.slice(0,300).map((g,i)=>['p'+i,()=>{openModal('Adding the song','<p id="impMsg" class="lbl">Reading the notes…</p>');chImportGroup(g).catch(chFail)}])))}
+  catch(e){chFail(e)}}
+function addDlg(){openModal('Add a song or beat',`<div class="opts"><label class="btn pri" for="chFile">Choose files</label><button class="btn" data-a="lnk">Paste a link</button></div>
+  <p class="lbl"><b>Choose files</b>: a Clone Hero song (.zip or .sng), or its notes and music files picked together. Its drum part becomes a chart and the band plays behind it. A MIDI drum file works too.</p>
+  <p class="lbl"><b>Paste a link</b>: a Groove Scribe beat, or a YouTube video to play along to in Practice › Song.</p>`,null,{lnk:()=>linkDlg('any')})}
+
+/* ---------- opened from another app's Share menu ---------- */
+setTimeout(()=>{const sp=new URLSearchParams(location.search);if(!sp.has('text')&&!sp.has('url')&&!sp.has('title'))return;
+  const all=[sp.get('url'),sp.get('text'),sp.get('title')].filter(Boolean).join(' ');let title=sp.get('title')||'';const q=title.match(/[“"](.+)[”"]/);if(q)title=q[1];if(ytId(title)||/^https?:/i.test(title))title='';
+  try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+  const id=ytId(all);if(id){addYt(id,title||null);return}
+  if(gsLink(all)){openLink(all);return}
+  toast('KitPilot can open YouTube and Groove Scribe links')},300);
+
+$('#ytAdd').onclick=$('#ytAdd2').onclick=()=>linkDlg('yt');$('#chAdd').onclick=addDlg;
+$('#chFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';chImport(fs)};
+if(store.get('debug',false))window.__yt=yt;
 renderAll();setPMode(store.get('pmode','click'));{const ls=store.get('lastSong',null),m=S.songs.find(x=>x.id===ls);if(m)openSong(m)}showTab(store.get('tab','play'));bbFromHash();addEventListener('hashchange',bbFromHash);
 if(store.get('debug',false))window.__kp={song,met,G,gst,PR,MK,SL,GX,gv,tm,FAV,LE,LRN,LCH,LBT,RUD,SPD,IC,HH,BB,BAL,RT,BUILTIN,chartById,leStart,midToChart,engrave,recQuant,rec,click,S};
 /* ---------- new version banner ---------- */
