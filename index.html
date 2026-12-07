@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121214">
+<title>KitPilot</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 26 26%27%3E%3Ccircle cx=%2713%27 cy=%2713%27 r=%2711%27 fill=%27none%27 stroke=%27%23cf241d%27 stroke-width=%273%27/%3E%3Ccircle cx=%2713%27 cy=%2713%27 r=%274%27 fill=%27%23cf241d%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a drum module's companion: short, practical, readable from the throne
+   IDEA: the module's front panel rebuilt big, one bright readout per screen
+   PICTURE: top-down kit that lights up with every hit; giant BPM; timing gauge
+   COLOUR and TYPE: white or charcoal with one module-red accent and brass cymbals; Barlow Condensed numerals, Barlow text
+   LAYOUT: phone first; sticky header with connection chip, four-tab bar at the bottom, one column of cards */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121214);--card:light-dark(#f3f2ef,#1c1c20);--line:light-dark(#e1dfda,#2d2d33);--ink:light-dark(#141416,#f3f1ed);--mute:light-dark(#66656c,#a09fa8);--red:light-dark(#cf241d,#ff4b3e);--redsoft:light-dark(#fde8e6,#3b1714);--ok:light-dark(#1d7f46,#41d07f);--warn:light-dark(#9a6200,#f2b233);--pad:light-dark(#e8e6e2,#26262c);--padline:light-dark(#c6c3bc,#3f3f47);--brass:light-dark(#efe2bd,#3b3424);--brassline:light-dark(#b39549,#8c7647)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:88px;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:34px}h2{font-size:24px}button,select,input,textarea{font:inherit;color:inherit}
+.num{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-variant-numeric:tabular-nums}.lbl{font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font:700 24px/1 "Barlow Condensed",sans-serif}.brand svg{width:26px;height:26px}.brand small{font:500 14px Barlow,sans-serif;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.conn[data-state=on] .dot{background:var(--ok)}.conn[data-state=demo] .dot{background:var(--warn)}.conn[data-state=wait] .dot{background:var(--red)}
+main{max-width:640px;margin:0 auto;padding:16px}.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:0 0 12px}
+.card h2{margin-bottom:8px}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}.btn.sm{min-height:44px;padding:0 14px;font-size:15px}
+.btn[disabled]{opacity:.4;cursor:default}
+:is(.btn,.chip,.round,select,input,textarea,summary,nav button,.kitnow,[data-pad]):focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sb{justify-content:space-between}.c{justify-content:center;text-align:center}.mt{margin-top:12px}
+.sel{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}.w{width:100%;display:block;margin:4px 0 12px}.ta{min-height:120px;padding:10px 12px;resize:vertical}
+.plain{list-style:none;margin:0;padding:0}.plain li{padding:8px 0;border-top:1px solid var(--line)}.plain li:first-child{border-top:0}.empty{color:var(--mute)}
+.steps{padding-left:22px;margin:10px 0 14px}.steps li{margin:6px 0}
+details>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+details>summary::-webkit-details-marker{display:none}details>summary::after{content:"+";font:700 26px/1 "Barlow Condensed",sans-serif;color:var(--mute)}details[open]>summary::after{content:"–"}
+details.card>summary h2{margin:0}
+.good{color:var(--ok)}.bad{color:var(--red)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{position:relative;min-height:64px;background:none;border:0;display:grid;place-items:center;align-content:center;gap:2px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer}
+nav.tabs button.on{color:var(--red)}nav svg,.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.badge{position:absolute;top:6px;left:calc(50% + 8px);background:var(--red);color:#fff;font-size:12px;line-height:18px;border-radius:9px;padding:0 6px;min-width:18px}
+.modal{position:fixed;inset:0;z-index:10;background:rgb(0 0 0/.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
+.sheet .row.sb:first-child{margin-bottom:8px}.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px;cursor:pointer}
+#toast{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}#toast.on{opacity:1}
+</style>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="none" stroke="var(--red)" stroke-width="3"/><circle cx="13" cy="13" r="4" fill="var(--red)"/></svg>KitPilot <small>for Nitro Max</small></div>
+  <button class="chip conn" id="conn" data-state="off"><span class="dot"></span><span id="connText">Connect kit</span></button>
+</header>
+<main>
+
+<style>
+.hello{background:var(--redsoft)}.hello h1{margin-bottom:4px}
+.kitrow{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;align-items:center;margin:4px 0 2px}
+.round{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:28px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.kitnow{border:0;background:none;cursor:pointer;text-align:center;padding:4px;min-height:52px}.kname{display:block;font:700 30px/1.05 "Barlow Condensed",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kitfig{margin:6px 0 12px}
+#kitSvg{width:100%;max-width:500px;display:block;margin:0 auto;touch-action:manipulation;user-select:none}
+#kitSvg [data-pad]{cursor:pointer}
+.drum>.base{fill:var(--pad);stroke:var(--padline);stroke-width:3}
+.cym>.base{fill:var(--brass);stroke:var(--brassline);stroke-width:1.5}.cym .ring{fill:none;stroke:var(--brassline);opacity:.6}
+.pedal{fill:var(--padline)}.glow{fill:var(--red);opacity:0;pointer-events:none}
+#kitSvg text{font:600 13px "Barlow Condensed",sans-serif;fill:var(--ink);text-anchor:middle;pointer-events:none}
+.opt:not(.seen)>.base{stroke-dasharray:5 4;fill-opacity:.35}.opt:not(.seen) text{opacity:.55}
+.hit{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.padname{font:700 40px/1 "Barlow Condensed",sans-serif}.vel{text-align:right}.vel .num{font-size:56px;line-height:.9;display:block}
+.vbar{position:relative;height:16px;border-radius:8px;background:var(--pad);margin:12px 0 4px;overflow:hidden}
+#vFill{height:100%;width:0;background:var(--red);border-radius:8px;transition:width .08s}.vbar i{position:absolute;top:0;bottom:0;width:2px;background:var(--bg)}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.row3 .btn{padding:0 8px}
+.rec.on{background:var(--red);border-color:var(--red);color:#fff}
+.rec::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--red)}.rec.on::before{background:#fff;border-radius:2px}
+</style>
+<section id="tab-play" class="tab on" aria-label="Play">
+  <div class="card hello" id="hello">
+    <h1>Connect your kit</h1>
+    <ol class="steps">
+      <li>Plug your phone into the module's USB port. Use a USB‑C to USB‑B cable, or an OTG adapter with a printer cable.</li>
+      <li>Switch the module on.</li>
+      <li>Tap Connect, then allow MIDI when Chrome asks.</li>
+    </ol>
+    <div class="row"><button class="btn pri" id="helloConnect">Connect</button><button class="btn" id="helloDemo">Try the demo kit</button></div>
+    <p class="lbl">The module's Bluetooth only carries audio, so the app needs the cable.</p>
+  </div>
+  <div class="kitrow">
+    <button class="round" id="kitPrev" aria-label="Previous kit">‹</button>
+    <button id="kitNow" class="kitnow"><span class="lbl">Kit <span id="kitNowNum" class="num">1</span></span><span id="kitNowName" class="kname">Deep Rock</span></button>
+    <button class="round" id="kitNext" aria-label="Next kit">›</button>
+  </div>
+  <p class="lbl c" id="kitHint"></p>
+  <figure class="kitfig">
+    <svg id="kitSvg" viewBox="0 0 360 252" role="img" aria-label="Your kit seen from above. Pads light up as you hit them.">
+      <g class="cym" data-pad="crash1"><circle class="base" cx="70" cy="52" r="38"/><circle class="ring" cx="70" cy="52" r="31"/><circle id="g-crash1" class="glow" cx="70" cy="52" r="38"/><text x="70" y="57">Crash</text></g>
+      <g class="cym opt" data-pad="crash2" id="o-crash2"><circle class="base" cx="180" cy="34" r="30"/><circle class="ring" cx="180" cy="34" r="24"/><circle id="g-crash2" class="glow" cx="180" cy="34" r="30"/><text x="180" y="39">Crash 2</text></g>
+      <g class="cym" data-pad="ride"><circle class="base" cx="292" cy="58" r="42"/><circle class="ring" cx="292" cy="58" r="34"/><circle id="g-ride" class="glow" cx="292" cy="58" r="42"/><text x="292" y="63">Ride</text></g>
+      <g class="cym" data-pad="hihat"><circle class="base" cx="40" cy="128" r="32"/><circle class="ring" cx="40" cy="128" r="26"/><circle id="g-hihat" class="glow" cx="40" cy="128" r="32"/><text x="40" y="133">Hi-hat</text></g>
+      <g class="drum" data-pad="tom1"><circle class="base" cx="140" cy="100" r="24"/><circle id="g-tom1" class="glow" cx="140" cy="100" r="24"/><text x="140" y="105">Tom 1</text></g>
+      <g class="drum" data-pad="tom2"><circle class="base" cx="204" cy="98" r="24"/><circle id="g-tom2" class="glow" cx="204" cy="98" r="24"/><text x="204" y="103">Tom 2</text></g>
+      <g class="drum" data-pad="snare"><circle class="base" cx="104" cy="166" r="30"/><circle id="g-snare" class="glow" cx="104" cy="166" r="30"/><text x="104" y="171">Snare</text></g>
+      <g class="drum" data-pad="kick"><rect class="base" x="150" y="146" width="70" height="80" rx="12"/><rect id="g-kick" class="glow" x="150" y="146" width="70" height="80" rx="12"/><rect class="pedal" x="174" y="230" width="22" height="18" rx="4"/><text x="185" y="191">Kick</text></g>
+      <g class="drum" data-pad="tom3"><circle class="base" cx="262" cy="160" r="32"/><circle id="g-tom3" class="glow" cx="262" cy="160" r="32"/><text x="262" y="165">Tom 3</text></g>
+      <g class="drum opt" data-pad="tom4" id="o-tom4"><circle class="base" cx="320" cy="200" r="24"/><circle id="g-tom4" class="glow" cx="320" cy="200" r="24"/><text x="320" y="205">Tom 4</text></g>
+      <g class="drum" data-pad="hhpedal"><rect class="base" x="8" y="204" width="64" height="30" rx="7"/><rect id="g-hhpedal" class="glow" x="8" y="204" width="64" height="30" rx="7"/><text x="40" y="224">HH pedal</text></g>
+    </svg>
+  </figure>
+  <div class="card">
+    <div class="hit">
+      <div><div class="lbl">Last hit</div><div id="lastPad" class="padname">Waiting</div><div id="lastZone" class="lbl">&nbsp;</div></div>
+      <div class="vel"><span id="lastVel" class="num">0</span><span class="lbl" id="vZone">of 127</span></div>
+    </div>
+    <div class="vbar" aria-hidden="true"><div id="vFill"></div><i style="left:31.5%"></i><i style="left:78.7%"></i></div>
+    <div class="row sb lbl"><span>Ghost</span><span>Normal</span><span>Accent</span></div>
+    <div class="row sb mt"><span>Hi-hat: <b id="hhState">–</b></span><span><b id="hitCount" class="num">0</b> hits</span></div>
+  </div>
+  <div class="card">
+    <div class="row sb"><h2>Record</h2><span id="recTime" class="num" style="font-size:24px">0:00</span></div>
+    <p class="lbl" id="recInfo">Records every hit. Save it as a MIDI file for your computer, or play it back.</p>
+    <div class="row3"><button class="btn rec" id="recBtn">Record</button><button class="btn" id="recSave" disabled>Save .mid</button><button class="btn" id="recPlay" disabled>Play back</button></div>
+  </div>
+</section>
+
+<style>
+.bpm{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;text-align:center;margin-top:4px}
+.bpm .round{width:64px;height:64px;font-size:34px}
+#bpmOut{display:block;font-size:clamp(88px,28vw,132px);line-height:.88}
+input[type=range]{width:100%;accent-color:var(--red);height:44px;margin:0}
+.beats{display:flex;gap:10px;justify-content:center;margin:14px 0}.beats i{width:20px;height:20px;border-radius:50%;background:var(--pad);border:2px solid var(--padline)}.beats i.now{background:var(--red);border-color:var(--red)}
+.go{width:100%;min-height:64px;font-size:22px}.go.stop{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.opts .chip,.opts .sel{width:100%;justify-content:center}
+.vrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}.vol{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.check input{width:22px;height:22px;accent-color:var(--red)}
+.gauge{position:relative;height:60px;border-radius:12px;background:var(--pad);overflow:hidden;margin:6px 0 4px}
+.gauge .oz,.gauge .tz{position:absolute;top:0;bottom:0}.oz{left:15%;right:15%;background:light-dark(#e6f2ea,#1b2a21)}.tz{left:35%;right:35%;background:light-dark(#cbe8d6,#244531)}
+.gauge .mid{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--ink);opacity:.35}
+#gDots b{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--ink)}#gDots b.new{width:18px;height:18px;margin:-9px 0 0 -9px;background:var(--red)}
+.ge,.gl{position:absolute;bottom:4px;font-size:13px;color:var(--mute)}.ge{left:8px}.gl{right:8px}
+.tlast{font:700 28px/1.1 "Barlow Condensed",sans-serif;margin:8px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.stats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stats>div{background:var(--bg);border-radius:12px;padding:10px}.stats .num{display:block;font-size:34px;line-height:1}
+.verdict{font-weight:600;margin:8px 0}
+table.pt{width:100%;border-collapse:collapse;font-size:15px}.pt th{font-size:13px;color:var(--mute);font-weight:500;text-align:left;padding:6px 4px}.pt td{padding:8px 4px;border-top:1px solid var(--line)}.pt td+td,.pt th+th{text-align:right;white-space:nowrap}
+.tr{display:grid;gap:8px;margin-top:8px}.tr label{display:flex;align-items:center;gap:8px}.n{width:84px}
+.hist li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tip{border-left:3px solid var(--red);padding-left:10px;margin-top:12px}
+</style>
+<section id="tab-practice" class="tab" aria-label="Practice">
+  <div class="bpm">
+    <button class="round" id="bpmDown" aria-label="Slower">−</button>
+    <div><output id="bpmOut" class="num" aria-live="polite">90</output><span class="lbl">BPM</span></div>
+    <button class="round" id="bpmUp" aria-label="Faster">+</button>
+  </div>
+  <input type="range" id="bpmRange" min="30" max="280" value="90" aria-label="Tempo">
+  <div class="opts">
+    <button class="chip" id="tapBtn">Tap tempo</button>
+    <button class="chip" id="tapKit">Tap on your kit</button>
+    <select id="sigSel" class="sel" aria-label="Time signature"><option value="2">2/4</option><option value="3">3/4</option><option value="4">4/4</option><option value="5">5/4</option><option value="6">6/8</option><option value="7">7/8</option></select>
+    <select id="gridSel" class="sel" aria-label="Click and timing grid"><option value="1">Quarter notes</option><option value="2">Eighth notes</option><option value="3">Triplets</option><option value="4">Sixteenths</option></select>
+  </div>
+  <div class="beats" id="beats" aria-hidden="true"></div>
+  <button class="btn pri go" id="go">Start</button>
+  <div class="vrow mt"><label class="check"><input type="checkbox" id="accent"> Accent beat 1</label><label class="vol"><span class="lbl">Click volume</span><input type="range" id="vol" min="0" max="1" step="0.05"></label></div>
+
+  <div class="card mt">
+    <div class="row sb"><h2>Timing</h2><span class="lbl" id="tCount"></span></div>
+    <div class="gauge" aria-hidden="true"><div class="oz"></div><div class="tz"></div><div class="mid"></div><div id="gDots"></div><span class="ge">Early</span><span class="gl">Late</span></div>
+    <p id="tLast" class="tlast">Start the click and play along.</p>
+    <div class="stats">
+      <div><span class="num" id="sT">–</span><span class="lbl">Tight</span></div>
+      <div><span class="num" id="sO">–</span><span class="lbl">OK</span></div>
+      <div><span class="num" id="sL">–</span><span class="lbl">Loose</span></div>
+    </div>
+    <p class="lbl" style="margin:0">Tight is within 15 ms of the click, OK within 35 ms.</p>
+    <p id="tVerdict" class="verdict"></p>
+    <table class="pt" id="padTable" hidden><thead><tr><th>Pad</th><th>Hits</th><th>Timing</th><th>Dynamics</th></tr></thead><tbody></tbody></table>
+  </div>
+  <details class="card" id="trainerCard">
+    <summary><h2>Speed trainer</h2></summary>
+    <label class="check"><input type="checkbox" id="trOn"> Speed up automatically while the click runs</label>
+    <div class="tr">
+      <label>Add <input type="number" id="trStep" min="1" max="20" class="sel n" inputmode="numeric"> BPM</label>
+      <label>every <input type="number" id="trEvery" min="1" max="32" class="sel n" inputmode="numeric"> bars</label>
+      <label>up to <input type="number" id="trTarget" min="30" max="280" class="sel n" inputmode="numeric"> BPM</label>
+    </div>
+  </details>
+  <div class="card">
+    <div class="row sb"><h2>Calibration</h2><span class="num" id="calibOut" style="font-size:24px"></span></div>
+    <p class="lbl">Phones play the click slightly late, and Bluetooth adds more delay. Calibrate once for each setup so the timing numbers are fair.</p>
+    <button class="btn" id="calBtn">Calibrate</button>
+    <p class="lbl tip">Want the click in your drum headphones? Pair your phone with the module over Bluetooth (press the module's Bluetooth button, then choose Alesis Nitro Max in Android's Bluetooth settings). Then calibrate again.</p>
+  </div>
+  <div class="card">
+    <h2>Practice log</h2>
+    <div class="stats two"><div><span class="num" id="streak">0</span><span class="lbl">Day streak</span></div><div><span class="num" id="weekMins">0</span><span class="lbl">Minutes this week</span></div></div>
+    <ul id="hist" class="plain hist"></ul>
+  </div>
+</section>
+
+<style>
+.issue{border-left:4px solid var(--red);padding:2px 0 2px 12px;margin:14px 0}.issue h3{font-size:22px}.issue p{margin:4px 0}.issue ol{padding-left:22px;margin:6px 0}
+.goodlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.goodlist span{background:var(--bg);border-radius:999px;padding:4px 12px;font-size:15px}
+.rng{display:grid;grid-template-columns:90px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.rng .bar{position:relative;height:12px;border-radius:6px;background:var(--bg)}.rng .bar i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--red)}.rng span:last-child{text-align:right;color:var(--mute);white-space:nowrap}
+dl{margin:8px 0 0}dt{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin-top:12px}dd{margin:2px 0 0}
+.dpad{font-size:44px;margin:4px 0 6px}.pips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.pips i{width:22px;height:22px;border-radius:50%;background:var(--pad);border:2px solid var(--padline)}.pips i.on{background:var(--red);border-color:var(--red)}
+</style>
+<section id="tab-fix" class="tab" aria-label="Fix">
+  <h1>Fix triggering</h1>
+  <p class="lbl">Double triggers, crosstalk, pads that won't play loud, and uneven volumes.</p>
+  <div class="card"><h2>Trigger check</h2><div id="docBox"></div></div>
+  <div class="card">
+    <div class="row sb"><h2>While you played</h2><button class="btn sm" id="liveReset">Clear</button></div>
+    <ul id="liveList" class="plain"></ul>
+  </div>
+  <details class="card" id="gloss"><summary><h2>What the letters on the module mean</h2></summary><dl id="glossList"></dl></details>
+</section>
+
+<style>
+.kits{list-style:none;margin:8px 0 12px;padding:0}
+.kit{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px;align-items:center;border-top:1px solid var(--line)}
+.kgo{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:56px;border:0;background:none;text-align:left;cursor:pointer;padding:4px 0}
+.kn{font-size:24px;color:var(--mute)}.kt{font-weight:600}.kt small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.kit.cur .kn{color:var(--red)}.tag{background:var(--red);color:#fff;border-radius:999px;font-size:13px;padding:1px 10px}
+.kfav,.kmore{width:48px;height:48px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mute)}.kfav.on{color:var(--red)}
+.capr{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.capr:first-child{border-top:0}
+code,pre{font:13px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}pre{background:var(--bg);border-radius:12px;padding:10px;max-height:300px;overflow:auto;white-space:pre-wrap}
+.chips{margin:4px 0}
+</style>
+<section id="tab-kits" class="tab" aria-label="Kits">
+  <h1>Kits</h1>
+  <div class="card mt">
+    <div class="row sb"><h2>Phone control</h2><button class="btn sm" id="runTest">Run test</button></div>
+    <div id="capsBox"></div>
+    <p class="lbl" id="capsNote"></p>
+  </div>
+  <div class="row chips" role="group" aria-label="Filter kits"><button class="chip f on" data-f="all">All 48</button><button class="chip f" data-f="fav">Favourites</button><button class="chip f" data-f="user">User 33–48</button></div>
+  <ul id="kitList" class="kits"></ul>
+  <div class="card">
+    <h2>Back up your notes</h2>
+    <p class="lbl">There's no official way to back up the module's kits. Keep your kit recipes, names and settings here, and save a copy somewhere safe.</p>
+    <div class="row"><button class="btn" id="bkSave">Save file</button><button class="btn" id="bkCopy">Copy</button><label class="btn" for="bkFile">Restore</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+  </div>
+  <details class="card" id="console">
+    <summary><h2>MIDI console</h2></summary>
+    <p class="lbl">Everything the kit sends, newest first. Send raw bytes in hex.</p>
+    <div class="row"><input id="hexIn" class="sel" style="flex:1" placeholder="F0 7E 7F 06 01 F7" autocomplete="off" spellcheck="false"><button class="btn sm" id="hexSend">Send</button></div>
+    <div class="row mt"><button class="btn sm" id="idBtn">Ask module to identify</button><button class="btn sm" id="logClear">Clear</button></div>
+    <pre id="log">Nothing yet.</pre>
+  </details>
+</section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="play" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/></svg>Play</button>
+  <button data-tab="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 16l5-9"/></svg>Practice</button>
+  <button data-tab="fix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Fix<span class="badge" id="fixBadge" hidden>0</span></button>
+  <button data-tab="kits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Kits</button>
+</nav>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="row sb"><h2 id="mTitle"></h2><button class="x" id="mClose" aria-label="Close">×</button></div>
+    <div id="mBody"></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem('kp_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('kp_'+k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>performance.now();
+const rnd=a=>(Math.random()*2-1)*a;
+const median=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const hex=d=>[...d].map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+const KITS=['Deep Rock','Tight Pop','Roomy Rock','Phat Pop','Tight Rock','Garage','Studio Rock','Power Pop','Acoustic 1','Standard 1','Standard 2','Funk 1','Funk 2','Fusion','Camco','Brush','Room','Rock','Pop Rock','Jazz','Jazz Brush','Timpani','Songo',"1971's",'Latin','Disco','TR606','909','Hip Hop','Electron 1','Electron 2','Techno 1'];
+const PADS=[['kick','Kick'],['snare','Snare'],['hihat','Hi-hat'],['hhpedal','Hi-hat pedal'],['tom1','Tom 1'],['tom2','Tom 2'],['tom3','Tom 3'],['tom4','Tom 4'],['crash1','Crash'],['crash2','Crash 2'],['ride','Ride']];
+const PAD=Object.fromEntries(PADS.map(([id,name])=>[id,{id,name}]));PAD.other={id:'other',name:'Other'};
+const NOTES={36:['kick',''],38:['snare','head'],40:['snare','rim'],48:['tom1','head'],50:['tom1','rim'],45:['tom2','head'],47:['tom2','rim'],43:['tom3','head'],58:['tom3','rim'],41:['tom4','head'],39:['tom4','rim'],49:['crash1',''],57:['crash2',''],51:['ride',''],46:['hihat','open'],23:['hihat','half-open'],42:['hihat','closed'],44:['hhpedal','pedal'],21:['hhpedal','splash']};
+const PLAYNOTE={kick:36,snare:38,hihat:42,hhpedal:44,tom1:48,tom2:45,tom3:43,tom4:41,crash1:49,crash2:57,ride:51};
+const isHH=p=>p==='hihat'||p==='hhpedal';
+const GLOSS=[['SEN','Sensitivity','Higher means you need less force to get a loud sound.'],['THR','Threshold','Higher means you must hit harder before the pad makes any sound.'],['CRO','Crosstalk','Higher means the pad is less likely to sound when you hit a pad next to it.'],['CUR','Velocity curve','How hit strength turns into volume. There are six curves to choose from.'],['R-S','Rim sensitivity','How easily a pad\'s rim triggers.'],['S-S','Hi-hat splash sensitivity','How easily a quick tap-and-lift on the hi-hat pedal makes a splash.'],['LOC','Local mode','On: the pads play the module\'s sounds. Off: they only send MIDI to a computer or phone.'],['GM','General MIDI mode','On: channel 10 uses General MIDI drum sounds.'],['VOL','Volume','For the whole kit, one pad\'s sound, or the click.'],['REV','Reverb','Room sound, for the kit or a single pad.'],['EQH / EQM / EQL','EQ','The kit\'s high, mid and low tone.'],['NUM','Number','The kit number on the kit screen, or the sound a pad plays on the voice screen.'],['PIT','Pitch','Tuning of a pad\'s sound.'],['PAN','Pan','Left-right position of a pad\'s sound.'],['MID','MIDI note','The note number a pad sends over USB.'],['P-S / P-N','Pad song','Lets a pad start a song: on/off switch and song number.'],['SIG','Time signature','For the click.'],['INT','Interval','How often the click ticks.'],['VOC','Click voice','The sound the click uses.'],['LEV','Level','Difficulty in learning mode.'],['ACC','Accompaniment','The backing-track setting in learning mode.'],['DRM','Drums','Drum part volume in learning mode, or drum mute when recording.'],['SCO','Score','Your result in learning mode.'],['PRC','Pre-count','Count-in before recording.']];
+
+const S={midi:null,inp:null,out:null,demo:false,hits:0,mAct:{},
+  caps:Object.assign({tested:false,pc:null,pcCh:9,notes:null,id:null},store.get('caps',{})),
+  kit:store.get('kit',1),meta:store.get('kits',{}),calib:store.get('calib',0),
+  met:Object.assign({bpm:90,sig:4,grid:1,accent:true,vol:.8},store.get('met',{})),
+  trainer:Object.assign({on:false,step:4,every:4,target:140},store.get('trainer',{})),
+  sessions:store.get('sessions',[]),doc:store.get('doc',null),kitFilter:'all',tapKit:{on:false,n:0,last:0}};
+
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
+
+/* ---------- tabs and modal ---------- */
+function showTab(id){$$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+id));$$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));store.set('tab',id);window.scrollTo(0,0)}
+let modalClose=null;
+function openModal(title,html,onClose,act){$('#mTitle').textContent=title;$('#mBody').innerHTML=html;S.mAct=act||{};modalClose=onClose||null;$('#modal').hidden=false}
+function closeModal(){$('#modal').hidden=true;const f=modalClose;modalClose=null;S.mAct={};if(f)f()}
+$('#mClose').onclick=closeModal;
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+$('#mBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&S.mAct[b.dataset.a])S.mAct[b.dataset.a](b)});
+
+/* ---------- MIDI connection ---------- */
+const shortName=n=>/nitro/i.test(n)?'Nitro Max':n.length>16?n.slice(0,15)+'…':n;
+function renderConn(){let st='off',txt='Connect kit';
+  if(S.demo){st='demo';txt='Demo kit'}else if(S.inp){st='on';txt=shortName(S.inp.name)}else if(S.midi){st='wait';txt='No kit found'}
+  $('#conn').dataset.state=st;$('#connText').textContent=txt;$('#hello').hidden=st==='on'||st==='demo';renderKitNow()}
+function midiProblem(kind){
+  const framed=window.self!==window.top;
+  const msg=kind==='none'?'This browser can\'t use MIDI. Open KitPilot in Chrome on your Android phone.'
+    :framed?'MIDI is blocked inside this preview. Open the standalone KitPilot page in Chrome to connect your kit. The demo kit works here.'
+    :'Chrome blocked MIDI. Tap the icon left of the address, open Site settings, allow MIDI devices, then try again.';
+  openModal('Can\'t reach the kit',`<p>${msg}</p><div class="row mt"><button class="btn pri" data-a="demo">Try the demo kit</button></div>`,null,{demo:()=>{setDemo(true);closeModal()}})}
+async function connect(){
+  if(!navigator.requestMIDIAccess){midiProblem('none');return false}
+  try{S.midi=await navigator.requestMIDIAccess({sysex:true})}catch(e){
+    try{S.midi=await navigator.requestMIDIAccess()}catch(e2){midiProblem(e2.name);return false}}
+  S.midi.onstatechange=()=>{const had=!!S.inp;pickPorts();if(had&&!S.inp)toast('Kit unplugged');if(!had&&S.inp)toast('Kit connected')};
+  pickPorts();if(!S.inp)toast('MIDI is on, but no kit is plugged in');else{if(S.demo)setDemo(false);toast('Connected to '+S.inp.name)}
+  return true}
+function pickPorts(){if(!S.midi)return;const want=store.get('port','');
+  const score=p=>(p.name===want?4:0)+(/nitro/i.test(p.name)?2:0)+(/alesis/i.test(p.name)?1:0);
+  const best=m=>[...m.values()].filter(p=>p.state!=='disconnected').sort((a,b)=>score(b)-score(a))[0]||null;
+  setIn(best(S.midi.inputs));S.out=best(S.midi.outputs);renderConn()}
+function setIn(p){if(S.inp&&S.inp!==p)S.inp.onmidimessage=null;S.inp=p;if(p)p.onmidimessage=onMsg}
+function setDemo(on){S.demo=on;renderConn();toast(on?'Demo kit on: tap the pads to play':'Demo kit off')}
+function openConn(){
+  const ins=S.midi?[...S.midi.inputs.values()]:[],outs=S.midi?[...S.midi.outputs.values()]:[];
+  const opt=(a,sel)=>a.length?a.map(p=>`<option value="${esc(p.id)}"${sel&&sel.id===p.id?' selected':''}>${esc(p.name)}</option>`).join(''):'<option value="">None found</option>';
+  openModal('Connection',`
+    <p>${S.inp?'Connected to <b>'+esc(S.inp.name)+'</b>.':S.midi?'MIDI is on, but no kit is plugged in.':'Not connected yet.'}${S.demo?' The demo kit is on.':''}</p>
+    ${S.midi?`<label class="lbl" for="selIn">Kit sends from</label><select id="selIn" class="sel w">${opt(ins,S.inp)}</select><label class="lbl" for="selOut">Phone sends to</label><select id="selOut" class="sel w">${opt(outs,S.out)}</select>`:''}
+    <div class="row"><button class="btn pri" data-a="go">${S.midi?'Search again':'Connect'}</button><button class="btn" data-a="demo">${S.demo?'Turn demo off':'Try the demo kit'}</button></div>
+    <ol class="steps"><li>Use Chrome on Android.</li><li>Connect with a USB‑C to USB‑B cable, or an OTG adapter and a printer cable.</li><li>If Android asks what to do with the USB device, allow it. Some phones need OTG switched on in Settings.</li></ol>`,null,
+    {go:async()=>{closeModal();await connect()},demo:()=>{setDemo(!S.demo);closeModal()}});
+  if(S.midi){$('#selIn').onchange=e=>{const p=S.midi.inputs.get(e.target.value);if(p){setIn(p);store.set('port',p.name);renderConn()}};
+    $('#selOut').onchange=e=>{S.out=S.midi.outputs.get(e.target.value)||null}}}
+function send(bytes){logMsg(bytes,'out');if(!S.out)return false;try{S.out.send(bytes);return true}catch(e){toast(bytes[0]===0xF0?'SysEx not allowed. Allow full MIDI control when Chrome asks.':'Send failed: '+e.message);return false}}
+let idWait=null;
+function onMsg(e){const d=e.data,n0=now();let t=e.timeStamp||n0;if(Math.abs(t-n0)>1000)t=n0;if(d[0]===0xF8||d[0]===0xFE)return;logMsg(d,'in');
+  const st=d[0]&0xF0;
+  if(st===0x90&&d[2]>0)onHit(d[1],d[2],t);
+  else if(st===0xC0){setKit(d[1]+1);toast('Module is on kit '+(d[1]+1))}
+  else if(d[0]===0xF0&&idWait)idWait(d)}
+
+/* ---------- hits ---------- */
+function onHit(note,vel,t){
+  const m=NOTES[note],pad=m?m[0]:null,zone=m?m[1]:'';
+  S.hits++;
+  const suspect=liveWatch(pad,vel,t);
+  showHit(pad,zone,vel,note);
+  if(rec.on)rec.ev.push([Math.max(0,t-rec.t0),note,vel]);
+  if(S.tapKit.on&&t-S.tapKit.last>150){S.tapKit.last=t;tapAt(t);if(++S.tapKit.n>=4){S.tapKit.on=false;$('#tapKit').classList.remove('on');toast('Tempo set to '+S.met.bpm)}}
+  if(cal.on)calHit(t);else if(met.running&&!suspect)timingHit(pad,vel,t);
+  if(doc.on)docHit(note,pad,vel,t)}
+function flash(pad,v){const g=document.getElementById('g-'+pad);if(!g)return;
+  g.style.transition='none';g.style.opacity=.25+.7*v;g.getBoundingClientRect();g.style.transition='opacity .45s ease-out';g.style.opacity=0;
+  const o=document.getElementById('o-'+pad);if(o)o.classList.add('seen')}
+const HHS={46:'Open',23:'Half-open',42:'Closed',44:'Closed',21:'Splash'};
+function showHit(pad,zone,vel,note){if(pad)flash(pad,vel/127);
+  $('#lastPad').textContent=pad?PAD[pad].name:'Note '+note;$('#lastZone').textContent=zone||' ';
+  $('#lastVel').textContent=vel;$('#vFill').style.width=(vel/127*100)+'%';$('#vZone').textContent=vel<40?'Ghost':vel<100?'Normal':'Accent';
+  if(HHS[note])$('#hhState').textContent=HHS[note];$('#hitCount').textContent=S.hits}
+$('#kitSvg').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-pad]');if(!g)return;const pad=g.dataset.pad,note=PLAYNOTE[pad];
+  if(S.demo){onHit(note,Math.round(80+Math.random()*40),now());return}
+  flash(pad,.8);if(S.out){send([0x99,note,100]);setTimeout(()=>send([0x89,note,0]),80)}else toast('Connect the kit, or try the demo')});
+
+/* ---------- live double-trigger / crosstalk watch ---------- */
+const live={last:{},double:{},cross:{},recent:[]};
+function liveWatch(pad,vel,t){if(!pad||doc.on)return false;let sus=false;
+  const L=live.last[pad];
+  if(L&&t-L.t<30&&vel<L.v*.6){live.double[pad]=(live.double[pad]||0)+1;sus=true}
+  else for(const r of live.recent){if(r.pad!==pad&&!(isHH(r.pad)&&isHH(pad))&&t-r.t<20&&vel<20&&vel<r.v*.25){const k=r.pad+'>'+pad;live.cross[k]=(live.cross[k]||0)+1;sus=true;break}}
+  if(!sus)live.last[pad]={t,v:vel};
+  live.recent.push({pad,t,v:vel});while(live.recent.length&&t-live.recent[0].t>60)live.recent.shift();
+  if(sus)renderLive();return sus}
+function renderLive(){const items=[];let n=0;
+  for(const[p,c]of Object.entries(live.double)){n+=c;items.push(`<li><b>${PAD[p].name}</b>: ${c} possible double trigger${c>1?'s':''}</li>`)}
+  for(const[k,c]of Object.entries(live.cross)){n+=c;const[a,b]=k.split('>');items.push(`<li><b>${PAD[b].name}</b> sounded when you hit the ${PAD[a].name.toLowerCase()} (${c}×)</li>`)}
+  const bd=$('#fixBadge');bd.hidden=!n;bd.textContent=n>99?'99+':n;
+  $('#liveList').innerHTML=items.length?items.join('')+'<li class="lbl">Run the Trigger check to confirm and get the fix.</li>':'<li class="empty">Nothing odd yet. KitPilot watches every hit while you play.</li>'}
+$('#liveReset').onclick=()=>{live.double={};live.cross={};renderLive()};
+
+/* ---------- recording ---------- */
+const rec={on:false,ev:[],t0:0,timer:null};
+$('#recBtn').onclick=()=>{const b=$('#recBtn');
+  if(!rec.on){rec.ev=[];rec.t0=now();rec.on=true;b.classList.add('on');b.textContent='Stop';rec.timer=setInterval(()=>$('#recTime').textContent=fmt(now()-rec.t0),250);$('#recInfo').textContent='Recording. Play anything.'}
+  else{rec.on=false;clearInterval(rec.timer);b.classList.remove('on');b.textContent='Record';$('#recInfo').textContent=rec.ev.length?`${rec.ev.length} hits recorded.`:'Nothing recorded. Hit a pad while recording.'}
+  $('#recSave').disabled=$('#recPlay').disabled=rec.on||!rec.ev.length};
+function smf(ev,bpm){const ppq=480,us=Math.round(6e7/bpm),msTick=60000/bpm/ppq;
+  const vlq=n=>{const b=[n&0x7f];while(n>>=7)b.unshift((n&0x7f)|0x80);return b};
+  const evs=[];ev.forEach(([t,n,v])=>{const k=Math.round(t/msTick);evs.push([k,0x99,n,v],[k+Math.round(60/msTick),0x89,n,0])});evs.sort((a,b)=>a[0]-b[0]);
+  const trk=[0,0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255];let last=0;
+  evs.forEach(e=>{trk.push(...vlq(e[0]-last),e[1],e[2],e[3]);last=e[0]});trk.push(0,0xFF,0x2F,0);
+  const L=trk.length;return new Uint8Array([0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,ppq>>8,ppq&255,0x4D,0x54,0x72,0x6B,(L>>>24)&255,(L>>16)&255,(L>>8)&255,L&255,...trk])}
+let dlCap=null;if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{dlCap=d}).catch(()=>{});
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function zip1(name,data){const nm=new TextEncoder().encode(name),L=data.length;let crc=0xFFFFFFFF;for(const b of data)crc=CRC[(crc^b)&255]^(crc>>>8);crc=(crc^0xFFFFFFFF)>>>0;
+  const out=new Uint8Array(30+nm.length+L+46+nm.length+22),v=new DataView(out.buffer);let o=0;
+  const hd=(sig,central)=>{v.setUint32(o,sig,true);o+=4;if(central){v.setUint16(o,20,true);o+=2}v.setUint16(o,20,true);v.setUint16(o+2,0,true);v.setUint16(o+4,0,true);v.setUint16(o+6,0,true);v.setUint16(o+8,0x21,true);o+=10;
+    v.setUint32(o,crc,true);v.setUint32(o+4,L,true);v.setUint32(o+8,L,true);v.setUint16(o+12,nm.length,true);v.setUint16(o+14,0,true);o+=16};
+  hd(0x04034b50,false);out.set(nm,o);o+=nm.length;out.set(data,o);o+=L;const cd=o;
+  hd(0x02014b50,true);v.setUint16(o,0,true);v.setUint16(o+2,0,true);v.setUint16(o+4,0,true);v.setUint32(o+6,0,true);v.setUint32(o+10,0,true);o+=14;out.set(nm,o);o+=nm.length;
+  const cds=o-cd;v.setUint32(o,0x06054b50,true);v.setUint16(o+4,0,true);v.setUint16(o+6,0,true);v.setUint16(o+8,1,true);v.setUint16(o+10,1,true);v.setUint32(o+12,cds,true);v.setUint32(o+16,cd,true);v.setUint16(o+20,0,true);return out}
+function download(name,data,type){
+  if(dlCap){if(name.endsWith('.mid')){data=zip1(name,data);name=name.replace(/\.mid$/,'.zip')}
+    dlCap.save({filename:name,data}).then(()=>toast('Saved '+name)).catch(e=>{const c=e&&e.code;toast(c==='declined'?'Save cancelled':c==='host_unavailable'?'This app can\'t save files. Open KitPilot in a browser to save.':c==='rate_limited'?'One moment, then try again':'Saving isn\'t available here')});return}
+  const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  toast(name.endsWith('.mid')?'MIDI file saved to Downloads':'Backup saved to Downloads')}
+$('#recSave').onclick=()=>{const d=new Date();download(`kitpilot-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.mid`,smf(rec.ev,S.met.bpm),'audio/midi')};
+$('#recPlay').onclick=()=>{if(!S.out&&!S.demo){toast('Connect the kit first');return}
+  if(S.caps.notes===false&&!S.demo)toast('In the test your module ignored phone notes. Trying anyway.');
+  rec.ev.forEach(([t,n,v])=>setTimeout(()=>{if(S.out){send([0x99,n,v]);setTimeout(()=>send([0x89,n,0]),60)}const m=NOTES[n];if(m)flash(m[0],v/127)},200+t))};
+
+/* ---------- metronome ---------- */
+const met={running:false,ctx:null,next:0,tick:0,bars:0,timer:null,grid:[],t0:0,b0:0};
+function ensureCtx(){if(!met.ctx)met.ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});if(met.ctx.state==='suspended')met.ctx.resume();return met.ctx}
+function ctxToPerf(t){const c=met.ctx,ts=c.getOutputTimestamp?c.getOutputTimestamp():null;
+  if(ts&&ts.performanceTime>0)return ts.performanceTime+(t-ts.contextTime)*1000;
+  return now()+(t-c.currentTime)*1000+((c.outputLatency||c.baseLatency||0)*1000)}
+function click(t,level){const c=met.ctx,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=level===2?1800:level===1?1300:950;
+  const v=Math.max(.001,S.met.vol*(level===2?1:level===1?.75:.35));g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);
+  o.connect(g).connect(c.destination);o.start(t);o.stop(t+.07)}
+function schedule(){const c=met.ctx;
+  while(met.next<c.currentTime+.12){const sub=S.met.grid,per=S.met.sig*sub,i=met.tick%per,isBeat=i%sub===0;
+    if(i===0&&met.tick>0){met.bars++;trainerStep()}
+    if(S.met.vol>0)click(met.next,i===0&&S.met.accent?2:isBeat?1:0);
+    const perf=ctxToPerf(met.next);met.grid.push({t:perf,s:met.tick>=per,i:met.tick});if(met.grid.length>96)met.grid.shift();
+    if(isBeat){const k=i/sub;setTimeout(()=>{if(!met.running)return;$$('#beats i').forEach((d,j)=>d.classList.toggle('now',j===k))},Math.max(0,perf-now()))}
+    if(S.demo)demoDrummer(i,sub,perf);
+    met.next+=60/S.met.bpm/sub;met.tick++}}
+function startMet(){ensureCtx();met.running=true;met.tick=0;met.bars=0;met.grid=[];met.next=met.ctx.currentTime+.15;met.t0=Date.now();met.b0=S.met.bpm;
+  resetTiming();clearInterval(met.timer);met.timer=setInterval(schedule,25);schedule();const g=$('#go');g.textContent='Stop';g.classList.add('stop');lockScreen(true)}
+function stopMet(save){met.running=false;clearInterval(met.timer);$$('#beats i').forEach(i=>i.classList.remove('now'));const g=$('#go');g.textContent='Start';g.classList.remove('stop');lockScreen(false);if(save)saveSession()}
+$('#go').onclick=()=>met.running?stopMet(true):startMet();
+let wl=null;async function lockScreen(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');else if(!on&&wl){await wl.release();wl=null}}catch(e){}}
+function trainerStep(){const T=S.trainer;if(!T.on||cal.on)return;if(met.bars%Math.max(1,T.every)===0&&S.met.bpm<T.target){setBpm(Math.min(T.target,S.met.bpm+T.step));toast('Speed up: '+S.met.bpm+' BPM')}}
+function demoDrummer(i,sub,perf){
+  if(cal.on){if(i%sub===0)simHit(38,95+rnd(15),perf+44+rnd(8));return}
+  const beat=Math.floor(i/sub),off=i%sub;
+  simHit(42,62+rnd(18)+(off===0?18:0),perf+7+rnd(13));
+  if(off===0&&beat%2===0)simHit(36,98+rnd(16),perf+3+rnd(9));
+  if(off===0&&beat%2===1)simHit(38,104+rnd(20),perf+11+rnd(12))}
+function simHit(note,vel,t){vel=Math.max(1,Math.min(127,Math.round(vel)));setTimeout(()=>onHit(note,vel,t),Math.max(0,t-now()))}
+
+function setBpm(b){b=Math.max(30,Math.min(280,Math.round(b)));S.met.bpm=b;$('#bpmOut').textContent=b;$('#bpmRange').value=b;if(!cal.on)store.set('met',S.met)}
+function renderMetUI(){setBpm(S.met.bpm);$('#sigSel').value=S.met.sig;$('#gridSel').value=S.met.grid;$('#accent').checked=S.met.accent;$('#vol').value=S.met.vol;
+  $('#beats').innerHTML='<i></i>'.repeat(S.met.sig)}
+function holdBtn(el,fn){let t1,t2;const stop=()=>{clearTimeout(t1);clearInterval(t2)};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();fn();t1=setTimeout(()=>t2=setInterval(fn,70),400)});
+  ['pointerup','pointerleave','pointercancel'].forEach(v=>el.addEventListener(v,stop));
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}})}
+holdBtn($('#bpmDown'),()=>setBpm(S.met.bpm-1));holdBtn($('#bpmUp'),()=>setBpm(S.met.bpm+1));
+$('#bpmRange').oninput=e=>setBpm(+e.target.value);
+$('#sigSel').onchange=e=>{S.met.sig=+e.target.value;store.set('met',S.met);renderMetUI()};
+$('#gridSel').onchange=e=>{S.met.grid=+e.target.value;store.set('met',S.met)};
+$('#accent').onchange=e=>{S.met.accent=e.target.checked;store.set('met',S.met)};
+$('#vol').oninput=e=>{S.met.vol=+e.target.value;store.set('met',S.met)};
+const taps=[];function tapAt(t){if(taps.length&&t-taps[taps.length-1]>2000)taps.length=0;taps.push(t);if(taps.length>6)taps.shift();
+  if(taps.length>=3)setBpm(60000/((taps[taps.length-1]-taps[0])/(taps.length-1)))}
+$('#tapBtn').addEventListener('pointerdown',()=>tapAt(now()));$('#tapBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tapAt(now())}});
+$('#tapKit').onclick=()=>{if(!S.inp&&!S.demo){toast('Connect the kit first');return}
+  S.tapKit={on:!S.tapKit.on,n:0,last:0};taps.length=0;$('#tapKit').classList.toggle('on',S.tapKit.on);if(S.tapKit.on)toast('Hit any pad 4 times in tempo')};
+['trStep','trEvery','trTarget'].forEach(id=>{const k={trStep:'step',trEvery:'every',trTarget:'target'}[id];const el=$('#'+id);el.value=S.trainer[k];
+  el.onchange=()=>{const v=Math.round(+el.value);if(v>0){S.trainer[k]=v;store.set('trainer',S.trainer)}else el.value=S.trainer[k]}});
+$('#trOn').checked=S.trainer.on;$('#trOn').onchange=e=>{S.trainer.on=e.target.checked;store.set('trainer',S.trainer)};
+
+/* ---------- timing analysis ---------- */
+const tm={n:0,tight:0,ok:0,loose:0,sum:0,sq:0,dots:[],pads:{},last:null};
+function resetTiming(){Object.assign(tm,{n:0,tight:0,ok:0,loose:0,sum:0,sq:0,dots:[],pads:{},last:null});renderTiming()}
+function timingHit(pad,vel,t){if(!met.grid.length)return;const ta=t-S.calib;let g=null,d=1e9;
+  for(const x of met.grid){const dd=ta-x.t;if(Math.abs(dd)<Math.abs(d)){d=dd;g=x}}
+  if(!g||!g.s)return;if(Math.abs(d)>60000/S.met.bpm/S.met.grid*.45)return;
+  tm.n++;tm.sum+=d;tm.sq+=d*d;const a=Math.abs(d);if(a<=15)tm.tight++;else if(a<=35)tm.ok++;else tm.loose++;
+  tm.dots.push(d);if(tm.dots.length>14)tm.dots.shift();tm.last=d;
+  const P=tm.pads[pad||'other']||(tm.pads[pad||'other']={n:0,sum:0,v:[]});P.n++;P.sum+=d;P.v.push(vel);if(P.v.length>300)P.v.shift();
+  if(!tm.raf)tm.raf=requestAnimationFrame(()=>{tm.raf=0;renderTiming()})}
+const pct=(a,n)=>n?Math.round(a/n*100)+'%':'–';
+const sgn=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.round(v));
+function renderTiming(){
+  $('#gDots').innerHTML=tm.dots.map((d,i,a)=>`<b class="${i===a.length-1?'new':''}" style="left:${Math.max(2,Math.min(98,50+d))}%;opacity:${(.25+.75*(i+1)/a.length).toFixed(2)}"></b>`).join('');
+  const L=tm.last;
+  $('#tLast').textContent=L===null?(met.running?'Play along with the click.':'Start the click and play along.'):Math.abs(L)<=4?'Right on the click':`${Math.abs(Math.round(L))} ms ${L<0?'early':'late'}`;
+  $('#sT').textContent=pct(tm.tight,tm.n);$('#sO').textContent=pct(tm.ok,tm.n);$('#sL').textContent=pct(tm.loose,tm.n);
+  $('#tCount').textContent=tm.n?tm.n+' hits scored':'';
+  let v='';if(tm.n>=8){const avg=tm.sum/tm.n,sd=Math.sqrt(Math.max(0,tm.sq/tm.n-avg*avg));
+    v=(avg<-5?`You're rushing, about ${Math.round(-avg)} ms ahead of the click.`:avg>5?`You're dragging, about ${Math.round(avg)} ms behind the click.`:'On average you sit right on the click.')+` Spread ±${Math.round(sd)} ms.`;
+    if(!S.calib)v+=' Calibrate for fairer numbers.'}
+  $('#tVerdict').textContent=v;
+  const rows=Object.entries(tm.pads).sort((a,b)=>b[1].n-a[1].n);$('#padTable').hidden=!rows.length;
+  $('#padTable tbody').innerHTML=rows.map(([p,P])=>{const m=P.v.reduce((a,b)=>a+b,0)/P.v.length,sd=Math.sqrt(P.v.reduce((a,b)=>a+(b-m)**2,0)/P.v.length),cv=sd/m;
+    return `<tr><td>${PAD[p].name}</td><td>${P.n}</td><td>${sgn(P.sum/P.n)} ms</td><td>${P.n<4?'–':cv<.1?'<span class="good">Even</span>':cv<.2?'OK':'<span class="bad">Uneven</span>'}</td></tr>`}).join('')}
+function saveSession(){if(tm.n<8)return;const mins=Math.max(1,Math.round((Date.now()-met.t0)/60000)),tight=Math.round(tm.tight/tm.n*100);
+  S.sessions.unshift({d:Date.now(),mins,bpm:met.b0===S.met.bpm?String(S.met.bpm):met.b0+'→'+S.met.bpm,tight,hits:tm.n});S.sessions=S.sessions.slice(0,300);store.set('sessions',S.sessions);renderHistory();
+  toast(`Saved: ${mins} min, ${tight}% tight`)}
+const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function streak(){const days=new Set(S.sessions.map(s=>dayKey(s.d)));let n=0;const d=new Date();if(!days.has(dayKey(d)))d.setDate(d.getDate()-1);while(days.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}return n}
+function renderHistory(){const wk=Date.now()-7*864e5;$('#streak').textContent=streak();$('#weekMins').textContent=S.sessions.filter(s=>s.d>wk).reduce((a,s)=>a+s.mins,0);
+  $('#hist').innerHTML=S.sessions.slice(0,6).map(s=>`<li><span>${new Date(s.d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}</span><span>${s.mins} min · ${esc(s.bpm)} BPM · ${s.tight}% tight</span></li>`).join('')||'<li class="empty">Sessions show up here after you play along with the click.</li>'}
+
+/* ---------- calibration ---------- */
+const cal={on:false,offs:[],saved:null,timer:null};
+function renderCalib(){$('#calibOut').textContent=S.calib?sgn(S.calib)+' ms':'Not set'}
+$('#calBtn').onclick=()=>{if(!S.inp&&!S.demo){toast('Connect the kit first');return}if(met.running)stopMet(true);
+  cal.saved={...S.met};Object.assign(S.met,{bpm:90,grid:1,sig:4,accent:true,vol:Math.max(.5,S.met.vol)});cal.on=true;cal.offs=[];renderMetUI();
+  openModal('Calibrate timing',`<p>Hit your snare exactly on every click, as steadily as you can. It takes about 15 seconds.</p><p class="num" style="font-size:56px;margin:8px 0" id="calN">0 hits</p><p class="lbl">Use the same setup you practise with: phone speaker, or Bluetooth into the module.</p>`,()=>endCal(false));
+  startMet();cal.timer=setInterval(()=>{if(met.tick>=21)endCal(true)},200)};
+function calHit(t){let g=null,d=1e9;for(const x of met.grid){const dd=t-x.t;if(Math.abs(dd)<Math.abs(d)){d=dd;g=x}}
+  if(!g||g.i<4||Math.abs(d)>300)return;cal.offs.push(d);const el=$('#calN');if(el)el.textContent=cal.offs.length+' hits'}
+function endCal(done){if(!cal.on)return;cal.on=false;clearInterval(cal.timer);stopMet(false);Object.assign(S.met,cal.saved);renderMetUI();if(!done)return;
+  if(cal.offs.length<6){openModal('Not enough hits','<p>KitPilot only caught '+cal.offs.length+' hits on the click. Try again and hit the snare on every click.</p>',null);return}
+  S.calib=Math.round(median(cal.offs));store.set('calib',S.calib);renderCalib();
+  openModal('Calibrated',`<p>Your setup adds about <b>${S.calib} ms</b> between the click and your hit reaching the phone. KitPilot now subtracts that from every timing number.</p><p class="lbl">Calibrate again if you switch between the phone speaker and Bluetooth.</p>`,null)}
+
+/* ---------- trigger check ---------- */
+const DSTEPS=[{pad:'snare',n:10,ask:'Hit the snare head 10 times. Start very soft and finish hard.'},{pad:'tom1',n:10,ask:'Hit Tom 1 ten times, soft to hard.'},{pad:'tom2',n:10,ask:'Hit Tom 2 ten times, soft to hard.'},{pad:'tom3',n:10,ask:'Hit Tom 3 ten times, soft to hard.'},{pad:'tom4',n:10,opt:1,ask:'Hit Tom 4 ten times, soft to hard.'},{pad:'kick',n:10,ask:'Play the kick 10 times, soft to hard.'},{pad:'hihat',n:10,ask:'Hit the hi-hat 10 times, soft to hard. Keep your foot still.'},{pad:'hhpedal',n:4,ask:'No sticks. Press the hi-hat pedal down slowly and let it up slowly, 4 times.'},{pad:'crash1',n:10,ask:'Hit the crash 10 times, soft to hard.'},{pad:'crash2',n:10,opt:1,ask:'Hit Crash 2 ten times, soft to hard.'},{pad:'ride',n:10,ask:'Hit the ride 10 times, soft to hard.'}];
+const doc={on:false,i:0,steps:[],res:{},cur:null,adv:0};
+function startDoc(only){if(!S.inp&&!S.demo){toast('Connect the kit first');openConn();return}if(met.running)stopMet(true);
+  doc.steps=only?DSTEPS.filter(s=>s.pad===only):DSTEPS.slice();doc.i=0;doc.on=true;doc.res=only&&S.doc?{...S.doc.res}:{};doc.only=only;stepInit();
+  openModal('Trigger check','',()=>{const had=doc.on&&doc.i>0;doc.on=false;clearTimeout(doc.adv);if(had)saveDoc()},
+    {skip:()=>{doc.res[doc.cur.pad]={skipped:true};advance()},next:()=>{if(doc.cur.hits.length||doc.cur.doubles)saveStep();else doc.res[doc.cur.pad]={n:0,min:0,max:0,doubles:0,cross:{},splash:0};advance()},sim:simDoc});
+  renderDocStep()}
+function stepInit(){doc.cur={pad:doc.steps[doc.i].pad,hits:[],doubles:0,cross:{},splash:0,others:[],lastT:-1e9}}
+function docHit(note,pad,vel,t){const c=doc.cur;if(!c)return;
+  if(c.pad==='hhpedal'&&note===21){c.splash++;renderDocStep();return}
+  if(pad===c.pad){
+    if(t-c.lastT<40){c.doubles++}else{c.hits.push(vel);c.lastT=t;
+      for(const o of c.others)if(!o.used&&t-o.t<30&&o.v<30&&!(isHH(o.pad)&&isHH(c.pad))){c.cross[o.pad]=(c.cross[o.pad]||0)+1;o.used=1}}
+    renderDocStep();
+    if(c.hits.length>=doc.steps[doc.i].n){clearTimeout(doc.adv);doc.adv=setTimeout(()=>{saveStep();advance()},700)}}
+  else if(pad){if(t-c.lastT<30&&vel<30&&!(isHH(pad)&&isHH(c.pad))){c.cross[pad]=(c.cross[pad]||0)+1;renderDocStep()}else{c.others.push({pad,t,v:vel});c.others=c.others.filter(o=>t-o.t<100)}}}
+function saveStep(){const c=doc.cur,h=c.hits;doc.res[c.pad]={n:h.length,min:h.length?Math.min(...h):0,max:h.length?Math.max(...h):0,doubles:c.doubles,cross:c.cross,splash:c.splash}}
+function advance(){clearTimeout(doc.adv);doc.i++;if(doc.i>=doc.steps.length){doc.on=false;saveDoc();modalClose=null;closeModal();showTab('fix');toast('Trigger check done');return}stepInit();renderDocStep()}
+function saveDoc(){S.doc={d:Date.now(),res:doc.res};store.set('doc',S.doc);renderDoc()}
+function renderDocStep(){if(!doc.on)return;const s=doc.steps[doc.i],c=doc.cur,last=c.hits[c.hits.length-1],xc=Object.values(c.cross).reduce((a,b)=>a+b,0);
+  $('#mBody').innerHTML=`<p class="lbl">${doc.only?'Re-test':'Pad '+(doc.i+1)+' of '+doc.steps.length}</p><h2 class="dpad">${PAD[s.pad].name}</h2><p>${s.ask}</p>
+   <div class="pips">${Array.from({length:s.n},(_,k)=>`<i class="${k<c.hits.length?'on':''}"></i>`).join('')}</div>
+   <p>Last hit: <b class="num" style="font-size:22px">${last??'–'}</b>${c.doubles?` · <span class="bad">${c.doubles} double trigger${c.doubles>1?'s':''}</span>`:''}${xc?` · <span class="bad">${xc} crosstalk</span>`:''}${c.splash?` · <span class="bad">${c.splash} splash</span>`:''}</p>
+   <div class="row mt"><button class="btn" data-a="skip">${s.opt?'I don\'t have this pad':'Skip'}</button><button class="btn pri" data-a="next">Next</button>${S.demo?'<button class="btn" data-a="sim">Simulate hits</button>':''}</div>`}
+function simDoc(){const s=doc.steps[doc.i],note=PLAYNOTE[s.pad];
+  for(let k=0;k<s.n;k++)setTimeout(()=>{if(!doc.on||doc.steps[doc.i]!==s)return;const t=now();
+    let v=Math.round(14+k*(110/(s.n-1)));if(s.pad==='crash1')v=Math.min(v,91);if(s.pad==='tom3')v=Math.max(v,52);
+    onHit(note,v,t);
+    if(s.pad==='snare'&&k%4===1)setTimeout(()=>onHit(note,Math.round(v*.4)+1,t+14),14);
+    if(s.pad==='tom1'&&k>5)setTimeout(()=>onHit(38,9,t+6),6);
+    if(s.pad==='hhpedal'&&k===2)setTimeout(()=>onHit(21,70,t+200),200)},k*260)}
+
+function how(code,pad,dir,lead){return[lead,'On the module, make sure Kit or Voice is lit. Press Mode if not.',`Hit the ${PAD[pad].name.toLowerCase()} to select it.`,`Press Utility until ${code} shows, then press ${dir}.`,'Press Save so the change survives power-off.','Run the re-test below.']}
+function analyse(res){const issues=[],good=[],maxes=[];
+  for(const[p,r]of Object.entries(res))if(!r.skipped&&p!=='hhpedal'&&r.n>=5)maxes.push(r.max);
+  const med=maxes.length>=3?median(maxes):0;
+  for(const s of DSTEPS){const p=s.pad,r=res[p];if(!r||r.skipped)continue;const nm=PAD[p].name;let bad=false;
+    if(!r.n){issues.push({pad:p,sev:0,title:`${nm}: nothing picked up`,why:'The module sent nothing for this pad during the check.',fix:['Check the cable is pushed in firmly at both ends.','Swap its cable with a pad that works. If the problem moves with the cable, the cable is faulty.','If it stays with the pad, contact Alesis support.']});continue}
+    if(p==='hhpedal'){if(r.splash)issues.push({pad:p,sev:5,title:`Hi-hat pedal: ${r.splash} unexpected splash${r.splash>1?'es':''}`,why:'Slow presses should only give the closed "chick" sound.',fix:how('S-S','hihat','– or +','Change S-S by one step and re-test. If it gets worse, go one step the other way.')});else good.push(nm);continue}
+    if(r.doubles){bad=true;issues.push({pad:p,sev:1,title:`${nm}: ${r.doubles} double trigger${r.doubles>1?'s':''}`,why:'Some single hits made two sounds.',fix:how('THR',p,'+','Raise THR by one step. Still happening? Lower SEN by one step.'),extra:'Also check the pad is clamped tight and isn\'t touching the rack or another pad.'})}
+    for(const[v,c]of Object.entries(r.cross||{})){bad=true;issues.push({pad:v,re:p,sev:2,title:`Hitting the ${nm.toLowerCase()} also triggers the ${PAD[v].name.toLowerCase()}`,why:`It happened ${c} time${c>1?'s':''} during the check.`,fix:how('CRO',v,'+',`Raise CRO on the ${PAD[v].name.toLowerCase()} by one or two steps.`),extra:'Moving the two pads slightly apart and tightening their clamps helps too.'})}
+    if(r.n>=5&&r.max<100){bad=true;issues.push({pad:p,sev:3,title:`${nm}: hard to play loud`,why:`Your hardest hit only reached ${r.max} of 127.`,fix:how('SEN',p,'+','Raise SEN by one or two steps.')})}
+    if(r.n>=5&&r.min>45){bad=true;issues.push({pad:p,sev:3,title:`${nm}: soft hits come out loud`,why:`Even your softest hit read ${r.min} of 127, so ghost notes will be hard.`,fix:how('SEN',p,'–','Lower SEN by one step, or try a different CUR curve.')})}
+    if(!bad&&med&&r.n>=5&&r.max<med-20){bad=true;issues.push({pad:p,sev:4,title:`${nm} is quieter than your other pads`,why:`Top hit ${r.max}, against about ${Math.round(med)} on the rest.`,fix:how('SEN',p,'+','Raise SEN by one step.'),extra:'Or raise only this pad\'s volume: hit it, press Voice until VOL shows, press +, then save the kit to a user slot (33–48).'})}
+    if(!bad)good.push(nm)}
+  issues.sort((a,b)=>a.sev-b.sev);return{issues,good}}
+function renderDoc(){const box=$('#docBox');
+  if(!S.doc){box.innerHTML=`<p>Hit each pad soft to hard while KitPilot measures it. It finds double triggers, crosstalk, pads that won't play loud or soft, and pads quieter than the rest, then tells you which buttons to press. About 3 minutes.</p><button class="btn pri" id="docGo">Start the check</button>`;$('#docGo').onclick=()=>startDoc();return}
+  const{issues,good}=analyse(S.doc.res);const when=new Date(S.doc.d).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const ranges=DSTEPS.filter(s=>S.doc.res[s.pad]&&!S.doc.res[s.pad].skipped&&S.doc.res[s.pad].n&&s.pad!=='hhpedal').map(s=>{const r=S.doc.res[s.pad];
+    return `<div class="rng"><span>${PAD[s.pad].name}</span><span class="bar"><i style="left:${r.min/127*100}%;width:${Math.max(2,(r.max-r.min)/127*100)}%"></i></span><span>${r.min}–${r.max}</span></div>`}).join('');
+  box.innerHTML=`<p><b>${issues.length?issues.length+' thing'+(issues.length>1?'s':'')+' to fix':'Everything looks good'}</b> <span class="lbl">· checked ${when}</span></p>
+    ${issues.map(x=>`<div class="issue"><h3>${esc(x.title)}</h3><p class="lbl">${esc(x.why)}</p><details><summary><b>How to fix it</b></summary><ol>${x.fix.map(f=>`<li>${esc(f)}</li>`).join('')}</ol>${x.extra?`<p class="lbl">${esc(x.extra)}</p>`:''}</details><button class="btn sm" data-re="${x.re||x.pad}">Re-test ${esc(PAD[x.re||x.pad].name.toLowerCase())}</button></div>`).join('')}
+    ${good.length?`<p class="lbl mt">Looks good</p><div class="goodlist">${good.map(g=>`<span>${g}</span>`).join('')}</div>`:''}
+    ${ranges?`<p class="lbl mt">Soft-to-hard range, out of 127</p>${ranges}`:''}
+    <div class="row mt"><button class="btn pri" id="docGo">Run the full check again</button></div>`;
+  $('#docGo').onclick=()=>startDoc();box.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>startDoc(b.dataset.re))}
+$('#glossList').innerHTML=GLOSS.map(([c,n,d])=>`<dt>${c} <span class="lbl">${n}</span></dt><dd>${d}</dd>`).join('');
+
+/* ---------- kits ---------- */
+const meta=n=>S.meta[n]||(S.meta[n]={});
+const kitName=n=>n<=32?KITS[n-1]:((S.meta[n]||{}).name||'User kit '+(n-32));
+function saveMeta(){store.set('kits',S.meta);renderKits();renderKitNow()}
+function setKit(n){S.kit=Math.max(1,Math.min(48,n));store.set('kit',S.kit);renderKitNow();renderKits()}
+const canPC=()=>S.caps.pc===true&&!!S.out;
+function switchKit(n){n=((n-1+48)%48)+1;if(canPC())send([0xC0|S.caps.pcCh,n-1]);setKit(n)}
+function renderKitNow(){$('#kitNowNum').textContent=S.kit;$('#kitNowName').textContent=kitName(S.kit);
+  $('#kitHint').textContent=canPC()?'Tap ‹ › to switch kits on the module.':S.caps.pc===false?'Your module ignores kit changes from the phone. Use ‹ › to match the number on its display.':'Use ‹ › to match the module\'s kit number. Run the phone-control test in Kits to switch kits from here.'}
+$('#kitPrev').onclick=()=>switchKit(S.kit-1);$('#kitNext').onclick=()=>switchKit(S.kit+1);$('#kitNow').onclick=()=>openKit(S.kit);
+function renderKits(){const out=[];
+  for(let n=1;n<=48;n++){const m=S.meta[n]||{};if(S.kitFilter==='fav'&&!m.fav)continue;if(S.kitFilter==='user'&&n<=32)continue;
+    out.push(`<li class="kit${n===S.kit?' cur':''}"><button class="kgo" data-k="${n}"><span class="kn num">${n}</span><span class="kt">${esc(kitName(n))}${m.notes?'<small>Has notes</small>':''}</span>${n===S.kit?'<span class="tag">Current</span>':''}</button><button class="kfav${m.fav?' on':''}" data-fav="${n}" aria-label="${m.fav?'Remove from':'Add to'} favourites" aria-pressed="${!!m.fav}">★</button><button class="kmore" data-more="${n}" aria-label="Kit ${n} notes">⋯</button></li>`)}
+  $('#kitList').innerHTML=out.join('')||'<li class="empty" style="padding:12px 0">No favourites yet. Tap ★ on a kit.</li>'}
+$('#kitList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.fav){const m=meta(+b.dataset.fav);m.fav=!m.fav;saveMeta()}
+  else if(b.dataset.more)openKit(+b.dataset.more);
+  else if(b.dataset.k){const n=+b.dataset.k;if(canPC()){switchKit(n);toast('Switched to kit '+n)}else openKit(n)}});
+$$('.f').forEach(b=>b.onclick=()=>{S.kitFilter=b.dataset.f;$$('.f').forEach(x=>x.classList.toggle('on',x===b));renderKits()});
+function openKit(n){const m=S.meta[n]||{},user=n>32;
+  openModal('Kit '+n,`${user?`<label class="lbl" for="kName">Name</label><input id="kName" class="sel w" value="${esc(m.name||'')}" placeholder="User kit ${n-32}" maxlength="40">`:`<h2 style="font-size:32px;margin-bottom:8px">${esc(KITS[n-1])}</h2>`}
+    <label class="lbl" for="kNotes">Notes</label><textarea id="kNotes" class="sel w ta" placeholder="What you changed: voices, pitch, volume, reverb, trigger settings. Enough to rebuild it after a reset.">${esc(m.notes||'')}</textarea>
+    <p class="lbl">To pick it on the module: press Kit until NUM shows, then –/+ to ${n}.</p>
+    <div class="row"><button class="btn pri" data-a="use">${canPC()?'Switch to this kit':'This is the kit I\'m on'}</button><button class="btn" data-a="fav">${m.fav?'★ Favourite':'☆ Add to favourites'}</button></div>`,null,
+    {use:()=>{canPC()?switchKit(n):setKit(n);closeModal()},fav:b=>{const k=meta(n);k.fav=!k.fav;saveMeta();b.textContent=k.fav?'★ Favourite':'☆ Add to favourites'}});
+  $('#kNotes').oninput=e=>{meta(n).notes=e.target.value;saveMeta()};if(user)$('#kName').oninput=e=>{meta(n).name=e.target.value.trim();saveMeta()}}
+
+/* ---------- phone-control test ---------- */
+function renderCaps(){const c=S.caps,yn=v=>v===true?'<b class="good">Yes</b>':v===false?'<b class="bad">No</b>':'<span class="lbl">Not tested</span>';
+  $('#capsBox').innerHTML=`<div class="capr"><span>Switch kits from the phone</span>${yn(c.pc)}</div><div class="capr"><span>Play sounds sent from the phone</span>${yn(c.notes)}</div><div class="capr"><span>Answers an identity request</span>${c.id?'<b class="good">Yes</b>':c.tested?'<b class="bad">No</b>':'<span class="lbl">Not tested</span>'}</div>${c.id?`<code>${esc(c.id)}</code>`:''}`;
+  $('#capsNote').textContent=!c.tested?'A 1-minute test finds out what your module accepts from the phone. Everything else in KitPilot works either way.':c.pc?'Tap any kit below to switch to it.':'The list below works as your kit reference and notebook.'}
+function identity(){return new Promise(res=>{if(!S.out){res(null);return}let done=false;
+  idWait=d=>{done=true;idWait=null;res(hex(d))};if(!send([0xF0,0x7E,0x7F,0x06,0x01,0xF7])){idWait=null;res(null);return}
+  setTimeout(()=>{if(!done){idWait=null;res(null)}},1500)})}
+function runTest(){if(!S.out&&!S.demo){toast('Connect the kit first');openConn();return}
+  const ui=(h,b)=>{$('#mBody').innerHTML=h+`<div class="row mt">${b.map(([l,a,c])=>`<button class="btn ${c||''}" data-a="${a}">${l}</button>`).join('')}</div>`};
+  const note=()=>{send([0x99,38,110]);setTimeout(()=>send([0x89,38,0]),120)};
+  const T={
+    start:()=>{send([0xC9,1]);ui('<p>Sent "switch to kit 2" on channel 10.</p><h2>Did the module change to kit 2?</h2>',[['Yes, it changed','y10','pri'],['No','pc1']])},
+    y10:()=>{S.caps.pc=true;S.caps.pcCh=9;setKit(2);T.notes()},
+    pc1:()=>{send([0xC0,1]);ui('<p>Tried again on channel 1.</p><h2>Did it change to kit 2 this time?</h2>',[['Yes','y1','pri'],['No','n1']])},
+    y1:()=>{S.caps.pc=true;S.caps.pcCh=0;setKit(2);T.notes()},n1:()=>{S.caps.pc=false;T.notes()},
+    notes:()=>{note();ui('<p>Next: can the module play sounds sent from the phone? A snare was just sent.</p><h2>Did you hear a snare in your headphones?</h2>',[['Yes','yN','pri'],['No','nN'],['Send it again','notes']])},
+    yN:()=>{S.caps.notes=true;T.id()},nN:()=>{S.caps.notes=false;T.id()},
+    id:async()=>{ui('<p>Asking the module to identify itself…</p>',[]);S.caps.id=await identity();S.caps.tested=true;store.set('caps',S.caps);T.done()},
+    done:()=>{renderCaps();renderKitNow();renderKits();const c=S.caps;
+      ui(`<ul class="plain"><li>${c.pc?'<b class="good">Kit switching works.</b> Tap any kit in the list, or use ‹ › on the Play screen.':'<b>Kit switching doesn\'t work</b> on this module, so the kit list is your reference and notebook.'}</li>
+        <li>${c.notes?'<b class="good">The module plays notes from the phone,</b> so recordings can play back through it.':'<b>The module ignores notes from the phone.</b> Recordings still save as MIDI files.'}</li>
+        <li>${c.id?'<b class="good">It answered the identity request:</b> <code>'+esc(c.id)+'</code>. Deeper control over SysEx may be possible.':'<b>No reply to the identity request.</b>'}</li></ul>`,[['Done','close','pri']])},
+    close:()=>closeModal()};
+  openModal('Phone control test','',null,T);
+  ui('<p>Put your headphones on and set the module to <b>kit 1</b>: press Kit until NUM shows, then – until it reads 1.</p><p class="lbl">KitPilot sends a few harmless messages and asks what happened. Nothing on the module gets overwritten.</p>',[['Start the test','start','pri']])}
+$('#runTest').onclick=runTest;
+
+/* ---------- backup ---------- */
+const backup=()=>JSON.stringify({app:'KitPilot',v:1,saved:new Date().toString(),kits:S.meta,kit:S.kit,met:S.met,trainer:S.trainer,calib:S.calib,caps:S.caps,sessions:S.sessions,doc:S.doc},null,1);
+$('#bkSave').onclick=()=>{download('kitpilot-backup.json',backup(),'application/json')};
+$('#bkCopy').onclick=()=>{navigator.clipboard.writeText(backup()).then(()=>toast('Backup copied. Paste it into a note or email.'),()=>toast('Copy was blocked here. Use Save file.'))};
+$('#bkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(o.app!=='KitPilot')throw 0;
+  ['kits','kit','met','trainer','calib','caps','sessions','doc'].forEach(k=>{if(o[k]!==undefined)store.set(k,o[k])});
+  Object.assign(S,{meta:o.kits||{},kit:o.kit||1,calib:o.calib||0,sessions:o.sessions||[],doc:o.doc||null});Object.assign(S.met,o.met||{});Object.assign(S.trainer,o.trainer||{});Object.assign(S.caps,o.caps||{});
+  renderAll();toast('Backup restored')}).catch(()=>toast('That isn\'t a KitPilot backup file'));e.target.value=''};
+
+/* ---------- MIDI console ---------- */
+const logA=[];
+function decode(d){const st=d[0]&0xF0,ch=(d[0]&15)+1;
+  if(st===0x90){const m=NOTES[d[1]];return d[2]?`note ${d[1]} vel ${d[2]} ch${ch}${m?' · '+PAD[m[0]].name+(m[1]?' '+m[1]:''):''}`:`note off ${d[1]}`}
+  if(st===0x80)return 'note off '+d[1];if(st===0xB0)return `CC ${d[1]} = ${d[2]} ch${ch}`;if(st===0xC0)return `program ${d[1]} ch${ch} (kit ${d[1]+1})`;if(d[0]===0xF0)return `SysEx, ${d.length} bytes`;return ''}
+function logMsg(d,dir){const t=new Date();logA.push(`${[t.getHours(),t.getMinutes(),t.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':')} ${dir==='in'?'←':'→'} ${hex(d)}  ${decode(d)}`);if(logA.length>120)logA.shift();if($('#console').open)renderLog()}
+const renderLog=()=>{$('#log').textContent=logA.length?logA.slice().reverse().join('\n'):'Nothing yet.'};
+$('#console').addEventListener('toggle',renderLog);
+$('#logClear').onclick=()=>{logA.length=0;renderLog()};
+$('#hexSend').onclick=()=>{const parts=$('#hexIn').value.trim().split(/[\s,]+/).filter(Boolean),b=parts.map(p=>parseInt(p,16));
+  if(!b.length||b.some(x=>isNaN(x)||x<0||x>255)){toast('Type bytes in hex, like 99 26 64');return}if(!S.out){toast('Connect the kit first');return}send(b);renderLog()};
+$('#idBtn').onclick=async()=>{if(!S.out){toast('Connect the kit first');return}const r=await identity();toast(r?'Reply: '+r:'No reply');renderLog()};
+
+/* ---------- wiring ---------- */
+$('#conn').onclick=()=>S.midi||S.demo?openConn():connect();
+$('#helloConnect').onclick=()=>connect();$('#helloDemo').onclick=()=>setDemo(true);
+$$('nav.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function renderAll(){renderMetUI();renderCalib();renderHistory();renderTiming();renderDoc();renderLive();renderKits();renderCaps();renderKitNow();renderConn();$('#trOn').checked=S.trainer.on}
+renderAll();showTab(store.get('tab','play'));
+if(navigator.requestMIDIAccess&&navigator.permissions)navigator.permissions.query({name:'midi',sysex:true}).then(p=>{if(p.state==='granted')connect()}).catch(()=>{});
+}
+</script>
+</body>
+</html>
