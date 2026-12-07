@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#121214">
-<meta name="kp-build" content="2026-12-07 23:17">
+<meta name="kp-build" content="2026-12-07 23:45">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>KitPilot</title>
@@ -58,6 +58,7 @@ nav.tabs button.on{color:var(--red)}nav svg,.ico{width:24px;height:24px;fill:non
 .modal{position:fixed;inset:0;z-index:10;background:rgb(0 0 0/.55);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
 .sheet .row.sb:first-child{margin-bottom:8px}.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px;cursor:pointer}
+.dlist li.drow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}.dlist small{display:block;color:var(--mute);font-size:13px}.ckv{list-style:none;padding:0;margin:0 0 8px}.ckv li{padding:6px 0 6px 26px;position:relative}.ckv li:before{position:absolute;left:0;font-weight:700}.ckv li.ok:before{content:"✓";color:var(--ok,#2e7d32)}.ckv li.warn:before{content:"!";color:#b26a00}.ckv li.bad:before{content:"✗";color:var(--red)}.ckrep{white-space:pre-wrap;font-size:12px;background:var(--card);padding:10px;border-radius:10px;max-height:220px;overflow:auto}
 #updBar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:19;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:14px;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25)}#updBar span{flex:1}
 #toast{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}#toast.on{opacity:1}
 </style>
@@ -305,7 +306,8 @@ table.pt{width:100%;border-collapse:collapse;font-size:15px}.pt th{font-size:13p
   </details>
   <div class="card">
     <div class="row sb"><h2>Calibration</h2><span class="num" id="calibOut" style="font-size:24px"></span></div>
-    <p class="lbl">Set Audio delay in Click sound first. Calibration then measures whatever delay is left, so your timing numbers are fair. Calibrate once for each setup.</p>
+    <p class="lbl" id="calibBy"></p>
+    <p class="lbl">Set Audio delay in Click sound first. Calibration then measures whatever delay is left, so your timing numbers are fair. KitPilot keeps one calibration for the kit sound and one for phone sound (the phone click, songs and videos). Calibrate measures the click selected above, so do it once with each.</p>
     <button class="btn" id="calBtn">Calibrate</button>
     <p class="lbl tip">Want the click in your drum headphones? Pair your phone with the module over Bluetooth (press the module's Bluetooth button, then choose Alesis Nitro Max in Android's Bluetooth settings). Then calibrate again.</p>
   </div>
@@ -518,6 +520,13 @@ dl{margin:8px 0 0}dt{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin-top:
     <div class="row sb"><h2>While you played</h2><button class="btn sm" id="liveReset">Clear</button></div>
     <ul id="liveList" class="plain"></ul>
   </div>
+  <div class="card" id="ckCard"><h2>Phone check-up</h2><p class="lbl">A three-minute test of your phone and kit together: the delay on the way in and out, both calibrations, and how smoothly songs play. At the end you get a report you can paste to whoever helps you.</p>
+    <div class="row"><button class="btn pri" id="ckGo">Start the check-up</button><button class="btn" id="ckLastBtn" hidden>Last report</button></div><p class="lbl" id="ckLast"></p></div>
+  <div class="card" id="dataCard"><div class="row sb"><h2>Your songs and progress</h2><span class="num" id="dataUse" style="font-size:18px"></span></div>
+    <p class="lbl" id="dataKeep"></p><ul class="plain dlist" id="dataSongs"></ul>
+    <label class="check"><input type="checkbox" id="dataWithSongs" checked> Include song files in the backup (<span id="dataSongMb">0 KB</span>)</label>
+    <div class="row"><button class="btn pri" id="dataSave">Back up</button><label class="btn" for="dataFile">Restore</label><input type="file" id="dataFile" hidden><button class="btn bad" id="dataReset">Reset my progress</button></div>
+    <p class="lbl">Back up opens your phone's share menu: pick Google Drive to keep a copy safe, even for a new phone. Restore takes that file back.</p></div>
   <details class="card" id="quietCard"><summary><h2>Kit too quiet?</h2></summary>
     <p>For Nitro and Surge kits, Alesis support suggests these trigger settings on each pad so hits get close to full volume: <b>SEN 14</b>, <b>THR 2</b> and <b>CUR 06</b>. The Nitro Max has the same settings.</p>
     <ol class="steps"><li>Make sure Kit or Voice is lit on the module. Press Mode if not.</li><li>Hit the pad you want to change, to select it.</li><li>Press Utility until SEN shows, then use – / + to set 14.</li><li>Press Utility until THR shows and set 2, then CUR and set 06.</li><li>Press Save, then repeat for the next pad.</li></ol>
@@ -712,7 +721,7 @@ const GX=Object.assign({on:false,beep:true},store.get('gx',{}));['next','prev','
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
 
 /* ---------- tabs and modal ---------- */
-function showTab(id){$$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+id));$$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));store.set('tab',id);window.scrollTo(0,0);if(id==='kits')renderMk();if(id==='learn')renderLearn();if(id==='practice'&&song.meta&&song.meta.yt)renderSong()}
+function showTab(id){$$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+id));$$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));store.set('tab',id);window.scrollTo(0,0);if(id==='kits')renderMk();if(id==='learn')renderLearn();if(id==='practice'&&song.meta&&song.meta.yt)renderSong();if(id==='fix')renderData()}
 let modalClose=null;
 function openModal(title,html,onClose,act){$('#mTitle').textContent=title;$('#mBody').innerHTML=html;S.mAct=act||{};modalClose=onClose||null;$('#modal').hidden=false}
 function closeModal(){$('#modal').hidden=true;const f=modalClose;modalClose=null;S.mAct={};if(f)f()}
@@ -1251,17 +1260,17 @@ function renderHistory(){const wk=Date.now()-7*864e5;$('#streak').textContent=st
 
 /* ---------- calibration ---------- */
 const cal={on:false,offs:[],saved:null,timer:null};
-function renderCalib(){$('#calibOut').textContent=S.calib?sgn(S.calib)+' ms':'Not set'}
+function renderCalib(){if(!S.calibBy){$('#calibOut').textContent=S.calib?sgn(S.calib)+' ms':'Not set';return}const k=S.met.src==='module'?'module':'phone',v=S.calibBy[k];$('#calibOut').textContent=v!=null?sgn(v)+' ms':'Not set';const b=$('#calibBy');if(b)b.textContent=calLine()}
 $('#calBtn').onclick=()=>{if(!S.inp&&!S.demo){toast('Connect the kit first');return}if(met.running)stopMet(true);
-  cal.saved={...S.met};Object.assign(S.met,{bpm:90,grid:1,sig:4,accent:true,vol:Math.max(.5,S.met.vol)});cal.on=true;cal.offs=[];renderMetUI();
+  cal.src=S.met.src==='module'&&S.out?'module':'phone';cal.saved={...S.met};Object.assign(S.met,{bpm:90,grid:1,sig:4,accent:true,vol:Math.max(.5,S.met.vol)});cal.on=true;cal.offs=[];renderMetUI();
   openModal('Calibrate timing',`<p>Hit your snare exactly on every click, as steadily as you can. It takes about 15 seconds.</p><p class="num" style="font-size:56px;margin:8px 0" id="calN">0 hits</p><p class="lbl">Use the same setup you practise with: phone speaker, or Bluetooth into the module.</p>`,()=>endCal(false));
   startMet();cal.timer=setInterval(()=>{if(met.tick>=21)endCal(true)},200)};
 function calHit(t){let g=null,d=1e9;for(const x of met.grid){const dd=t-x.t;if(Math.abs(dd)<Math.abs(d)){d=dd;g=x}}
   if(!g||g.i<4||Math.abs(d)>300)return;cal.offs.push(d);const el=$('#calN');if(el)el.textContent=cal.offs.length+' hits'}
 function endCal(done){if(!cal.on)return;cal.on=false;clearInterval(cal.timer);stopMet(false);Object.assign(S.met,cal.saved);renderMetUI();if(!done)return;
   if(cal.offs.length<6){openModal('Not enough hits','<p>KitPilot only caught '+cal.offs.length+' hits on the click. Try again and hit the snare on every click.</p>',null);return}
-  if(S.demo){openModal('Demo kit','<p>That was the demo kit playing, so your calibration wasn\'t changed. Run it again with your kit connected.</p>');return}S.calib=Math.round(median(cal.offs));store.set('calib',S.calib);renderCalib();
-  openModal('Calibrated',`<p>Your setup adds about <b>${S.calib} ms</b> between the click and your hit reaching the phone. KitPilot now subtracts that from every timing number.</p><p class="lbl">Calibrate again if you switch between the phone speaker and Bluetooth.</p>`,null)}
+  if(S.demo){openModal('Demo kit','<p>That was the demo kit playing, so your calibration wasn\'t changed. Run it again with your kit connected.</p>');return}S.calibBy[cal.src]=Math.round(median(cal.offs));store.set('calibBy',S.calibBy);renderCalib();
+  openModal('Calibrated',`<p>With the <b>${cal.src==='module'?'kit sound':'phone sound'}</b>, your setup adds about <b>${S.calibBy[cal.src]} ms</b> between the click and your hit reaching the phone. KitPilot takes that off whenever that sound is playing.</p><p class="lbl">${cal.src==='module'?'Switch Click sound to Phone audio and calibrate once more, so songs and videos are judged fairly too.':'Switch Click sound to On the module and calibrate once more, so the kit click is judged fairly too.'} Calibrate again if you switch between the phone speaker and Bluetooth.</p>`,null)}
 
 /* ---------- trigger check ---------- */
 const DSTEPS=[{pad:'snare',n:10,ask:'Hit the snare head 10 times. Start very soft and finish hard.'},{pad:'tom1',n:10,ask:'Hit Tom 1 ten times, soft to hard.'},{pad:'tom2',n:10,ask:'Hit Tom 2 ten times, soft to hard.'},{pad:'tom3',n:10,ask:'Hit Tom 3 ten times, soft to hard.'},{pad:'tom4',n:10,opt:1,ask:'Hit Tom 4 ten times, soft to hard.'},{pad:'kick',n:10,ask:'Play the kick 10 times, soft to hard.'},{pad:'hihat',n:10,ask:'Hit the hi-hat 10 times, soft to hard. Keep your foot still.'},{pad:'hhpedal',n:4,ask:'No sticks. Press the hi-hat pedal down slowly and let it up slowly, 4 times.'},{pad:'crash1',n:10,ask:'Hit the crash 10 times, soft to hard.'},{pad:'crash2',n:10,opt:1,ask:'Hit Crash 2 ten times, soft to hard.'},{pad:'ride',n:10,ask:'Hit the ride 10 times, soft to hard.'}];
@@ -1855,10 +1864,11 @@ function parseMid(buf){const d=new DataView(buf);let p=0;const tag=()=>String.fr
   if(d.byteLength<14||tag()!=='MThd')throw new Error('That isn\'t a MIDI file.');const hl=d.getUint32(4),nt=d.getUint16(10),div=d.getUint16(12);if(div&0x8000)throw new Error('This MIDI file uses SMPTE timing, which isn\'t supported.');p=8+hl;
   const tracks=[];
   while(p+8<=d.byteLength&&tracks.length<nt+8){const id=tag(),len=d.getUint32(p+4);p+=8;const end=Math.min(d.byteLength,p+len);if(id!=='MTrk'){p=end;continue}
-    const T={name:'',notes:[],offs:[],tempo:[],sig:[]};let tick=0,rs=0;
+    const T={name:'',notes:[],offs:[],tempo:[],sig:[],text:[]};let tick=0,rs=0;
     const vlq=()=>{let v=0,b;do{b=d.getUint8(p++);v=(v<<7)|(b&127)}while(b&128&&p<end);return v};
     while(p<end){tick+=vlq();let st=d.getUint8(p);if(st<0x80){st=rs}else{p++;if(st<0xF0)rs=st}
       if(st===0xFF){const ty=d.getUint8(p++),l=vlq(),q=p;p+=l;if(ty===3&&!T.name){let s='';for(let i=0;i<l&&i<60;i++)s+=String.fromCharCode(d.getUint8(q+i));T.name=s}
+        else if(ty===1&&l<100){let s='';for(let i=0;i<l;i++)s+=String.fromCharCode(d.getUint8(q+i));T.text.push([tick,s])}
         else if(ty===0x51&&l===3)T.tempo.push([tick,(d.getUint8(q)<<16)|(d.getUint8(q+1)<<8)|d.getUint8(q+2)]);else if(ty===0x58&&l>=2)T.sig.push([tick,d.getUint8(q),1<<d.getUint8(q+1)]);if(ty===0x2F)break}
       else if(st===0xF0||st===0xF7){p+=vlq()}
       else{const t=st&0xF0,ch=st&15,a=d.getUint8(p++),b=(t===0xC0||t===0xD0)?0:d.getUint8(p++);
@@ -1868,19 +1878,29 @@ function parseMid(buf){const d=new DataView(buf);let p=0;const tag=()=>String.fr
 const GM2KIT={35:36,36:36,37:40,38:38,39:38,40:40,41:43,43:43,45:45,47:45,48:48,50:48,42:42,44:44,46:46,49:49,52:49,55:49,57:49,51:51,53:51,59:51};
 // Start a chart on the bar of its first note, so a long intro doesn't leave an empty screen. Works with tempo changes:
 // the cut is measured in seconds along the tempo map, and the tempo in force at the cut becomes the starting tempo.
-function chTrim(ev,tm,sig){const sb=Math.floor(ev[0][0]/sig+1e-9)*sig;if(!(sb>0))return{ev,tm,shift:0};let s=0;
+function chTrim(ev,tm,sig){const sb=Math.floor(ev[0][0]/sig+1e-9)*sig;if(!(sb>0))return{ev,tm,shift:0,sb:0};let s=0;
   for(let i=0;i<tm.length&&tm[i][0]<sb;i++){const b1=i+1<tm.length?tm[i+1][0]:Infinity;s+=(Math.min(b1,sb)-tm[i][0])*60/tm[i][1]}
   let at=tm[0][1];for(const x of tm){if(x[0]<=sb+1e-9)at=x[1];else break}
-  return{ev:ev.map(e=>{const x=e.slice();x[0]=+(e[0]-sb).toFixed(4);return x}),tm:[[0,at]].concat(tm.filter(x=>x[0]>sb+1e-9).map(x=>[+(x[0]-sb).toFixed(4),x[1]])),shift:+s.toFixed(3)}}
-function midToChart(buf,fname){const M=parseMid(buf),div=M.div;let ev=[],src='';
+  return{ev:ev.map(e=>{const x=e.slice();x[0]=+(e[0]-sb).toFixed(4);return x}),tm:[[0,at]].concat(tm.filter(x=>x[0]>sb+1e-9).map(x=>[+(x[0]-sb).toFixed(4),x[1]])),shift:+s.toFixed(3),sb}}
+const DIFF={e:['Easy',60],m:['Medium',72],h:['Hard',84],x:['Expert',96]};
+// Song parts: Rock Band and Clone Hero name them in text events like [section verse_1] or [prc_chorus_1].
+function secName(s){const W={gtr:'guitar',bkdn:'breakdown',bre:'big ending',inst:'instrumental',prechorus:'pre-chorus',vrs:'verse',chrs:'chorus',bg:'background'};
+  s=String(s).replace(/^(section|prc)[ _]/i,'').replace(/_/g,' ').replace(/\s+/g,' ').trim().split(' ').map(w=>W[w.toLowerCase()]||w).join(' ');return s?s.charAt(0).toUpperCase()+s.slice(1):''}
+function secsFrom(list,sb){const out=[];for(const[b,raw]of list.sort((a,b)=>a[0]-b[0])){const m=String(raw).match(/^\[?(?:section|prc)[ _]([^\]]+)\]?$/i);if(!m)continue;const n=secName(m[1]);if(n)out.push([b,n])}
+  let r=out.filter(x=>x[0]>=sb-1e-6).map(x=>[+(x[0]-sb).toFixed(3),x[1]]);const before=out.filter(x=>x[0]<sb-1e-6).pop();if(before&&!(r[0]&&r[0][0]<1e-6))r.unshift([0,before[1]]);
+  return r.filter((x,i,a)=>!i||x[0]>a[i-1][0]+1e-6)}
+function midDiffs(buf){const M=parseMid(buf),rb=M.tracks.find(t=>/^PART DRUMS$/i.test(t.name.trim()))||M.tracks.find(t=>/PART DRUMS/i.test(t.name));const out={};
+  if(rb)for(const k in DIFF){const b=DIFF[k][1],n=rb.notes.filter(x=>x[2]>=b&&x[2]<=b+5).length;if(n)out[k]=n}return out}
+function midToChart(buf,fname,dk){const M=parseMid(buf),div=M.div;let ev=[],src='';dk=DIFF[dk]?dk:'x';const DB=DIFF[dk][1];
   const rb=M.tracks.find(t=>/^PART DRUMS$/i.test(t.name.trim()))||M.tracks.find(t=>/PART DRUMS/i.test(t.name));
-  if(rb&&rb.notes.some(n=>n[2]>=96&&n[2]<=101)){src='Rock Band / Clone Hero drums, Expert';const five=rb.notes.some(n=>n[2]===101);
+  if(rb&&rb.notes.some(n=>n[2]>=DB&&n[2]<=DB+5)){src='Rock Band / Clone Hero drums, '+DIFF[dk][0];const five=rb.notes.some(n=>n[2]===DB+5);
     const span=k=>{const on=rb.notes.filter(n=>n[2]===k).map(n=>n[0]).sort((a,b)=>a-b),off=rb.offs.filter(n=>n[2]===k).map(n=>n[0]).sort((a,b)=>a-b);return on.map(s=>[s,off.find(e=>e>s)??s+1])};
     const tom={98:span(110),99:span(111),100:span(112)},inT=(k,t)=>(tom[k]||[]).some(([a,b])=>t>=a&&t<b);
     for(const[t,,n,v]of rb.notes){let o=null;
-      if(n===96)o=36;else if(n===97)o=38;
-      else if(five){o={98:42,99:45,100:49,101:43}[n]||null}
-      else if(n===98)o=inT(98,t)?48:42;else if(n===99)o=inT(99,t)?45:51;else if(n===100)o=inT(100,t)?43:49;
+      const q=n-DB;if(q<0||q>5)continue;
+      if(q===0)o=36;else if(q===1)o=38;
+      else if(five){o={2:42,3:45,4:49,5:43}[q]||null}
+      else if(q===2)o=inT(98,t)?48:42;else if(q===3)o=inT(99,t)?45:51;else if(q===4)o=inT(100,t)?43:49;
       if(o)ev.push([t/div,o,v>=120?118:v<=2?36:96])}}
   else{src='General MIDI drums';for(const T of M.tracks)for(const[t,ch,n,v]of T.notes)if(ch===9&&GM2KIT[n])ev.push([t/div,GM2KIT[n],Math.max(1,Math.min(127,v))])}
   if(!ev.length)throw new Error('No drum part found. KitPilot reads General MIDI drums on channel 10, or the PART DRUMS track of a Rock Band or Clone Hero notes.mid.');
@@ -1890,10 +1910,11 @@ function midToChart(buf,fname){const M=parseMid(buf),div=M.div;let ev=[],src='';
   const sig=sg.length&&sg[0][1]>=2&&sg[0][1]<=12?sg[0][1]*4/sg[0][2]:4;
   ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const seen=new Set();ev=ev.filter(e=>{const m=NOTES[e[1]],k=Math.round(e[0]*96)+':'+(m?m[0]:e[1]);if(seen.has(k))return false;seen.add(k);return true}).map(e=>[+e[0].toFixed(4),e[1],e[2]]);
   // Start the chart on the bar of the first note, so long intros don't leave you waiting.
-  let shift=0;{const r=chTrim(ev,tm,sig);ev=r.ev;tm=r.tm;shift=r.shift}
+  let shift=0,sb=0;{const r=chTrim(ev,tm,sig);ev=r.ev;tm=r.tm;shift=r.shift;sb=r.sb}
+  const secs=secsFrom([].concat(...M.tracks.map(t=>(t.text||[]).map(([k,x])=>[k/div,x]))),sb);
   const last=ev[ev.length-1][0],len=Math.ceil((last+.01)/sig)*sig;
   if(ev.length>6000)throw new Error('That chart has '+ev.length+' notes, too many for the phone. Try a shorter song.');
-  return{id:'mid-'+Date.now().toString(36),name:(fname||'Imported chart').replace(/\.(mid|midi)$/i,'').slice(0,50),bpm:tm[0][1],tm:tm.length>1?tm:undefined,sig:Math.round(sig)||4,len,ev,src:'mid',from:src,shift}}
+  return{id:'mid-'+Date.now().toString(36),name:(fname||'Imported chart').replace(/\.(mid|midi)$/i,'').slice(0,50),bpm:tm[0][1],tm:tm.length>1?tm:undefined,sig:Math.round(sig)||4,len,ev,src:'mid',from:src,shift,secs:secs.length?secs:undefined}}
 
 /* ---------- learn: play-along engine ---------- */
 // Timing windows are StepMania's defaults (Marvelous ±22.5 ms, Perfect ±45, Great ±90), named Perfect, Great and Good here.
@@ -1917,19 +1938,21 @@ function leStart(ch,o){if(!ch||!ch.ev||!ch.ev.length){toast('That chart is empty
   ensureCtx();
   Object.assign(LE,{on:true,ch,o,exp:[],q:[],qi:0,mi:0,passes:[],combo:0,maxc:0,cnt:[0,0,0,0,0],earned:0,xs:[],acc:{},bars:{},fx:null,hitF:{},beatT:[],stopReq:false,start:Date.now(),hatW:0,msg:'',msgT:0,dyn:{n:0,ok:0,z:{g:[0,0],n:[0,0],a:[0,0]}},lastVel:null});
   LE.lanes=laneSet(ch);
-  const b0=o.region?o.region[0]:0,bm=60000/bpmAt(ch,b0)/o.speed,pre=Math.round(ch.sig*o.pre),t0=now()+450+(bk&&bk.s&&!o.region?900:0)+pre*bm;LE.t0=t0;LE.ci={bm,n:pre};
+  const b0=o.region?o.region[0]:0,bm=60000/bpmAt(ch,b0)/o.speed,pre=Math.round(ch.sig*o.pre),t0=now()+450+(bk&&bk.s&&(!o.region||o.backing)?900:0)+pre*bm;LE.t0=t0;LE.ci={bm,n:pre};
   LE.look=Math.max(1300,Math.min(2600,bm*2.5));LE.lookS=Math.max(2600,Math.min(6500,bm*ch.sig*2));
   for(let i=0;i<pre;i++){LE.q.push({t:t0-(pre-i)*bm,c:i%ch.sig===0?2:1});LE.beatT.push({t:t0-(pre-i)*bm,bar:i%ch.sig===0,n:i%ch.sig+1})}
   lePass(t0);
   $('#lepTitle').textContent=o.title;$('#lepSub').textContent=o.sub||(Math.round(bpmAt(ch,b0)*o.speed)+' BPM'+(o.speed!==1?' · '+Math.round(o.speed*100)+'% speed':''));
   $('#lepRud').hidden=o.mode!=='rud';if(!(history.state&&history.state.lep)){try{history.pushState({lep:1},'')}catch(e){}}$('#lep').hidden=false;document.body.classList.add('lep-on');leViewUI();
-  leStopAu();if(bk&&bk.s&&!o.region&&!o.loop)leBacking(ch,o,bk,t0);
+  leStopAu();if(bk&&bk.s&&((!o.region&&!o.loop)||o.backing))leBacking(ch,o,bk,t0);
   clearInterval(LE.timer);LE.timer=setInterval(leTick,25);leTick();cancelAnimationFrame(LE.raf);LE.raf=requestAnimationFrame(leFrame);lockScreen()}
 // Backing song from the song library, kept in step with the chart: the chart's beat 0 is at song time shift + offset.
 async function leBacking(ch,o,bk,t0){let r=null;try{r=await idb.get(bk.s)}catch(e){}const m=S.songs.find(x=>x.id===bk.s);
   if(!r||!r.blob||!LE.on||LE.t0!==t0){if(LE.on&&LE.t0===t0)toast('That backing song isn\'t on this phone any more');return}
   const au=new Audio(),url=URL.createObjectURL(r.blob);au.src=url;au.preservesPitch=true;au.volume=Math.max(0,Math.min(1,m&&m.vol!=null?m.vol:1));LE.au={au,url,t0,timer:0};
-  const sp=o.speed,base=(ch.shift||0)+(bk.off||0)/1000,lat=()=>outLatMs()+(S.met.sync||0),pos=T=>base+(T-t0)/1000*sp;
+  const sp=o.speed,base=(ch.shift||0)+(bk.off||0)/1000,lat=()=>outLatMs()+(S.met.sync||0),A0=o.region?o.region[0]:0,secA=A0?b2ms(tmOf(ch),A0)/1000:0,
+    // Where the song should be at time T: the start of the pass (each loop of a part is one pass) plus the time since, at that pass's speed.
+    curP=T=>{let P=null;for(const Q of LE.passes){if(Q.t<=T)P=Q;else break}return P},pos=T=>{const P=curP(T);return base+secA+(T-(P?P.t:t0))/1000*(P?P.sp:sp)},curSp=()=>{const P=curP(now());return P?P.sp:sp};
   await new Promise(res=>{au.addEventListener('canplay',res,{once:true});au.addEventListener('error',res,{once:true});setTimeout(res,4000)});
   if(!LE.au||LE.au.au!==au)return;au.playbackRate=sp;
   // Keep the song on the notes by nudging its speed a few percent (pitch stays the same), never by jumping:
@@ -1939,11 +1962,13 @@ async function leBacking(ch,o,bk,t0){let r=null;try{r=await idb.get(bk.s)}catch(
     let e=null,lag=0,jt=0;const setR=r=>{if(Math.abs(au.playbackRate-r)>.0015)au.playbackRate=r};
     LE.au.timer=setInterval(()=>{if(au.paused||au.seeking)return;const err=au.currentTime-pos(now()+lat());
       if(jt&&now()-jt<1500){if(now()-jt>600){lag=Math.max(0,Math.min(.4,lag-err));jt=0}return}
-      if(Math.abs(err)>.3){au.currentTime=Math.max(0,pos(now()+lat())+lag);setR(sp);e=null;jt=now();return}
-      e=e==null?err:e*.6+err*.4;const k=Math.abs(e)<.015?0:Math.max(-.06,Math.min(.06,-e*(Math.abs(e)>.1?.6:.8)));setR(sp*(1+k))},250)};
+      if(Math.abs(err)>.3){au.currentTime=Math.max(0,pos(now()+lat())+lag);setR(curSp());e=null;jt=now();return}
+      e=e==null?err:e*.6+err*.4;const k=Math.abs(e)<.015?0:Math.max(-.06,Math.min(.06,-e*(Math.abs(e)>.1?.6:.8)));setR(curSp()*(1+k))},250)};
   const p0=pos(now()+lat());if(p0<0)setTimeout(go,-p0*1000/sp);else go()}
 function leStopAu(){const A=LE.au;if(!A)return;LE.au=null;clearInterval(A.timer);try{A.au.pause()}catch(e){}setTimeout(()=>URL.revokeObjectURL(A.url),1000)}
-function lePass(T){const ch=LE.ch,o=LE.o,A=o.region?o.region[0]:0,B=o.region?o.region[1]:ch.len,tm=o.region?[[0,bpmAt(ch,A)]]:tmOf(ch),sp=o.speed,ms=b=>b2ms(tm,b)/sp,k=LE.passes.length,n0=LE.exp.length,add=[];
+// The tempo map from beat A on, counted from A: a looped part keeps the song's own tempo changes.
+function tmFrom(ch,A){return[[0,bpmAt(ch,A)]].concat(tmOf(ch).filter(x=>x[0]>A+1e-9).map(x=>[x[0]-A,x[1]]))}
+function lePass(T){const ch=LE.ch,o=LE.o,A=o.region?o.region[0]:0,B=o.region?o.region[1]:ch.len,tm=o.region?tmFrom(ch,A):tmOf(ch),sp=o.speed,ms=b=>b2ms(tm,b)/sp,k=LE.passes.length,n0=LE.exp.length,add=[];
   for(const e of ch.ev){if(e[0]<A-1e-6||e[0]>=B-1e-6)continue;const m=NOTES[e[1]];if(!m)continue;const gr=+e[4]||0,t=T+ms(e[0]-A)-gr;
     LE.exp.push({t,n:e[1],v:e[2],pad:m[0],b:e[0],bar:Math.floor(e[0]/ch.sig),pass:k,j:-1,d:0,st:e[3]||'',gr});
     if(o.hear)add.push({t,n:e[1],v:e[2]});else if(S.demo){if(Math.random()>.04)simHit(e[1],e[2]+rnd(10),t+rnd(13)+3)}else if(o.guide!=='off'&&!gr)add.push({t,n:e[1],v:e[2],g:1})}
@@ -2445,11 +2470,12 @@ function chOpen(id){const ch=chartById(id);if(!ch)return;const st={sp:ch.id===(L
     <p class="lbl" id="chClkTxt" style="margin-top:0"></p>
     <p class="mh">Hear the drum part</p><div class="seg s3" id="chGd" role="group" aria-label="Hear the drum part"><button data-a="gd" data-v="smart">Smart</button><button data-a="gd" data-v="on">Always</button><button data-a="gd" data-v="off">Off</button></div>
     <p class="lbl" id="chGdTxt" style="margin-top:0"></p>
+    ${partsOf(ch).length>1?`<p class="mh">Practise one part</p><div class="row" style="flex-wrap:nowrap"><select id="chPart" class="sel" style="flex:1;min-width:0" aria-label="Song part">${partsOf(ch).map((p,i)=>`<option value="${i}">${esc(p.name)} · bar ${p.bar}</option>`).join('')}</select><button class="btn" data-a="part">Loop it</button></div><p class="lbl" style="margin-top:4px">Loops that part with the band, starting slower and speeding up each time you play it clean.</p>`:''}
     <p class="mh">Backing song</p><select id="chBk" class="sel w" aria-label="Backing song"><option value="">None</option>${S.songs.filter(m=>!m.yt).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select>
     <div id="chBkBox"><label class="rg"><span><b>Song start</b><small>Nudge if song and notes drift apart</small></span><input type="range" id="chOff" min="-2000" max="2000" step="10" aria-label="Song start offset"><output id="chOffOut">0 ms</output></label><p class="lbl" id="chSyncTxt" style="margin:0 0 8px" hidden></p><button class="btn sm" data-a="sync" id="chSyncBtn" hidden>Check sync</button></div>
     <p class="lbl" id="chBkTxt" style="margin-top:0"></p>
     <div class="row mt"><button class="btn pri" data-a="go">Play</button><button class="btn" data-a="hear">Hear it</button>${['mid','rec','beat'].includes(ch.src)?'<button class="btn" data-a="del">Delete</button>':''}</div>`,null,
-    {sp:x=>{st.sp=+x.dataset.v;ui()},gd:x=>{LRN.guide=x.dataset.v;lSave();ui()},clk:x=>{LRN.clk=x.dataset.v;lSave();ui();const t0=now()+60;lClick(t0,2);lClick(t0+400,1)},vw:x=>{LRN.view=x.dataset.v;lSave();ui()},jd:x=>{LRN.judge=x.dataset.v;lSave();ui()},sync:()=>syncRun(ch,ui),
+    {sp:x=>{st.sp=+x.dataset.v;ui()},gd:x=>{LRN.guide=x.dataset.v;lSave();ui()},clk:x=>{LRN.clk=x.dataset.v;lSave();ui();const t0=now()+60;lClick(t0,2);lClick(t0+400,1)},vw:x=>{LRN.view=x.dataset.v;lSave();ui()},jd:x=>{LRN.judge=x.dataset.v;lSave();ui()},sync:()=>syncRun(ch,ui),part:()=>{const p=partsOf(ch)[+$('#chPart').value];if(!p)return;LRN.speed1=st.sp;lSave();closeModal();partLoop(ch,p,st.sp)},
      go:()=>{LRN.click=$('#chClick').checked;LRN.speed1=st.sp;lSave();closeModal();leStart(ch,{speed:st.sp})},
      hear:()=>{const t0=now()+120,bm=60000/(ch.bpm*st.sp);ensureCtx();ch.ev.filter(e=>e[0]<ch.sig*2).forEach(e=>playNote(e[1],e[2],t0+e[0]*bm));if(!S.out)toast('Playing on the phone. Connect the kit to hear it on the module.')},
      del:()=>{LCH.list=LCH.list.filter(c=>c.id!==id);delete LRN.best[id];delete LRN.bk[id];chSave();lSave();closeModal();renderLearn();toast('Chart deleted')}});
@@ -2647,14 +2673,16 @@ function explore(){if(!S.out&&!S.demo){toast('Connect the kit first');openConn()
 $('#exploreBtn').onclick=explore;
 
 /* ---------- backup ---------- */
-const backup=()=>JSON.stringify({app:'KitPilot',v:1,saved:new Date().toString(),kits:S.meta,kit:S.kit,met:S.met,trainer:S.trainer,calib:S.calib,caps:S.caps,sessions:S.sessions,doc:S.doc,proc:PR.pads,mykits:MK.list,setlists:SL,gx:GX,favs:FAV.list,xt:PR.xt,learn:LRN,charts:LCH.list,beats:LBT.list},null,1);
+const backup=()=>JSON.stringify({app:'KitPilot',v:1,saved:new Date().toString(),kits:S.meta,kit:S.kit,met:S.met,trainer:S.trainer,calib:S.calib,calibBy:S.calibBy,songs:S.songs,caps:S.caps,sessions:S.sessions,doc:S.doc,proc:PR.pads,mykits:MK.list,setlists:SL,gx:GX,favs:FAV.list,xt:PR.xt,learn:LRN,charts:LCH.list,beats:LBT.list},null,1);
 $('#bkSave').onclick=()=>{download('kitpilot-backup.json',backup(),'application/json')};
 $('#bkCopy').onclick=()=>{navigator.clipboard.writeText(backup()).then(()=>toast('Backup copied. Paste it into a note or email.'),()=>toast('Copy was blocked here. Use Save file.'))};
-$('#bkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(o.app!=='KitPilot')throw 0;
+$('#bkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(o.app!=='KitPilot')throw 0;restoreObj(o);restoreSongs(o.songs);toast('Backup restored')}).catch(()=>toast('That isn\'t a KitPilot backup file'));e.target.value=''};
+function restoreObj(o){
   ['kits','kit','met','trainer','calib','caps','sessions','doc','proc'].forEach(k=>{if(o[k]!==undefined)store.set(k,o[k])});if(o.proc)PR.pads=o.proc;if(Array.isArray(o.favs)&&o.favs.length===6){FAV.list=o.favs.map(v=>typeof v==='string'&&/^[mk]:[\w-]+$/.test(v)?v:null);store.set('favs',FAV.list)}if(Array.isArray(o.xt)){PR.xt=cleanXt(o.xt);store.set('xtRules',PR.xt)}if(o.setlists&&Array.isArray(o.setlists.lists)){Object.assign(SL,{lists:o.setlists.lists,active:o.setlists.active||null,pos:0});slSave()}if(o.gx&&typeof o.gx==='object'){Object.assign(GX,o.gx);gxSave()}if(Array.isArray(o.mykits)){MK.list=o.mykits.map(cleanKit).filter(Boolean);if(!mkGet(MK.active))MK.active=null;mkPersist()}
   if(o.learn&&typeof o.learn==='object'&&!Array.isArray(o.learn))Object.assign(LRN,o.learn);if(Array.isArray(o.charts))LCH.list=o.charts;if(Array.isArray(o.beats))LBT.list=o.beats;lClean();store.set('learn',LRN);chSave();store.set('beats',LBT.list);
-  Object.assign(S,{meta:o.kits||{},kit:o.kit||1,calib:o.calib||0,sessions:o.sessions||[],doc:o.doc||null});Object.assign(S.met,o.met||{});Object.assign(S.trainer,o.trainer||{});Object.assign(S.caps,o.caps||{});
-  renderAll();toast('Backup restored')}).catch(()=>toast('That isn\'t a KitPilot backup file'));e.target.value=''};
+  Object.assign(S,{meta:o.kits||{},kit:o.kit||1,sessions:o.sessions||[],doc:o.doc||null});
+  if(o.calibBy&&typeof o.calibBy==='object'){S.calibBy={module:o.calibBy.module??null,phone:o.calibBy.phone??null}}else if(o.calib){S.calibBy[S.met.src==='module'?'module':'phone']=o.calib}store.set('calibBy',S.calibBy);Object.assign(S.met,o.met||{});Object.assign(S.trainer,o.trainer||{});Object.assign(S.caps,o.caps||{});
+  renderAll()}
 
 /* ---------- MIDI console ---------- */
 const logA=[];
@@ -2853,22 +2881,24 @@ function chGroups(all){const g=new Map();
   return[...g.values()].filter(G=>Object.keys(G.files).some(n=>/\.(mid|midi|chart)$/.test(n)))}
 function iniParse(t){const o={};for(const l of String(t).split(/\r?\n/)){const m=l.match(/^\s*([^=;\[#]+?)\s*=\s*(.*?)\s*$/);if(m)o[m[1].toLowerCase()]=m[2]}return o}
 // Shared tail for imported charts: tempo map, time signature, duplicate removal, and a start on the first note's bar.
-function chartFinish(ev,tm0,sg,name,from){let tm=tm0.map(([b,v])=>[+b.toFixed(4),Math.round(v*100)/100]).sort((a,b)=>a[0]-b[0]);if(!tm.length||tm[0][0]>0)tm.unshift([0,tm.length?tm[0][1]:120]);
+function chartFinish(ev,tm0,sg,name,from,secRaw){let tm=tm0.map(([b,v])=>[+b.toFixed(4),Math.round(v*100)/100]).sort((a,b)=>a[0]-b[0]);if(!tm.length||tm[0][0]>0)tm.unshift([0,tm.length?tm[0][1]:120]);
   {const mm=new Map();for(const x of tm)mm.set(x[0],x[1]);tm=[...mm].filter(x=>x[1]>=20&&x[1]<=400)}if(!tm.length)tm=[[0,120]];
   sg.sort((a,b)=>a[0]-b[0]);const sig=sg.length&&sg[0][1]>=2&&sg[0][1]<=12?sg[0][1]*4/sg[0][2]:4;
   ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const seen=new Set();ev=ev.filter(e=>{const m=NOTES[e[1]],k=Math.round(e[0]*96)+':'+(m?m[0]:e[1]);if(seen.has(k))return false;seen.add(k);return true}).map(e=>[+e[0].toFixed(4),e[1],e[2]]);
-  let shift=0;{const r=chTrim(ev,tm,sig);ev=r.ev;tm=r.tm;shift=r.shift}
+  let shift=0,sb=0;{const r=chTrim(ev,tm,sig);ev=r.ev;tm=r.tm;shift=r.shift;sb=r.sb}const secs=secsFrom(secRaw||[],sb);
   if(ev.length>6000)throw new Error('That chart has '+ev.length+' notes, too many for the phone. Try a shorter song.');
   const last=ev[ev.length-1][0];
-  return{id:'ch-'+Date.now().toString(36),name:String(name||'Clone Hero song').slice(0,50),bpm:tm[0][1],tm:tm.length>1?tm:undefined,sig:Math.round(sig)||4,len:Math.ceil((last+.01)/sig)*sig,ev,src:'mid',from,shift}}
+  return{id:'ch-'+Date.now().toString(36),name:String(name||'Clone Hero song').slice(0,50),bpm:tm[0][1],tm:tm.length>1?tm:undefined,sig:Math.round(sig)||4,len:Math.ceil((last+.01)/sig)*sig,ev,src:'mid',from,shift,secs:secs.length?secs:undefined}}
 // notes.chart: text sections. Drums lanes 0 kick, 1 red, 2 yellow, 3 blue, 4 green (orange on 5-lane), 5 green (5-lane);
 // 66/67/68 mark yellow/blue/green as cymbals; 34–38 accents and 40–44 ghosts.
-function chartTxt(txt,ini,name){const sec={};let cur=null;
+const CHD={e:'EasyDrums',m:'MediumDrums',h:'HardDrums',x:'ExpertDrums'};
+function chartDiffs(txt){const out={};for(const k in CHD){const m=txt.match(new RegExp('\\['+CHD[k]+'\\]\\s*\\{([\\s\\S]*?)\\}'));if(m){const n=(m[1].match(/=\s*N\s+[0-5]\s/g)||[]).length;if(n)out[k]=n}}return out}
+function chartTxt(txt,ini,name,dk){const sec={};let cur=null;
   for(const raw of txt.replace(/^﻿/,'').split(/\r?\n/)){const l=raw.trim();if(!l)continue;const h=l.match(/^\[(.+)\]$/);if(h){cur=sec[h[1].trim()]=[];continue}if(l==='{'||l==='}'||!cur)continue;cur.push(l)}
   const sng={};for(const l of sec.Song||[]){const m=l.match(/^(\w+)\s*=\s*"?(.*?)"?$/);if(m)sng[m[1]]=m[2]}
   const res=+sng.Resolution||192,off=parseFloat(sng.Offset)||0,tm=[],sg=[];
   for(const l of sec.SyncTrack||[]){const m=l.match(/^(\d+)\s*=\s*(B|TS)\s+(\d+)(?:\s+(\d+))?/);if(!m)continue;const b=+m[1]/res;if(m[2]==='B')tm.push([b,+m[3]/1000]);else sg.push([b,+m[3],m[4]!=null?Math.pow(2,+m[4]):4])}
-  const tr=['ExpertDrums','HardDrums','MediumDrums','EasyDrums'].find(k=>sec[k]&&sec[k].some(l=>/=\s*N\s/.test(l)));
+  const tr=[CHD[dk]||'ExpertDrums','ExpertDrums','HardDrums','MediumDrums','EasyDrums'].find(k=>sec[k]&&sec[k].some(l=>/=\s*N\s/.test(l)));
   if(!tr)throw new Error('This song has no drum part, so there\'s nothing to play along to.');
   const N=new Map();for(const l of sec[tr]){const m=l.match(/^(\d+)\s*=\s*N\s+(\d+)/);if(!m)continue;const t=+m[1];if(!N.has(t))N.set(t,new Set());N.get(t).add(+m[2])}
   const T=[...N.keys()].sort((a,b)=>a-b),yes=v=>String(v||'').toLowerCase()==='true';let pro=yes(ini.pro_drums),five=yes(ini.five_lane_drums);
@@ -2879,7 +2909,8 @@ function chartTxt(txt,ini,name){const sec={};let cur=null;
     else if(pro){if(s.has(2))ev.push([b,s.has(66)?42:48,v(35,41)]);if(s.has(3))ev.push([b,s.has(67)?51:45,v(36,42)]);if(s.has(4))ev.push([b,s.has(68)?49:43,v(37,43)])}
     else{if(s.has(2))ev.push([b,42,v(35,41)]);if(s.has(3))ev.push([b,45,v(36,42)]);if(s.has(4))ev.push([b,49,v(37,43)])}}
   if(!ev.length)throw new Error('This song has no drum part, so there\'s nothing to play along to.');
-  const ch=chartFinish(ev,tm,sg,name,'Clone Hero drums, '+tr.replace('Drums',''));ch.shift=+(ch.shift+off).toFixed(3);return ch}
+  const evs=[];for(const l of sec.Events||[]){const m=l.match(/^(\d+)\s*=\s*E\s+"?([^"]*)"?/);if(m)evs.push([+m[1]/res,m[2].trim()])}
+  const ch=chartFinish(ev,tm,sg,name,'Clone Hero drums, '+tr.replace('Drums',''),evs);ch.shift=+(ch.shift+off).toFixed(3);return ch}
 const MIME={ogg:'audio/ogg',opus:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',aac:'audio/aac',flac:'audio/flac',webm:'audio/webm'};
 function peaksOf(get,len){const NP=600,pk=new Array(NP),per=Math.max(1,Math.floor(len/NP));for(let i=0;i<NP;i++){let m=0;const s0=i*per,e=Math.min(len,s0+per);for(let j=s0;j<e;j+=4){const v=Math.abs(get(j));if(v>m)m=v}pk[i]=Math.round(Math.min(1,m)*100)/100}return pk}
 // One music file is kept as it is. Several stems are mixed into one WAV at 32 kHz, so the phone plays a single file in sync with the notes.
@@ -2898,15 +2929,21 @@ async function chAudio(list,msg){const SR=32000;
   ws(0,'RIFF');d.setUint32(4,36+len*4,true);ws(8,'WAVE');ws(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,2,true);d.setUint32(24,SR,true);d.setUint32(28,SR*4,true);d.setUint16(32,4,true);d.setUint16(34,16,true);ws(36,'data');d.setUint32(40,len*4,true);
   const pcm=new Int16Array(wav,44,len*2),q=v=>Math.max(-32768,Math.min(32767,Math.round(v*g*32767)));for(let j=0;j<len;j++){pcm[2*j]=q(L[j]);pcm[2*j+1]=q(R[j])}
   return{blob:new Blob([wav],{type:'audio/wav'}),dur:len/SR,peaks:peaksOf(j=>Math.max(Math.abs(L[j]),Math.abs(R[j]))*g,len)}}
+function chDiffAsk(ds){return new Promise(res=>{const order=['e','m','h','x'].filter(k=>ds[k]),rec=ds[LRN.chDiff]?LRN.chDiff:ds.m?'m':order[0];
+  openModal('Which drum part?',`<p class="lbl">This song has ${order.length} levels. Fewer notes means an easier part. You can add the song again later at another level.</p><div class="opts">${order.map(k=>`<button class="btn${k===rec?' pri':''}" data-a="${k}">${DIFF[k][0]}<small style="display:block;font-weight:400">${ds[k]} notes</small></button>`).join('')}</div>`,()=>res(null),
+    Object.fromEntries(order.map(k=>[k,()=>{LRN.chDiff=k;lSave();res(k)}])))})}
 function chAsk(){return new Promise(res=>openModal('Hear the band\'s drummer?','<p>This song comes with its drums on a separate track.</p><div class="opts"><button class="btn pri" data-a="no">Without the drums</button><button class="btn" data-a="yes">With the drums</button></div><p class="lbl">Without the drums, you\'re the band\'s drummer. While you learn it, your module plays the drum part quietly and fades out as you lock in.</p>',()=>res(null),{no:()=>res('no'),yes:()=>res('yes')}))}
 const impMsg=t=>{const e=$('#impMsg');if(e)e.textContent=t;else openModal('Adding the song',`<p id="impMsg" class="lbl">${esc(t)}</p>`)};
 async function chImportGroup(G){const F=G.files;impMsg('Reading the notes…');
   const ini=Object.assign({},G.ini||{});if(F['song.ini']){try{Object.assign(ini,iniParse(await (await F['song.ini'].blob()).text()))}catch(e){}}
   const cf=F['notes.chart']&&!F['notes.mid']?F['notes.chart']:F['notes.mid']||F['notes.midi']||Object.entries(F).find(([n])=>/\.(mid|midi|chart)$/.test(n))[1];
   const title=[ini.artist,ini.name].filter(Boolean).join(' – ')||G.dir.split('/').pop()||cf.path.replace(/^.*\//,'').replace(/\.\w+$/,'');let ch;
-  if(/\.chart$/i.test(cf.path))ch=chartTxt(await (await cf.blob()).text(),ini,title);
-  else{try{ch=midToChart(await (await cf.blob()).arrayBuffer(),title)}catch(e){throw new Error(/notes\.midi?$/i.test(cf.path)?'This song has no drum part, so there\'s nothing to play along to.':(e.message||'That file couldn\'t be read.'))}}
-  ch.id='ch-'+Date.now().toString(36);ch.name=title.slice(0,50);ch.shift=+((ch.shift||0)+(parseFloat(ini.delay)||0)/1000).toFixed(3);
+  const isC=/\.chart$/i.test(cf.path),raw=isC?await (await cf.blob()).text():await (await cf.blob()).arrayBuffer();
+  let ds={};try{ds=isC?chartDiffs(raw):midDiffs(raw)}catch(e){}let lvl=Object.keys(ds).length===1?Object.keys(ds)[0]:'x';
+  if(Object.keys(ds).length>1){lvl=await chDiffAsk(ds);if(lvl==null)return;openModal('Adding the song','<p id="impMsg" class="lbl">Reading the notes…</p>')}
+  if(isC)ch=chartTxt(raw,ini,title,lvl);
+  else{try{ch=midToChart(raw,title,lvl)}catch(e){throw new Error(/notes\.midi?$/i.test(cf.path)?'This song has no drum part, so there\'s nothing to play along to.':(e.message||'That file couldn\'t be read.'))}}
+  const lv=lvl!=='x'&&DIFF[lvl]?' ('+DIFF[lvl][0]+')':'';ch.id='ch-'+Date.now().toString(36);ch.name=title.slice(0,50-lv.length)+lv;ch.shift=+((ch.shift||0)+(parseFloat(ini.delay)||0)/1000).toFixed(3);
   const stems={};for(const[n,x]of Object.entries(F)){const m=n.match(/^([a-z_0-9]+)\.(ogg|opus|mp3|wav|m4a|aac|flac|webm)$/);if(m&&/^(song|guitar|bass|rhythm|keys|vocals(_\d)?|crowd|drums(_\d)?)$/.test(m[1]))stems[m[1]]=x}
   if(Object.keys(stems).some(k=>/^drums_\d$/.test(k)))delete stems.drums;if(Object.keys(stems).some(k=>/^vocals_\d$/.test(k)))delete stems.vocals;
   const dk=Object.keys(stems).filter(k=>k.startsWith('drums')),ok=Object.keys(stems).filter(k=>!k.startsWith('drums'));let use=Object.keys(stems),noDr=false;
@@ -2997,6 +3034,143 @@ async function syncRun(ch,ui){const bk=LRN.bk[ch.id];if(!bk||!bk.s)return;const 
 $('#ytAdd').onclick=$('#ytAdd2').onclick=()=>linkDlg('yt');$('#chAdd').onclick=addDlg;
 $('#chFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';chImport(fs)};
 if(store.get('debug',false)){window.__yt=yt;window.__sync={onsetEnv,evSecs,syncFind,NOTES}}
+/* ---------- calibration per click type ---------- */
+// What you hear decides the delay: the module's own click arrives with no phone audio in the way, the phone's sound
+// (speaker, cable or Bluetooth) adds its own. KitPilot keeps one calibration for each and uses the one that matches
+// what's playing: the module click, or phone audio (the phone click, a song or a video).
+S.calibBy=Object.assign({module:null,phone:null},store.get('calibBy',null)||{});
+if(store.get('calibBy',null)===null){const old=store.get('calib',0);if(old){S.calibBy[S.met.src==='module'?'module':'phone']=old}store.set('calibBy',S.calibBy)}
+function calKey(){if(cal.on&&cal.src)return cal.src;if(LE.on)return S.out&&LRN.clk!=='phone'?'module':'phone';if(song.el&&!song.el.paused)return'phone';return S.met.src==='module'&&S.out?'module':'phone'}
+Object.defineProperty(S,'calib',{configurable:true,enumerable:true,get(){const k=calKey(),v=S.calibBy[k];return v!=null?v:(S.calibBy[k==='module'?'phone':'module']??0)},
+  set(v){S.calibBy[calKey()]=v==null?null:Math.round(v);store.set('calibBy',S.calibBy)}});
+function calLine(){const f=v=>v==null?'not set':sgn(v)+' ms';return`Kit sound ${f(S.calibBy.module)} · Phone sound ${f(S.calibBy.phone)}`}
+
+/* ---------- song parts (sections) ---------- */
+function partsOf(ch){const S2=(ch.secs||[]).map(([b,n])=>[Math.max(0,Math.round(b)),n]).filter(x=>x[0]<ch.len),out=[];
+  for(let i=0;i<S2.length;i++){const a=S2[i][0],b=i+1<S2.length?S2[i+1][0]:Math.ceil(ch.len);if(b-a>=ch.sig)out.push({a,b,name:S2[i][1],bar:Math.floor(a/ch.sig)+1})}return out}
+function partLoop(ch,p,sp){const s0=Math.max(.5,Math.min(.8,+(sp*.8).toFixed(2)));let at1=0,passes=0;
+  leStart(ch,{mode:'smart',region:[p.a,p.b],loop:true,backing:true,speed:s0,title:`${ch.name}: ${p.name}`,sub:'One part, looping',
+    onPass:(P,s)=>{passes++;if(s.clean||s.acc>=.92){if(LE.o.speed>=.999){at1++;leMsg(at1>=2?'Clean twice at full speed':'Clean at full speed. Once more.');if(at1>=2)LE.stopReq=true}else{LE.o.speed=Math.min(1,+(LE.o.speed+.05).toFixed(2));leMsg('Clean. Next time '+Math.round(LE.o.speed*100)+'%')}}else{at1=0;leMsg(Math.round(s.acc*100)+'%. Again at '+Math.round(LE.o.speed*100)+'%')}
+      $('#lepSub').textContent=Math.round(bpmAt(ch,p.a)*LE.o.speed)+' BPM · '+Math.round(LE.o.speed*100)+'% speed'},
+    onEnd:(r,abort)=>{const won=at1>=2,xp=award(won?40:Math.round(r.pts/80));
+      openModal(won?'Part learned':'Stopped',`<p>${won?`You played ${esc(p.name)} cleanly twice at full speed.`:`You got ${esc(p.name)} up to ${Math.round(LE.o.speed*100)}% speed in ${passes} loop${passes===1?'':'s'}.`}</p>${S.demo?'':`<p class="xpline">+${xp} XP</p>`}
+        <div class="row mt"><button class="btn pri" data-a="full">Play the whole song</button><button class="btn" data-a="done">Done</button></div>`,()=>{if(!LE.on)leClose()},{full:()=>{closeModal();leStart(ch,{speed:Math.max(sp,.5)})},done:()=>closeModal()})}})}
+
+/* ---------- your songs and progress ---------- */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u8,c){for(let i=0;i<u8.length;i++)c=CRCT[(c^u8[i])&255]^(c>>>8);return c}
+async function crcOf(x){let c=0xFFFFFFFF;if(x instanceof Uint8Array)c=crc32(x,c);else{const r=x.stream().getReader();for(;;){const{done,value}=await r.read();if(done)break;c=crc32(value,c)}}return(c^0xFFFFFFFF)>>>0}
+// A plain (stored) zip: song files are already compressed, and the phone can read them back with the same reader as Clone Hero songs.
+async function zipStore(files){const parts=[],cd=[],te=new TextEncoder();let off=0;
+  for(const f of files){const nm=te.encode(f.name),size=f.data?f.data.length:f.blob.size,crc=await crcOf(f.data||f.blob);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint32(14,crc,true);h.setUint32(18,size,true);h.setUint32(22,size,true);h.setUint16(26,nm.length,true);
+    parts.push(h.buffer,nm,f.data||f.blob);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint32(16,crc,true);c.setUint32(20,size,true);c.setUint32(24,size,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cd.push(c.buffer,nm);off+=30+nm.length+size}
+  let cs=0;for(const x of cd)cs+=x.byteLength;const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cd,e.buffer],{type:'application/zip'})}
+const MB=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':n>=1e6?Math.round(n/1e6)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
+async function songSizes(){const out={};for(const m of S.songs){if(m.yt)continue;try{const r=await idb.get(m.id);out[m.id]=r&&r.blob?r.blob.size:0}catch(e){out[m.id]=0}}return out}
+async function keepData(ask){if(!navigator.storage||!navigator.storage.persisted)return null;try{let p=await navigator.storage.persisted();if(!p&&ask)p=await navigator.storage.persist();return p}catch(e){return null}}
+async function renderData(){const box=$('#dataSongs');if(!box)return;const kept=await keepData(false),sz=await songSizes();let est=null;try{est=navigator.storage&&navigator.storage.estimate?await navigator.storage.estimate():null}catch(e){}
+  $('#dataKeep').textContent=kept===true?'Chrome keeps everything here, even when the phone runs low on space.':kept===false?'Chrome may delete songs and progress here if the phone runs low on space. Adding a song asks it to keep them; installing KitPilot as an app usually makes that stick.':'';
+  const files=S.songs.filter(m=>!m.yt),total=files.reduce((a,m)=>a+(sz[m.id]||0),0),yts=S.songs.length-files.length;
+  $('#dataUse').textContent=est&&est.usage?MB(est.usage)+(est.quota?' of '+MB(est.quota)+' allowed':''):MB(total);
+  $('#dataSongMb').textContent=MB(total);
+  const used=id=>LCH.list.filter(c=>LRN.bk[c.id]&&LRN.bk[c.id].s===id).map(c=>c.name);
+  box.innerHTML=files.length?files.map(m=>{const u=used(m.id);return`<li class="drow"><span><b>${esc(m.name)}</b><small>${MB(sz[m.id]||0)}${u.length?' · plays behind '+esc(u.join(', ')):''}</small></span><button class="btn sm" data-dsong="${esc(m.id)}">Delete</button></li>`}).join(''):'<li class="lbl">No song files yet.</li>';
+  if(yts)box.insertAdjacentHTML('beforeend',`<li class="lbl">${yts} YouTube video${yts>1?'s':''} (they play from YouTube and take no space)</li>`);
+  const ck=store.get('checkup',null);$('#ckLast').textContent=ck?'Last check-up: '+new Date(ck.d).toLocaleString()+'. ':'';$('#ckLastBtn').hidden=!ck}
+async function dataBackup(withSongs){const b=$('#dataSave');b.disabled=true;b.textContent='Packing…';
+  try{const o=JSON.parse(backup());o.v=2;o.songs=S.songs;o.calibBy=S.calibBy;const files=[{name:'kitpilot.json',data:new TextEncoder().encode(JSON.stringify(o))}];
+    if(withSongs)for(const m of S.songs){if(m.yt)continue;let r=null;try{r=await idb.get(m.id)}catch(e){}if(r&&r.blob)files.push({name:'songs/'+m.id,blob:r.blob})}
+    const blob=await zipStore(files),name='kitpilot-backup-'+new Date().toISOString().slice(0,10)+'.zip',file=new File([blob],name,{type:'application/zip'});
+    let shared=false;if(navigator.canShare&&navigator.share){try{if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'KitPilot backup'});shared=true}}catch(e){if(e&&e.name==='AbortError')shared=true}}
+    if(!shared){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);toast('Backup saved to Downloads ('+MB(blob.size)+')')}}
+  catch(e){toast('Couldn\'t make the backup: '+(e&&e.message||'unknown problem'))}
+  b.disabled=false;b.textContent='Back up'}
+// Songs come back only if their file is on this phone (restored from the backup or already here); YouTube videos always do.
+async function restoreSongs(list){if(!Array.isArray(list))return;const keep=[];for(const m of list){if(!m||!m.id)continue;if(m.yt){keep.push(m);continue}let r=null;try{r=await idb.get(m.id)}catch(e){}if(r&&r.blob)keep.push(m)}
+  const ids=new Set(keep.map(m=>m.id));S.songs=keep.concat(S.songs.filter(m=>!ids.has(m.id)));saveSongs();renderSong()}
+$('#dataFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{let o,songs=[];const zip=/\.zip$/i.test(f.name)||(await f.slice(0,2).text())==='PK';
+    if(zip){const ents=await zipList(f),j=ents.find(x=>x.path==='kitpilot.json');if(!j)throw 0;o=JSON.parse(await (await j.blob()).text());songs=ents.filter(x=>/^songs\/[\w-]+$/.test(x.path))}else o=JSON.parse(await f.text());
+    if(!o||o.app!=='KitPilot')throw 0;
+    openModal('Restore this backup?',`<p>Saved ${esc(o.saved||'')}. It replaces the progress, charts, kits and settings on this phone${songs.length?`, and brings back ${songs.length} song file${songs.length>1?'s':''}`:''}.</p><div class="row mt"><button class="btn pri" data-a="ok">Restore</button><button class="btn" data-a="no">Cancel</button></div>`,null,
+      {no:()=>closeModal(),ok:async()=>{$('#mBody').innerHTML='<p class="lbl">Restoring…</p>';let n=0;for(const x of songs){try{await idb.put({id:x.path.slice(6),blob:await x.blob()});n++}catch(err){}}
+        restoreObj(o);await restoreSongs(o.songs);keepData(true);closeModal();renderData();toast('Backup restored'+(n?' with '+n+' song'+(n>1?'s':''):''))}})}
+  catch(err){toast('That isn\'t a KitPilot backup file')}};
+$('#dataSave').onclick=()=>dataBackup($('#dataWithSongs').checked);
+$('#dataSongs').onclick=e=>{const b=e.target.closest('[data-dsong]');if(!b)return;const id=b.dataset.dsong,m=S.songs.find(x=>x.id===id);if(!m)return;
+  openModal('Delete this song?',`<p><b>${esc(m.name)}</b> will be removed from this phone. Charts that used it keep their notes and play without music.</p><div class="row mt"><button class="btn bad" data-a="ok">Delete</button><button class="btn" data-a="no">Cancel</button></div>`,null,
+    {no:()=>closeModal(),ok:async()=>{if(song.meta&&song.meta.id===id){try{song.el.pause()}catch(err){}song.el=null;song.meta=null}S.songs=S.songs.filter(x=>x.id!==id);saveSongs();try{await idb.del(id)}catch(err){}
+      for(const k in LRN.bk)if(LRN.bk[k]&&LRN.bk[k].s===id)delete LRN.bk[k];lSave();closeModal();renderData();renderSong();toast('Song deleted')}})};
+$('#dataReset').onclick=()=>openModal('Reset your progress?','<p>This clears your stars, XP and level, badges, reviews, daily streak, rudiment and speed records, and practice history.</p><p>Your charts, songs, kits, settings and calibration stay.</p><p class="lbl">Back up first if you might want them back.</p><div class="row mt"><button class="btn bad" data-a="ok">Reset</button><button class="btn" data-a="no">Cancel</button></div>',null,
+  {no:()=>closeModal(),ok:()=>{Object.assign(LRN,{xp:0,best:{},badges:{},rud:{},speed:[],days:{},weeks:{},cleanRud:{},rev:{},revDone:0,ind:{},fills:0});lClean();lSave();S.sessions=[];store.set('sessions',[]);try{renderHistory()}catch(e){}renderLearn();closeModal();renderData();toast('Progress reset')}});
+// Ask Chrome to keep songs and progress, once there's something worth keeping.
+setTimeout(()=>{if(S.songs.some(m=>!m.yt)||LCH.list.length)keepData(true)},2000);
+
+/* ---------- phone check-up ---------- */
+// Runs on the user's own phone and kit: the setup, both calibrations, and how steadily the phone plays a song.
+const CK={res:null,cancel:null};
+function ckInfo(){const c=ensureCtx(),ua=navigator.userAgent,cv=(ua.match(/Chrome\/(\d+)/)||[])[1],an=(ua.match(/Android ([\d.]+)/)||[])[1];
+  return{when:new Date().toLocaleString(),app:KP_BUILD||'',chrome:cv||'?',android:an||(/(iPhone|iPad)/.test(ua)?'iOS':'not Android'),installed:matchMedia('(display-mode: standalone)').matches,
+    kitIn:S.inp?S.inp.name:null,kitOut:S.out?S.out.name:null,demo:S.demo,rate:c.sampleRate,base:Math.round((c.baseLatency||0)*1000),out:Math.round((c.outputLatency||0)*1000),audioDelay:S.met.sync||0,
+    learnClick:LRN.clk==='phone'?'phone':'kit',songs:S.songs.filter(m=>!m.yt).length,videos:S.songs.filter(m=>m.yt).length,charts:LCH.list.length}}
+function ckCal(src){return new Promise(res=>{if(met.running)stopMet(false);const saved={...S.met};Object.assign(S.met,{bpm:90,grid:1,sig:4,accent:true,vol:Math.max(.5,S.met.vol),src});cal.src=src;cal.on=true;cal.offs=[];startMet();
+  const end=ok=>{clearInterval(tm);cal.on=false;stopMet(false);Object.assign(S.met,saved);renderMetUI();CK.cancel=null;if(!ok){res(null);return}
+    const o=cal.offs.slice(),n=o.length;if(n<6){res({n});return}const md=Math.round(median(o)),m=o.reduce((a,b)=>a+b,0)/n,sd=Math.round(Math.sqrt(o.reduce((a,b)=>a+(b-m)*(b-m),0)/n));res({n,med:md,sd})};
+  const tm=setInterval(()=>{const el=$('#ckN');if(el)el.textContent=cal.offs.length+' of 17 hits';if(met.tick>=21)end(true)},200);CK.cancel=()=>end(false)})}
+async function ckPlayback(){const SR=22050,dur=11,n=SR*dur,buf=new ArrayBuffer(44+n*2),d=new DataView(buf),ws=(o,s)=>{for(let i=0;i<s.length;i++)d.setUint8(o+i,s.charCodeAt(i))};
+  ws(0,'RIFF');d.setUint32(4,36+n*2,true);ws(8,'WAVE');ws(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,SR,true);d.setUint32(28,SR*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);ws(36,'data');d.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const t=i/SR,ph=t%.5,v=ph<.03?Math.sin(2*Math.PI*1100*ph)*Math.exp(-ph*120)*.5:0;d.setInt16(44+i*2,Math.round(v*32767),true)}
+  const url=URL.createObjectURL(new Blob([buf],{type:'audio/wav'})),au=new Audio(url);au.preservesPitch=true;au.volume=.35;
+  await new Promise(r=>{au.addEventListener('canplay',r,{once:true});setTimeout(r,3000)});const t0=performance.now();let first=null;try{await au.play()}catch(e){URL.revokeObjectURL(url);return null}
+  const P=[];await new Promise(r=>{const id=setInterval(()=>{const t=performance.now(),c=au.currentTime;if(first==null&&c>0)first=t;P.push([t,c]);if(t-t0>9500||au.ended){clearInterval(id);r()}},20)});au.pause();URL.revokeObjectURL(url);
+  const Q=P.filter(x=>first!=null&&x[0]>first+800);if(Q.length<20)return{start:first==null?null:Math.round(first-t0)};
+  const N=Q.length,mx=Q.reduce((a,x)=>a+x[0],0)/N,my=Q.reduce((a,x)=>a+x[1],0)/N;let sxy=0,sxx=0;for(const[x,y]of Q){sxy+=(x-mx)*(y-my);sxx+=(x-mx)*(x-mx)}const k=sxy/sxx;
+  let r2=0;for(const[x,y]of Q){const e=y-(my+k*(x-mx));r2+=e*e}let stall=0,run=0,changes=0;for(let i=1;i<P.length;i++){if(P[i][1]===P[i-1][1]&&P[i][1]>0)run+=P[i][0]-P[i-1][0];else{if(run>150)stall++;run=0;changes++}}
+  return{start:Math.round(first-t0),speed:+(k*1000).toFixed(4),jitter:Math.round(Math.sqrt(r2/N)*1000),stalls:stall,updates:Math.round(changes/((P[P.length-1][0]-P[0][0])/1000))}}
+function ckVerdicts(R){const v=[],i=R.info;
+  if(!i.kitIn)v.push(['bad','The kit wasn\'t connected, so the timing steps were skipped. Plug it in and run the check-up again.']);
+  const K=R.kit,Ph=R.phone;
+  if(K&&K.med!=null)v.push([Math.abs(K.med)<=40?'ok':'warn',`Kit sound: your hits reached the phone ${Math.abs(K.med)} ms ${K.med>=0?'after':'before'} the click${Math.abs(K.med)<=40?', which is normal.':'. That\'s more than usual: a USB hub or a busy phone can add delay. The calibration now takes it off.'}`]);
+  else if(K)v.push(['warn','Kit sound: not enough hits on the click to measure. Try that step again and hit on every click.']);
+  if(Ph&&Ph.med!=null)v.push([Math.abs(Ph.med)<=60?'ok':'warn',`Phone sound: ${Math.abs(Ph.med)} ms ${Ph.med>=0?'after':'before'} the click${Math.abs(Ph.med)<=60?', which is fine.':'. If the phone sound goes over Bluetooth, run the Sync test under Practice › Click sound to set Audio delay, then check again.'}`]);
+  else if(Ph)v.push(['warn','Phone sound: not enough hits on the click to measure.']);
+  for(const[x,n]of[[K,'kit sound'],[Ph,'phone sound']])if(x&&x.sd!=null&&x.sd>25)v.push(['warn',`Your hits with the ${n} spread ±${x.sd} ms. That's normal while you're learning, but it makes the calibration less exact. Run it again later.`]);
+  const P=R.play;if(!P)v.push(['warn','The test song didn\'t play. Tap the screen once and run the check-up again.']);
+  else if(P.speed!=null){const bad=P.stalls>0||P.jitter>25||Math.abs(P.speed-1)>.005;v.push([bad?'warn':'ok',bad?`Song playback wasn't smooth (${P.stalls} stall${P.stalls===1?'':'s'}, steady to ±${P.jitter} ms). Close other apps, keep the phone near the module if you use Bluetooth, and try again.`:`Songs play smoothly on this phone (steady to ±${P.jitter} ms, no stalls).`])}
+  if(i.kept===false)v.push(['warn','Chrome may delete songs here if space runs low. Install KitPilot as an app (Chrome menu › Add to Home screen) to keep them.']);
+  return v}
+function ckReport(R){const i=R.info,f=x=>x?(x.med!=null?`${sgn(x.med)} ms (spread ±${x.sd} ms, ${x.n} hits)`:`not measured (${x.n} hits)`):'skipped',P=R.play;
+  return[`KitPilot check-up · ${i.when} · app ${i.app}`,`Phone: ${i.android==='not Android'||i.android==='iOS'?i.android:'Android '+i.android}, Chrome ${i.chrome}${i.installed?', installed app':', in the browser'}`,
+    `Kit: ${i.kitIn?'in "'+i.kitIn+'", out "'+(i.kitOut||'none')+'"':i.demo?'demo kit':'not connected'}`,
+    `Audio: ${i.rate} Hz, phone reports ${i.base}+${i.out} ms; Audio delay setting ${i.audioDelay} ms; Learn click: ${i.learnClick}`,
+    `Kit sound timing: ${f(R.kit)}`,`Phone sound timing: ${f(R.phone)}`,
+    `Song playback: ${P?(P.speed!=null?`starts after ${P.start} ms, speed ${P.speed}x, steady to ±${P.jitter} ms, ${P.stalls} stalls, ${P.updates} position updates a second`:'started after '+P.start+' ms, too short to measure'):'did not play'}`,
+    `Storage: ${i.kept===true?'kept':i.kept===false?'may be cleared':'unknown'}, ${i.used||'?'} used; ${i.songs} song files, ${i.videos} YouTube videos, ${i.charts} charts`].join('\n')}
+function ckShow(R){const V=ckVerdicts(R),txt=ckReport(R);
+  openModal('Check-up results',`<ul class="ckv">${V.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join('')}</ul>
+    <p class="mh">Report</p><pre class="ckrep">${esc(txt)}</pre>
+    <div class="row mt"><button class="btn pri" data-a="copy">Copy report</button>${navigator.share?'<button class="btn" data-a="share">Share</button>':''}<button class="btn" data-a="done">Done</button></div>`,null,
+    {copy:()=>{navigator.clipboard.writeText(txt).then(()=>toast('Report copied. Paste it into a chat.'),()=>toast('Copy was blocked. Press and hold the report to select it.'))},share:()=>{navigator.share({title:'KitPilot check-up',text:txt}).catch(()=>{})},done:()=>closeModal()})}
+function ckStep(i){const R=CK.res,next=()=>ckStep(i+1),skip=`<button class="btn" data-a="skip">Skip</button>`;
+  const body=(h,b)=>{$('#mBody').innerHTML=h+`<div class="row mt">${b}</div>`;Object.assign(S.mAct,{go:next,skip:next,stop:()=>closeModal()})};
+  if(i===0){openModal('Phone check-up','',()=>{if(CK.cancel)CK.cancel()},{go:next,skip:next,stop:()=>closeModal()});
+    body(`<p>About three minutes, with the kit plugged in and your headphones on, set up the way you normally play.</p><ol class="steps"><li>Your setup, read automatically.</li><li>Kit sound: hit the snare along with the module's click.</li><li>Phone sound: the same with the phone's click.</li><li>Song playback: a short test tune, nothing to do.</li></ol><p class="lbl">Steps 2 and 3 also set your two calibrations.</p>`,`<button class="btn pri" data-a="go">Start</button><button class="btn" data-a="stop">Cancel</button>`);return}
+  if(i===1){CK.res={info:ckInfo()};keepData(false).then(k=>{CK.res.info.kept=k});(navigator.storage&&navigator.storage.estimate?navigator.storage.estimate():Promise.resolve(null)).then(e=>{if(e&&e.usage)CK.res.info.used=MB(e.usage)}).catch(()=>{});
+    const I=CK.res.info;body(`<p class="mh">1 · Your setup</p><ul class="plain lbl"><li>Chrome ${esc(I.chrome)} on ${I.android==='not Android'?'a phone that isn\'t Android':'Android '+esc(I.android)}${I.installed?', installed as an app':''}</li><li>Kit: ${I.kitIn?esc(I.kitIn):I.demo?'demo kit (timing steps need the real kit)':'not connected'}</li><li>The phone says its sound takes ${I.base+I.out} ms to come out. Audio delay is set to ${I.audioDelay} ms.</li></ul>`,`<button class="btn pri" data-a="go">Next</button>`);return}
+  if(i===2||i===3){const src=i===2?'module':'phone';
+    if(!S.inp||S.demo||(src==='module'&&!S.out)){R[src==='module'?'kit':'phone']=null;next();return}
+    body(`<p class="mh">${i} · ${src==='module'?'Kit sound':'Phone sound'}</p><p>${src==='module'?'The module will play a click. Hit the snare exactly with each click, as steadily as you can.':'Now the click comes from the phone, through whatever you normally use: speaker, cable or Bluetooth. Hit the snare with each click.'}</p><p class="num" style="font-size:44px;margin:8px 0" id="ckN">Ready</p>`,`<button class="btn pri" data-a="go">Go</button>${skip}`);
+    S.mAct.go=async()=>{$('#mBody .row').innerHTML='';const r=await ckCal(src);if(!r)return;R[src==='module'?'kit':'phone']=r;if(r.med!=null){S.calibBy[src]=r.med;store.set('calibBy',S.calibBy);renderCalib()}next()};return}
+  if(i===4){body(`<p class="mh">4 · Song playback</p><p>Playing a short test tune for 10 seconds to see how steadily this phone plays songs. You'll hear clicks.</p><p class="num" style="font-size:44px;margin:8px 0">Listening…</p>`,'');
+    ckPlayback().then(p=>{R.play=p;if($('#mTitle').textContent==='Phone check-up')next()});return}
+  store.set('checkup',{d:Date.now(),txt:ckReport(R)});CK.cancel=null;closeModal();renderData();ckShow(R)}
+$('#ckGo').onclick=()=>{if(LE.on||met.running){toast('Stop what\'s playing first');return}ckStep(0)};
+$('#ckLastBtn').onclick=()=>{const c=store.get('checkup',null);if(!c)return;openModal('Last check-up',`<pre class="ckrep">${esc(c.txt)}</pre><div class="row mt"><button class="btn pri" data-a="copy">Copy report</button><button class="btn" data-a="done">Done</button></div>`,null,{copy:()=>navigator.clipboard.writeText(c.txt).then(()=>toast('Report copied'),()=>toast('Copy was blocked')),done:()=>closeModal()})};
+
 renderAll();setPMode(store.get('pmode','click'));{const ls=store.get('lastSong',null),m=S.songs.find(x=>x.id===ls);if(m)openSong(m)}showTab(store.get('tab','play'));bbFromHash();addEventListener('hashchange',bbFromHash);
 if(store.get('debug',false))window.__kp={song,met,G,gst,PR,MK,SL,GX,gv,tm,FAV,LE,LRN,LCH,LBT,RUD,SPD,IC,HH,BB,BAL,RT,BUILTIN,chartById,leStart,midToChart,engrave,recQuant,rec,click,S};
 /* ---------- new version banner ---------- */
