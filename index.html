@@ -174,18 +174,22 @@ table.pt{width:100%;border-collapse:collapse;font-size:15px}.pt th{font-size:13p
   <div class="beats" id="beats" aria-hidden="true"></div>
   <button class="btn pri go" id="go">Start</button>
   <div class="vrow mt"><label class="check"><input type="checkbox" id="accent"> Accent beat 1</label><label class="vol"><span class="lbl">Click volume</span><input type="range" id="vol" min="0" max="1" step="0.05"></label></div>
-  <style>.seg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 10px}.seg2 button{min-height:60px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}.seg2 button small{display:block;font-weight:400;font-size:13px;color:var(--mute)}.seg2 button.on{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}</style>
+  <style>.zn.wide{grid-template-columns:7.2em minmax(0,1fr) auto}.zn.wide select{width:100%}.cnotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px}.cnotes button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:left;padding:4px 10px;cursor:pointer;font-size:15px}.cnotes button b{font-family:"Barlow Condensed",sans-serif;margin-right:6px;color:var(--mute)}.cnotes button.on{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+.seg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 10px}.seg2 button{min-height:60px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}.seg2 button small{display:block;font-weight:400;font-size:13px;color:var(--mute)}.seg2 button.on{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}</style>
   <div class="card mt">
     <h2>Click sound</h2>
     <div class="seg2" id="srcSeg"><button data-src="phone">Phone audio<small>Aux in or Bluetooth</small></button><button data-src="module">On the module<small>Zero lag, over USB</small></button></div>
     <div id="srcPhone">
+      <label class="zn wide"><span>Sound</span><select id="clickSound" class="sel"><option value="wood">Woodblock</option><option value="tick">Classic tick and bell</option><option value="cow">Cowbell</option><option value="beep">Beep</option></select><button class="btn sm" id="soundTry">Hear it</button></label>
       <label class="rg"><span><b>Audio delay</b><small>Extra delay of your phone-to-module audio</small></span><input type="range" id="syncMs" min="0" max="400" step="5"><output id="syncOut">0 ms</output></label>
       <p class="lbl">Bluetooth usually adds 150 to 250 ms and a cable almost none. Run the sync test and drag the slider until the phone click and the module's tick land as one sound. KitPilot then delays everything it sends to the module by that amount, so playback, click and timing scores stay locked together.</p>
       <button class="btn sm" id="syncTest">Sync test</button>
     </div>
     <div id="srcModule" hidden>
-      <label class="zn"><span>Click note</span><select id="clickNote" class="sel"><option value="58">58 · Tom 3 rim</option><option value="39">39 · Tom 4 rim</option><option value="50">50 · Tom 1 rim</option><option value="47">47 · Tom 2 rim</option><option value="40">40 · Snare rim</option><option value="42">42 · Hi-hat closed</option><option value="51">51 · Ride</option><option value="57">57 · Crash 2</option></select><button class="btn sm" id="clickTry">Try</button></label>
-      <p class="lbl">The click plays in the module's own sound engine, so it's in your headphones with no delay. Your toms are single-zone, so the tom-rim notes are free and usually make a clean click. Which sound you hear depends on the kit.</p>
+      <p class="lbl" style="margin:0 0 8px">Tap a sound to hear it and use it. If one stays silent, that zone has no sound in this kit, so pick another.</p>
+      <div class="cnotes" id="clickNotes"></div>
+      <label class="zn wide"><span>Beat 1</span><select id="accNote" class="sel"></select><button class="btn sm" id="clickTry">Hear bar</button></label>
+      <p class="lbl">It plays in the module's own sound engine, straight into your drum headphones with no delay.</p>
     </div>
   </div>
 
@@ -362,7 +366,7 @@ const GLOSS=[['SEN','Sensitivity','Higher means you need less force to get a lou
 const S={midi:null,inp:null,out:null,demo:false,hits:0,mAct:{},
   caps:Object.assign({tested:false,pc:null,pcCh:9,notes:null,noteCh:9,id:null},store.get('caps',{})),
   kit:store.get('kit',1),meta:store.get('kits',{}),calib:store.get('calib',0),
-  met:Object.assign({bpm:90,sig:4,grid:1,accent:true,vol:.8,src:'phone',sync:0,clickNote:58},store.get('met',{})),
+  met:Object.assign({bpm:90,sig:4,grid:1,accent:true,vol:.8,src:'phone',sync:0,clickNote:58,accNote:0,sound:'wood'},store.get('met',{})),
   trainer:Object.assign({on:false,step:4,every:4,target:140},store.get('trainer',{})),
   sessions:store.get('sessions',[]),doc:store.get('doc',null),extras:Object.assign({tom4:false,crash2:false},store.get('extras',{})),probeLog:null,kitFilter:'all',tapKit:{on:false,n:0,last:0}};
 
@@ -604,9 +608,20 @@ function ensureCtx(){if(!met.ctx)met.ctx=new(window.AudioContext||window.webkitA
 function ctxToPerf(t){const c=met.ctx,ts=c.getOutputTimestamp?c.getOutputTimestamp():null;
   if(ts&&ts.performanceTime>0)return ts.performanceTime+(t-ts.contextTime)*1000;
   return now()+(t-c.currentTime)*1000+((c.outputLatency||c.baseLatency||0)*1000)}
-function click(t,level){const c=met.ctx,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=level===2?1800:level===1?1300:950;
-  const v=Math.max(.001,S.met.vol*(level===2?1:level===1?.75:.35));g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);
-  o.connect(g).connect(c.destination);o.start(t);o.stop(t+.07)}
+let noiseBuf=null;
+function noise(c){if(noiseBuf&&noiseBuf.sampleRate===c.sampleRate)return noiseBuf;const b=c.createBuffer(1,Math.floor(c.sampleRate*.3),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return noiseBuf=b}
+// Metronome voices, synthesized so they work offline. level: 2 = beat 1, 1 = beat, 0 = subdivision.
+function click(t,level,c=met.ctx){const vol=S.met.vol*(level===2?1:level===1?.7:.35);if(vol<=0)return;
+  const out=c.createGain();out.gain.value=vol*.85;out.connect(c.destination);
+  const env=(node,peak,dec)=>{const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.0015);g.gain.exponentialRampToValueAtTime(.0001,t+dec);node.connect(g).connect(out)};
+  const osc=(type,f,f2,dec,peak,filt)=>{const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dec);let n=o;if(filt){const fl=c.createBiquadFilter();fl.type='bandpass';fl.frequency.value=filt;fl.Q.value=1.2;o.connect(fl);n=fl}env(n,peak,dec);o.start(t);o.stop(t+dec+.03)};
+  const nz=(f,q,dec,peak)=>{const sr=c.createBufferSource();sr.buffer=noise(c);const fl=c.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f;fl.Q.value=q;sr.connect(fl);env(fl,peak,dec);sr.start(t);sr.stop(t+dec+.03)};
+  const a=level===2;
+  switch(S.met.sound){
+    case 'tick':nz(a?5200:3800,1.1,.03,1.7);if(a){osc('sine',1760,0,.28,.22);osc('sine',2640,0,.2,.12)}break;
+    case 'cow':osc('square',a?600:540,0,.22,.5,820);osc('square',a?890:800,0,.22,.5,820);break;
+    case 'beep':osc('triangle',a?1800:level===1?1300:950,0,.06,1);break;
+    default:osc('sine',a?1700:1150,a?1250:850,.07,1);nz(a?3400:2500,2.2,.015,.7)}}
 function schedule(){const c=met.ctx;
   while(met.next<c.currentTime+.12){const sub=S.met.grid,per=S.met.sig*sub,i=met.tick%per,isBeat=i%sub===0;
     if(i===0&&met.tick>0){met.bars++;trainerStep()}
@@ -620,9 +635,9 @@ function schedule(){const c=met.ctx;
 function startMet(){if(sync.on)stopSync();ensureCtx();met.running=true;met.tick=0;met.bars=0;met.grid=[];met.next=met.ctx.currentTime+.15;met.t0=Date.now();met.b0=S.met.bpm;
   resetTiming();clearInterval(met.timer);met.timer=setInterval(schedule,25);schedule();const g=$('#go');g.textContent='Stop';g.classList.add('stop');lockScreen()}
 function stopMet(save){met.running=false;clearInterval(met.timer);$$('#beats i').forEach(i=>i.classList.remove('now'));const g=$('#go');g.textContent='Start';g.classList.remove('stop');lockScreen();if(save)saveSession()}
-$('#go').onclick=()=>met.running?stopMet(true):startMet();
+$('#go').onclick=()=>{if(met.running){stopMet(true);return}startMet();if(S.met.src==='phone'&&S.out&&!store.get('tipClick',false)){store.set('tipClick',true);toast('The click is playing on the phone. To hear it in your drum headphones, pick On the module under Click sound.')}};
 let wl=null;async function lockScreen(){const need=met.running||PR.on;try{if(need&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!need&&wl){const w=wl;wl=null;await w.release()}}catch(e){}}
-function clickMidi(ts,lvl){if(!S.out)return;const ch=outCh(),n=S.met.clickNote||58,v=Math.max(1,Math.min(127,Math.round(127*S.met.vol*(lvl===2?1:lvl===1?.75:.4))));send([0x90|ch,n,v],ts);send([0x80|ch,n,0],ts+40)}
+function clickMidi(ts,lvl){if(!S.out)return;const ch=outCh(),n=lvl===2&&S.met.accNote?S.met.accNote:(S.met.clickNote||58),v=Math.max(1,Math.min(127,Math.round(127*S.met.vol*(lvl===2?1:lvl===1?.75:.4))));send([0x90|ch,n,v],ts);send([0x80|ch,n,0],ts+40)}
 function trainerStep(){const T=S.trainer;if(!T.on||cal.on)return;if(met.bars%Math.max(1,T.every)===0&&S.met.bpm<T.target){setBpm(Math.min(T.target,S.met.bpm+T.step));toast('Speed up: '+S.met.bpm+' BPM')}}
 function demoDrummer(i,sub,perf){
   if(cal.on){if(i%sub===0)simHit(38,95+rnd(15),perf+44+rnd(8));return}
@@ -655,12 +670,20 @@ $('#tapKit').onclick=()=>{if(!S.inp&&!S.demo){toast('Connect the kit first');ret
 $('#trOn').checked=S.trainer.on;$('#trOn').onchange=e=>{S.trainer.on=e.target.checked;store.set('trainer',S.trainer)};
 
 /* ---------- click source + Aux/Bluetooth sync ---------- */
+const CNOTES=[[58,'Tom 3 rim'],[39,'Tom 4 rim'],[50,'Tom 1 rim'],[47,'Tom 2 rim'],[40,'Snare rim'],[42,'Hi-hat closed'],[44,'Hi-hat pedal'],[51,'Ride'],[57,'Crash 2'],[21,'Hi-hat splash']];
 function renderSrc(){const m=S.met.src==='module';$$('#srcSeg [data-src]').forEach(b=>b.classList.toggle('on',b.dataset.src===S.met.src));$('#srcPhone').hidden=m;$('#srcModule').hidden=!m;
-  $('#syncMs').value=S.met.sync||0;$('#syncOut').textContent=(S.met.sync||0)+' ms';$('#clickNote').value=S.met.clickNote||58}
+  $('#syncMs').value=S.met.sync||0;$('#syncOut').textContent=(S.met.sync||0)+' ms';$('#clickSound').value=S.met.sound||'wood';
+  $('#clickNotes').innerHTML=CNOTES.map(([n,l])=>`<button data-cn="${n}" class="${n===(S.met.clickNote||58)?'on':''}" aria-pressed="${n===(S.met.clickNote||58)}"><b>${n}</b>${l}</button>`).join('');
+  $('#accNote').innerHTML='<option value="0">Same sound, louder</option>'+CNOTES.map(([n,l])=>`<option value="${n}">${n} · ${l}</option>`).join('');$('#accNote').value=S.met.accNote||0}
 $('#srcSeg').onclick=e=>{const b=e.target.closest('[data-src]');if(!b)return;S.met.src=b.dataset.src;store.set('met',S.met);renderSrc();if(S.met.src==='module'&&!S.out)toast('Connect the kit to hear the module click')};
 $('#syncMs').oninput=e=>{S.met.sync=+e.target.value;$('#syncOut').textContent=S.met.sync+' ms';store.set('met',S.met)};
-$('#clickNote').onchange=e=>{S.met.clickNote=+e.target.value;store.set('met',S.met)};
-$('#clickTry').onclick=()=>{if(!S.out){toast('Connect the kit first');return}const t0=now()+60;[2,1,1,1].forEach((l,i)=>clickMidi(t0+i*450,l))};
+$('#clickSound').onchange=e=>{S.met.sound=e.target.value;store.set('met',S.met);playPhoneBar()};
+function playPhoneBar(){ensureCtx();const t0=met.ctx.currentTime+.06;[2,1,1,1].forEach((l,i)=>click(t0+i*.5,l))}
+$('#soundTry').onclick=playPhoneBar;
+$('#clickNotes').onclick=e=>{const b=e.target.closest('[data-cn]');if(!b)return;S.met.clickNote=+b.dataset.cn;store.set('met',S.met);renderSrc();
+  if(!S.out){toast('Connect the kit to hear it');return}const t0=now()+40;clickMidi(t0,1);clickMidi(t0+350,1)};
+$('#accNote').onchange=e=>{S.met.accNote=+e.target.value;store.set('met',S.met)};
+$('#clickTry').onclick=()=>{if(!S.out){toast('Connect the kit first');return}const t0=now()+60;[2,1,1,1].forEach((l,i)=>clickMidi(t0+i*500,l))};
 const sync={on:false,timer:0,next:0};
 function stopSync(){sync.on=false;clearInterval(sync.timer);$('#syncTest').textContent='Sync test'}
 $('#syncTest').onclick=()=>{if(sync.on){stopSync();return}if(!S.out){toast('Connect the kit first');return}if(met.running)stopMet(true);
