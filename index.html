@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#121214">
-<meta name="kp-build" content="2026-12-07 22:20">
+<meta name="kp-build" content="2026-12-07 22:38">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>KitPilot</title>
@@ -1866,6 +1866,12 @@ function parseMid(buf){const d=new DataView(buf);let p=0;const tag=()=>String.fr
     p=end;tracks.push(T)}
   return{div,tracks}}
 const GM2KIT={35:36,36:36,37:40,38:38,39:38,40:40,41:43,43:43,45:45,47:45,48:48,50:48,42:42,44:44,46:46,49:49,52:49,55:49,57:49,51:51,53:51,59:51};
+// Start a chart on the bar of its first note, so a long intro doesn't leave an empty screen. Works with tempo changes:
+// the cut is measured in seconds along the tempo map, and the tempo in force at the cut becomes the starting tempo.
+function chTrim(ev,tm,sig){const sb=Math.floor(ev[0][0]/sig+1e-9)*sig;if(!(sb>0))return{ev,tm,shift:0};let s=0;
+  for(let i=0;i<tm.length&&tm[i][0]<sb;i++){const b1=i+1<tm.length?tm[i+1][0]:Infinity;s+=(Math.min(b1,sb)-tm[i][0])*60/tm[i][1]}
+  let at=tm[0][1];for(const x of tm){if(x[0]<=sb+1e-9)at=x[1];else break}
+  return{ev:ev.map(e=>{const x=e.slice();x[0]=+(e[0]-sb).toFixed(4);return x}),tm:[[0,at]].concat(tm.filter(x=>x[0]>sb+1e-9).map(x=>[+(x[0]-sb).toFixed(4),x[1]])),shift:+s.toFixed(3)}}
 function midToChart(buf,fname){const M=parseMid(buf),div=M.div;let ev=[],src='';
   const rb=M.tracks.find(t=>/^PART DRUMS$/i.test(t.name.trim()))||M.tracks.find(t=>/PART DRUMS/i.test(t.name));
   if(rb&&rb.notes.some(n=>n[2]>=96&&n[2]<=101)){src='Rock Band / Clone Hero drums, Expert';const five=rb.notes.some(n=>n[2]===101);
@@ -1884,7 +1890,7 @@ function midToChart(buf,fname){const M=parseMid(buf),div=M.div;let ev=[],src='';
   const sig=sg.length&&sg[0][1]>=2&&sg[0][1]<=12?sg[0][1]*4/sg[0][2]:4;
   ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const seen=new Set();ev=ev.filter(e=>{const m=NOTES[e[1]],k=Math.round(e[0]*96)+':'+(m?m[0]:e[1]);if(seen.has(k))return false;seen.add(k);return true}).map(e=>[+e[0].toFixed(4),e[1],e[2]]);
   // Start the chart on the bar of the first note, so long intros don't leave you waiting.
-  const sb=Math.floor(ev[0][0]/sig)*sig;let shift=0;if(sb>0&&tm.length===1){ev=ev.map(e=>[+(e[0]-sb).toFixed(4),e[1],e[2]]);shift=+(sb*60/tm[0][1]).toFixed(3)}
+  let shift=0;{const r=chTrim(ev,tm,sig);ev=r.ev;tm=r.tm;shift=r.shift}
   const last=ev[ev.length-1][0],len=Math.ceil((last+.01)/sig)*sig;
   if(ev.length>6000)throw new Error('That chart has '+ev.length+' notes, too many for the phone. Try a shorter song.');
   return{id:'mid-'+Date.now().toString(36),name:(fname||'Imported chart').replace(/\.(mid|midi)$/i,'').slice(0,50),bpm:tm[0][1],tm:tm.length>1?tm:undefined,sig:Math.round(sig)||4,len,ev,src:'mid',from:src,shift}}
@@ -2843,7 +2849,7 @@ function chartFinish(ev,tm0,sg,name,from){let tm=tm0.map(([b,v])=>[+b.toFixed(4)
   {const mm=new Map();for(const x of tm)mm.set(x[0],x[1]);tm=[...mm].filter(x=>x[1]>=20&&x[1]<=400)}if(!tm.length)tm=[[0,120]];
   sg.sort((a,b)=>a[0]-b[0]);const sig=sg.length&&sg[0][1]>=2&&sg[0][1]<=12?sg[0][1]*4/sg[0][2]:4;
   ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const seen=new Set();ev=ev.filter(e=>{const m=NOTES[e[1]],k=Math.round(e[0]*96)+':'+(m?m[0]:e[1]);if(seen.has(k))return false;seen.add(k);return true}).map(e=>[+e[0].toFixed(4),e[1],e[2]]);
-  const sb=Math.floor(ev[0][0]/sig)*sig;let shift=0;if(sb>0&&tm.length===1){ev=ev.map(e=>[+(e[0]-sb).toFixed(4),e[1],e[2]]);shift=+(sb*60/tm[0][1]).toFixed(3)}
+  let shift=0;{const r=chTrim(ev,tm,sig);ev=r.ev;tm=r.tm;shift=r.shift}
   if(ev.length>6000)throw new Error('That chart has '+ev.length+' notes, too many for the phone. Try a shorter song.');
   const last=ev[ev.length-1][0];
   return{id:'ch-'+Date.now().toString(36),name:String(name||'Clone Hero song').slice(0,50),bpm:tm[0][1],tm:tm.length>1?tm:undefined,sig:Math.round(sig)||4,len:Math.ceil((last+.01)/sig)*sig,ev,src:'mid',from,shift}}
