@@ -297,7 +297,7 @@ const isHH=p=>p==='hihat'||p==='hhpedal';
 const GLOSS=[['SEN','Sensitivity','Higher means you need less force to get a loud sound.'],['THR','Threshold','Higher means you must hit harder before the pad makes any sound.'],['CRO','Crosstalk','Higher means the pad is less likely to sound when you hit a pad next to it.'],['CUR','Velocity curve','How hit strength turns into volume. There are six curves to choose from.'],['R-S','Rim sensitivity','How easily a pad\'s rim triggers.'],['S-S','Hi-hat splash sensitivity','How easily a quick tap-and-lift on the hi-hat pedal makes a splash.'],['LOC','Local mode','On: the pads play the module\'s sounds. Off: they only send MIDI to a computer or phone.'],['GM','General MIDI mode','On: channel 10 uses General MIDI drum sounds.'],['VOL','Volume','For the whole kit, one pad\'s sound, or the click.'],['REV','Reverb','Room sound, for the kit or a single pad.'],['EQH / EQM / EQL','EQ','The kit\'s high, mid and low tone.'],['NUM','Number','The kit number on the kit screen, or the sound a pad plays on the voice screen.'],['PIT','Pitch','Tuning of a pad\'s sound.'],['PAN','Pan','Left-right position of a pad\'s sound.'],['MID','MIDI note','The note number a pad sends over USB.'],['P-S / P-N','Pad song','Lets a pad start a song: on/off switch and song number.'],['SIG','Time signature','For the click.'],['INT','Interval','How often the click ticks.'],['VOC','Click voice','The sound the click uses.'],['LEV','Level','Difficulty in learning mode.'],['ACC','Accompaniment','The backing-track setting in learning mode.'],['DRM','Drums','Drum part volume in learning mode, or drum mute when recording.'],['SCO','Score','Your result in learning mode.'],['PRC','Pre-count','Count-in before recording.']];
 
 const S={midi:null,inp:null,out:null,demo:false,hits:0,mAct:{},
-  caps:Object.assign({tested:false,pc:null,pcCh:9,notes:null,id:null},store.get('caps',{})),
+  caps:Object.assign({tested:false,pc:null,pcCh:9,notes:null,noteCh:9,id:null},store.get('caps',{})),
   kit:store.get('kit',1),meta:store.get('kits',{}),calib:store.get('calib',0),
   met:Object.assign({bpm:90,sig:4,grid:1,accent:true,vol:.8},store.get('met',{})),
   trainer:Object.assign({on:false,step:4,every:4,target:140},store.get('trainer',{})),
@@ -377,7 +377,7 @@ function showHit(pad,zone,vel,note){if(pad)flash(pad,vel/127);
   if(HHS[note])$('#hhState').textContent=HHS[note];$('#hitCount').textContent=S.hits}
 $('#kitSvg').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-pad]');if(!g)return;const pad=g.dataset.pad,note=PLAYNOTE[pad];
   if(S.demo){onHit(note,Math.round(80+Math.random()*40),now());return}
-  flash(pad,.8);if(S.out){send([0x99,note,100]);setTimeout(()=>send([0x89,note,0]),80)}else toast('Connect the kit, or try the demo')});
+  flash(pad,.8);const nc=S.caps.noteCh??9;if(S.out){send([0x90|nc,note,100]);setTimeout(()=>send([0x80|nc,note,0]),80)}else toast('Connect the kit, or try the demo')});
 
 /* ---------- live double-trigger / crosstalk watch ---------- */
 const live={last:{},double:{},cross:{},recent:[]};
@@ -424,7 +424,7 @@ function download(name,data,type){
 $('#recSave').onclick=()=>{const d=new Date();download(`kitpilot-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.mid`,smf(rec.ev,S.met.bpm),'audio/midi')};
 $('#recPlay').onclick=()=>{if(!S.out&&!S.demo){toast('Connect the kit first');return}
   if(S.caps.notes===false&&!S.demo)toast('In the test your module ignored phone notes. Trying anyway.');
-  rec.ev.forEach(([t,n,v])=>setTimeout(()=>{if(S.out){send([0x99,n,v]);setTimeout(()=>send([0x89,n,0]),60)}const m=NOTES[n];if(m)flash(m[0],v/127)},200+t))};
+  const nc=S.caps.noteCh??9;rec.ev.forEach(([t,n,v])=>setTimeout(()=>{if(S.out){send([0x90|nc,n,v]);setTimeout(()=>send([0x80|nc,n,0]),60)}const m=NOTES[n];if(m)flash(m[0],v/127)},200+t))};
 
 /* ---------- metronome ---------- */
 const met={running:false,ctx:null,next:0,tick:0,bars:0,timer:null,grid:[],t0:0,b0:0};
@@ -622,17 +622,27 @@ function identity(){return new Promise(res=>{if(!S.out){res(null);return}let don
   setTimeout(()=>{if(!done){idWait=null;res(null)}},1500)})}
 function runTest(){if(!S.out&&!S.demo){toast('Connect the kit first');openConn();return}
   const ui=(h,b)=>{$('#mBody').innerHTML=h+`<div class="row mt">${b.map(([l,a,c])=>`<button class="btn ${c||''}" data-a="${a}">${l}</button>`).join('')}</div>`};
-  const note=()=>{send([0x99,38,110]);setTimeout(()=>send([0x89,38,0]),120)};
+  const note=(ch=9)=>{send([0x90|ch,38,120]);setTimeout(()=>send([0x80|ch,38,0]),120)};
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));const open=()=>!$('#modal').hidden;
+  const big=t=>`<p class="num" style="font-size:64px;line-height:1;margin:12px 0">${t}</p>`;
   const T={
     start:()=>{send([0xC9,1]);ui('<p>Sent "switch to kit 2" on channel 10.</p><h2>Did the module change to kit 2?</h2>',[['Yes, it changed','y10','pri'],['No','pc1']])},
     y10:()=>{S.caps.pc=true;S.caps.pcCh=9;setKit(2);T.notes()},
-    pc1:()=>{send([0xC0,1]);ui('<p>Tried again on channel 1.</p><h2>Did it change to kit 2 this time?</h2>',[['Yes','y1','pri'],['No','n1']])},
+    pc1:()=>{send([0xC0,1]);ui('<p>Tried again on channel 1.</p><h2>Did it change to kit 2 this time?</h2>',[['Yes','y1','pri'],['No','scan']])},
     y1:()=>{S.caps.pc=true;S.caps.pcCh=0;setKit(2);T.notes()},n1:()=>{S.caps.pc=false;T.notes()},
-    notes:()=>{note();ui('<p>Next: can the module play sounds sent from the phone? A snare was just sent.</p><h2>Did you hear a snare in your headphones?</h2>',[['Yes','yN','pri'],['No','nN'],['Send it again','notes']])},
-    yN:()=>{S.caps.notes=true;T.id()},nN:()=>{S.caps.notes=false;T.id()},
+    scan:()=>ui('<p>Set the module back to <b>kit 1</b>.</p><p>KitPilot will now try all 16 MIDI channels, with bank select too. Each channel asks for a different kit, so the kit the module ends up on tells us which channel works. Takes about 8 seconds.</p>',[['Start the scan','scanGo','pri'],['Skip','n1']]),
+    scanGo:async()=>{for(let ch=0;ch<16&&open();ch++){ui('<p>Trying</p>'+big('Channel '+(ch+1))+'<p class="lbl">Watch the kit number on the module.</p>',[]);send([0xB0|ch,0,0]);send([0xB0|ch,32,0]);send([0xC0|ch,ch+1]);await sleep(500)}
+      if(!open())return;ui('<h2>What kit is the module on now?</h2><label class="lbl" for="scanK">Kit number on the display</label><input id="scanK" type="number" inputmode="numeric" min="1" max="48" class="sel w" placeholder="e.g. 7">',[['Still kit 1','n1'],['That\'s the kit','scanK','pri']])},
+    scanK:()=>{const k=+$('#scanK').value;if(k>=2&&k<=17){S.caps.pc=true;S.caps.pcCh=k-2;setKit(k);T.notes()}else if(k===1)T.n1();else toast('Type the number shown on the module (1 to 48)')},
+    notes:()=>{note(9);ui('<p>Next: can the module play sounds sent from the phone? A snare was just sent.</p><h2>Did you hear a snare in your headphones?</h2>',[['Yes','yN','pri'],['No','nscan'],['Send it again','notes']])},
+    yN:()=>{S.caps.notes=true;S.caps.noteCh=9;T.id()},nN:()=>{S.caps.notes=false;T.id()},
+    nscan:()=>ui('<p>Let\'s try every channel. KitPilot plays a loud snare on channels 1 to 16, one each second. Listen, and remember the channel number showing when you hear it.</p>',[['Start','nscanGo','pri'],['Skip','nN']]),
+    nscanGo:async()=>{for(let ch=0;ch<16&&open();ch++){ui('<p>Playing a snare on</p>'+big('Channel '+(ch+1)),[]);note(ch);await sleep(1000)}
+      if(!open())return;ui('<h2>Did you hear a snare on any channel?</h2><label class="lbl" for="scanN">Channel that was showing</label><input id="scanN" type="number" inputmode="numeric" min="1" max="16" class="sel w" placeholder="e.g. 10">',[['Heard nothing','nN'],['That channel','scanN','pri'],['Play them again','nscanGo']])},
+    scanN:()=>{const c=+$('#scanN').value;if(c>=1&&c<=16){S.caps.notes=true;S.caps.noteCh=c-1;T.id()}else toast('Type a channel from 1 to 16')},
     id:async()=>{ui('<p>Asking the module to identify itself…</p>',[]);S.caps.id=await identity();S.caps.tested=true;store.set('caps',S.caps);T.done()},
     done:()=>{renderCaps();renderKitNow();renderKits();const c=S.caps;
-      ui(`<ul class="plain"><li>${c.pc?'<b class="good">Kit switching works.</b> Tap any kit in the list, or use ‹ › on the Play screen.':'<b>Kit switching doesn\'t work</b> on this module, so the kit list is your reference and notebook.'}</li>
+      ui(`<ul class="plain"><li>${c.pc?'<b class="good">Kit switching works</b> (channel '+(c.pcCh+1)+'). Tap any kit in the list, or use ‹ › on the Play screen.':'<b>Kit switching doesn\'t work</b> on this module, so the kit list is your reference and notebook.'}</li>
         <li>${c.notes?'<b class="good">The module plays notes from the phone,</b> so recordings can play back through it.':'<b>The module ignores notes from the phone.</b> Recordings still save as MIDI files.'}</li>
         <li>${c.id?'<b class="good">It answered the identity request:</b> <code>'+esc(c.id)+'</code>. Deeper control over SysEx may be possible.':'<b>No reply to the identity request.</b>'}</li></ul>`,[['Done','close','pri']])},
     close:()=>closeModal()};
