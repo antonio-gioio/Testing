@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 26 26%27%3E%3Ccircle cx=%2713%27 cy=%2713%27 r=%2711%27 fill=%27none%27 stroke=%27%23cf241d%27 stroke-width=%273%27/%3E%3Ccircle cx=%2713%27 cy=%2713%27 r=%274%27 fill=%27%23cf241d%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a drum module's companion: short, practical, readable from the throne
    IDEA: the module's front panel rebuilt big, one bright readout per screen
@@ -60,20 +60,11 @@ nav.tabs button.on{color:var(--red)}nav svg,.ico{width:24px;height:24px;fill:non
 #toast{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}#toast.on{opacity:1}
 </style>
 <header class="top">
-  <div class="rk rk1">
-    <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="none" stroke="var(--red)" stroke-width="3"/><circle cx="13" cy="13" r="4" fill="var(--red)"/></svg><span>KitPilot</span></div>
-    <span class="midi" title="MIDI activity"><i id="ledIn"></i><small>In</small><i id="ledOut"></i><small>Out</small></span>
-    <button class="chip conn" id="conn" data-state="off"><span class="dot"></span><span id="connText">Connect kit</span></button>
-    <button class="loc" id="locBadge" aria-label="Live processor off. Open Trigger and utility"><i class="led"></i><span id="locTxt">LOC ON</span></button>
-  </div>
-  <div class="rk rk2">
-    <button class="hb" id="kitPrev" aria-label="Previous kit">‹</button>
-    <label class="kitpick"><span class="num knum" id="kitNowNum">1</span><span class="kname" id="kitNowName">Deep Rock</span><span class="caret" aria-hidden="true">▾</span><select id="kitSel" aria-label="Choose a kit"></select></label>
-    <button class="hb" id="kitNext" aria-label="Next kit">›</button>
-    <button class="bpmt" id="hdrClick" aria-pressed="false" aria-label="Click on or off"><i class="led" id="beatLed"></i><b class="num" id="hdrBpm">90</b><small>BPM</small></button>
-  </div>
-  <div class="rk favs" id="favBar" role="group" aria-label="Favourite kits"></div>
+  <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="none" stroke="var(--red)" stroke-width="3"/><circle cx="13" cy="13" r="4" fill="var(--red)"/></svg>KitPilot <small>for Nitro Max</small></div>
+  <button class="chip conn" id="conn" data-state="off"><span class="dot"></span><span id="connText">Connect kit</span></button>
 </header>
+<main>
+
 <style>
 .hello{background:var(--redsoft)}.hello h1{margin-bottom:4px}
 .kitrow{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;align-items:center;margin:4px 0 2px}
@@ -94,7 +85,71 @@ nav.tabs button.on{color:var(--red)}nav svg,.ico{width:24px;height:24px;fill:non
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.row3 .btn{padding:0 8px}
 .rec.on{background:var(--red);border-color:var(--red);color:#fff}
 .rec::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--red)}.rec.on::before{background:#fff;border-radius:2px}
-</style><style>
+</style>
+<section id="tab-play" class="tab on" aria-label="Play">
+  <div class="card" id="installCard" hidden><div class="row sb" style="flex-wrap:nowrap"><div><h2>Install KitPilot</h2><span class="lbl">Home-screen icon, full screen, works offline.</span></div><button class="btn pri" id="installBtn">Install</button></div></div>
+  <div class="card hello" id="hello">
+    <h1>Connect your kit</h1>
+    <ol class="steps">
+      <li>Plug your phone into the module's USB port. Use a USB‑C to USB‑B cable, or an OTG adapter with a printer cable.</li>
+      <li>Switch the module on.</li>
+      <li>Tap Connect, then allow MIDI when Chrome asks.</li>
+    </ol>
+    <div class="row"><button class="btn pri" id="helloConnect">Connect</button><button class="btn" id="helloDemo">Try the demo kit</button></div>
+    <p class="lbl">The module's Bluetooth only carries audio, so the app needs the cable.</p>
+  </div>
+  <div class="kitrow">
+    <button class="round" id="kitPrev" aria-label="Previous kit">‹</button>
+    <button id="kitNow" class="kitnow"><span class="lbl">Kit <span id="kitNowNum" class="num">1</span></span><span id="kitNowName" class="kname">Deep Rock</span></button>
+    <button class="round" id="kitNext" aria-label="Next kit">›</button>
+  </div>
+  <p class="lbl c" id="kitHint"></p>
+  <div class="favs" id="favBar" role="group" aria-label="Favourite kits"></div>
+  <div class="card mt" id="slCard"><div class="row sb"><h2>Setlist</h2><button class="btn sm" id="slEdit" hidden>Edit</button></div><div id="slBody"></div></div>
+  <figure class="kitfig">
+    <svg id="kitSvg" viewBox="0 0 360 252" role="img" aria-label="Your kit seen from above. Pads light up as you hit them.">
+      <g class="cym" data-pad="crash1"><circle class="base" cx="70" cy="52" r="38"/><circle class="ring" cx="70" cy="52" r="31"/><circle id="g-crash1" class="glow" cx="70" cy="52" r="38"/><text x="70" y="57">Crash</text></g>
+      <g class="cym opt off" data-pad="crash2" id="o-crash2"><circle class="base" cx="180" cy="34" r="30"/><circle class="ring" cx="180" cy="34" r="24"/><circle id="g-crash2" class="glow" cx="180" cy="34" r="30"/><text x="180" y="39">Crash 2</text></g>
+      <g class="cym" data-pad="ride"><circle class="base" cx="292" cy="58" r="42"/><circle class="ring" cx="292" cy="58" r="34"/><circle id="g-ride" class="glow" cx="292" cy="58" r="42"/><text x="292" y="63">Ride</text></g>
+      <g class="cym" data-pad="hihat"><circle class="base" cx="40" cy="128" r="32"/><circle class="ring" cx="40" cy="128" r="26"/><circle id="g-hihat" class="glow" cx="40" cy="128" r="32"/><text x="40" y="133">Hi-hat</text></g>
+      <g class="drum" data-pad="tom1"><circle class="base" cx="140" cy="100" r="24"/><circle id="g-tom1" class="glow" cx="140" cy="100" r="24"/><text x="140" y="105">Tom 1</text></g>
+      <g class="drum" data-pad="tom2"><circle class="base" cx="204" cy="98" r="24"/><circle id="g-tom2" class="glow" cx="204" cy="98" r="24"/><text x="204" y="103">Tom 2</text></g>
+      <g class="drum" data-pad="snare"><circle class="base" cx="104" cy="166" r="30"/><circle id="g-snare" class="glow" cx="104" cy="166" r="30"/><text x="104" y="171">Snare</text></g>
+      <g class="drum" data-pad="kick"><rect class="base" x="150" y="146" width="70" height="80" rx="12"/><rect id="g-kick" class="glow" x="150" y="146" width="70" height="80" rx="12"/><rect class="pedal" x="174" y="230" width="22" height="18" rx="4"/><text x="185" y="191">Kick</text></g>
+      <g class="drum" data-pad="tom3"><circle class="base" cx="262" cy="160" r="32"/><circle id="g-tom3" class="glow" cx="262" cy="160" r="32"/><text x="262" y="165">Tom 3</text></g>
+      <g class="drum opt off" data-pad="tom4" id="o-tom4"><circle class="base" cx="320" cy="200" r="24"/><circle id="g-tom4" class="glow" cx="320" cy="200" r="24"/><text x="320" y="205">Tom 4</text></g>
+      <g class="drum" data-pad="hhpedal"><rect class="base" x="8" y="204" width="64" height="30" rx="7"/><rect id="g-hhpedal" class="glow" x="8" y="204" width="64" height="30" rx="7"/><text x="40" y="224">HH pedal</text></g>
+    </svg>
+  </figure>
+  <div class="xpads exp"><span class="lbl" style="align-self:center">Expansion pads<span class="xtag">Experimental</span></span><label><input type="checkbox" id="xTom4"> Tom 4</label><label><input type="checkbox" id="xCrash2"> Crash 2</label></div>
+  <div class="card">
+    <div class="hit">
+      <div><div class="lbl">Last hit</div><div id="lastPad" class="padname">Waiting</div><div id="lastZone" class="lbl">&nbsp;</div></div>
+      <div class="vel"><span id="lastVel" class="num">0</span><span class="lbl" id="vZone">of 127</span></div>
+    </div>
+    <div class="vbar" aria-hidden="true"><div id="vFill"></div><i style="left:31.5%"></i><i style="left:78.7%"></i></div>
+    <div class="row sb lbl"><span>Ghost</span><span>Normal</span><span>Accent</span></div>
+    <div class="row sb mt"><span>Hi-hat: <b id="hhState">–</b></span><span><b id="hitCount" class="num">0</b> hits</span></div>
+  </div>
+  <div class="card">
+    <div class="row sb"><h2>Record</h2><span id="recTime" class="num" style="font-size:24px">0:00</span></div>
+    <p class="lbl" id="recInfo">Records every hit. Save it as a MIDI file for your computer, or play it back.</p>
+    <div class="row3"><button class="btn rec" id="recBtn">Record</button><button class="btn" id="recSave" disabled>Save .mid</button><button class="btn" id="recPlay" disabled>Play back</button></div>
+    <label class="check mt" id="pbClickWrap" hidden><input type="checkbox" id="pbClick" checked> Play the click with the playback, in time</label>
+  </div>
+  <div class="card" id="gxCard">
+    <div class="row sb" style="flex-wrap:nowrap;align-items:flex-start"><div><h2>Pad shortcuts</h2><span class="lbl">Change kits or songs from the drums, without touching the phone.</span></div><button class="switch" id="gxSw" role="switch" aria-checked="false" aria-label="Pad shortcuts"><i></i></button></div>
+    <div id="gxBody">
+      <div id="gxRows"></div>
+      <p class="lbl tip" id="gxWarn" hidden></p>
+      <p class="lbl">Pause for at least 1.5 seconds, then play the hits less than half a second apart. Next and Previous move through your setlist, or through the module's kits when you have no setlist.</p>
+      <label class="check"><input type="checkbox" id="gxBeep"> Confirm with a soft click from the module</label>
+      <p class="gxlast" id="gxLast">No shortcut played yet.</p>
+    </div>
+  </div>
+</section>
+
+<style>
 .bpm{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;text-align:center;margin-top:4px}
 .bpm .round{width:64px;height:64px;font-size:34px}
 #bpmOut{display:block;font-size:clamp(88px,28vw,132px);line-height:.88}
@@ -117,217 +172,8 @@ table.pt{width:100%;border-collapse:collapse;font-size:15px}.pt th{font-size:13p
 .tr{display:grid;gap:8px;margin-top:8px}.tr label{display:flex;align-items:center;gap:8px}.n{width:84px}
 .hist li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .tip{border-left:3px solid var(--red);padding-left:10px;margin-top:12px}
-</style><style>
-.procbar h2{font-size:34px;margin:0}.procbar>.row.sb{flex-wrap:nowrap;align-items:flex-start}
-.switch{position:relative;width:68px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--pad);cursor:pointer;flex:none}
-.switch i{position:absolute;top:3px;left:3px;width:32px;height:32px;border-radius:50%;background:var(--bg);box-shadow:0 1px 3px rgb(0 0 0/.3);transition:left .15s}
-.switch[aria-checked=true]{background:var(--red);border-color:var(--red)}.switch[aria-checked=true] i{left:31px}
-.io{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:10px;align-items:end;margin:14px 0 6px}
-.io b{display:block;font-size:52px;line-height:.9}.io .arrow{font:700 28px/1 "Barlow Condensed",sans-serif;color:var(--mute);padding-bottom:6px}
-.io .pname{font-weight:600;padding-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stats.four{grid-template-columns:repeat(4,minmax(0,1fr))}.stats.four .num{font-size:26px}
-@media(max-width:420px){.stats.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.strip{padding:12px 16px}.strip summary h3{font-size:24px}.strip summary .lbl{font-size:13px}.mini{font-size:18px;color:var(--mute);white-space:nowrap}
-.curve{display:block;width:100%;height:110px;background:var(--bg);border-radius:12px;margin:10px 0 6px}
-.curve .ref{stroke:var(--line);fill:none;vector-effect:non-scaling-stroke}.curve polyline{fill:none;stroke:var(--red);stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}.curve line{stroke:var(--mute);stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
-.rg{display:grid;grid-template-columns:7.2em minmax(0,1fr) 3.8em;gap:8px;align-items:center;margin:4px 0}
-.rg small,.zn small{display:block;color:var(--mute);font-size:13px;line-height:1.2}.rg output{text-align:right;font:700 18px "Barlow Condensed",sans-serif;white-space:nowrap}
-.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0}.seg button{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:14px;cursor:pointer;padding:0 2px}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.zones,.layer{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
-.zn{display:grid;grid-template-columns:7.2em 76px minmax(0,1fr);gap:8px;align-items:center;margin:6px 0;font-size:15px}.zn input{width:76px}
-</style><style>
-.issue{border-left:4px solid var(--red);padding:2px 0 2px 12px;margin:14px 0}.issue h3{font-size:22px}.issue p{margin:4px 0}.issue ol{padding-left:22px;margin:6px 0}
-.goodlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.goodlist span{background:var(--bg);border-radius:999px;padding:4px 12px;font-size:15px}
-.rng{display:grid;grid-template-columns:90px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
-.rng .bar{position:relative;height:12px;border-radius:6px;background:var(--bg)}.rng .bar i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--red)}.rng span:last-child{text-align:right;color:var(--mute);white-space:nowrap}
-dl{margin:8px 0 0}dt{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin-top:12px}dd{margin:2px 0 0}
-.dpad{font-size:44px;margin:4px 0 6px}.pips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.pips i{width:22px;height:22px;border-radius:50%;background:var(--pad);border:2px solid var(--padline)}.pips i.on{background:var(--red);border-color:var(--red)}
-</style><style>
-.kits{list-style:none;margin:8px 0 12px;padding:0}
-.kit{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px;align-items:center;border-top:1px solid var(--line)}
-.kgo{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:56px;border:0;background:none;text-align:left;cursor:pointer;padding:4px 0}
-.kn{font-size:24px;color:var(--mute)}.kt{font-weight:600}.kt small{display:block;font-weight:400;color:var(--mute);font-size:13px}
-.kit.cur .kn{color:var(--red)}.tag{background:var(--red);color:#fff;border-radius:999px;font-size:13px;padding:1px 10px}
-.kfav,.kmore{width:48px;height:48px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mute)}.kfav.on{color:var(--red)}
-.capr{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.capr:first-child{border-top:0}
-code,pre{font:13px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}pre{background:var(--bg);border-radius:12px;padding:10px;max-height:300px;overflow:auto;white-space:pre-wrap}
-.chips{margin:4px 0}
-body:not(.exp-on) .exp{display:none!important}
-.slnow{background:var(--bg);border-radius:14px;padding:12px 14px;margin:4px 0 10px}.slt{font-size:34px;margin:2px 0 4px;overflow-wrap:anywhere}
-.slnav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px}.slnav .go{min-height:72px;font-size:24px}.slnav .go:disabled{opacity:.4}
-.slbtns{margin:8px 0 4px}.slbtns .btn{flex:1}.sld summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
-.sll{list-style:none;margin:0;padding:0}.sll li{border-top:1px solid var(--line)}.sll button{display:block;width:100%;min-height:52px;border:0;background:none;text-align:left;padding:6px 0;cursor:pointer}.sll small,.sle small{display:block;color:var(--mute);font-size:13px}.sll button.on b{color:var(--red)}
-.sle{list-style:none;margin:8px 0 12px;padding:0}.sle li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.sle li:first-child{border-top:0}.sla{display:flex;gap:4px}.sla .x{width:40px;height:40px;font-size:18px}.sla .x:disabled{opacity:.35}
-.gxr{display:grid;grid-template-columns:5.4em minmax(0,1fr) 84px;gap:6px;align-items:center;margin:6px 0}.gxr .sel{width:100%}#gxBody.dim{opacity:.5}.gxlast{font-weight:600;margin:6px 0 0}
-#modeSeg{grid-template-columns:repeat(3,minmax(0,1fr))}#modeSeg button{padding:0 4px}
-.gvstage{background:var(--card);border-radius:18px;padding:14px 16px 16px;text-align:center;margin:12px 0}.gvstage b{display:block;font:700 46px/1 "Barlow Condensed",sans-serif;margin:4px 0 10px}
-.gvstage.hot{background:var(--redsoft)}.gvstage.hot b{color:var(--red)}
-.gvdots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:10px}.gvdots i{width:26px;height:10px;border-radius:5px;background:var(--pad);border:1px solid var(--padline)}.gvdots i.f{border-color:var(--red)}.gvdots i.now{background:var(--ink);border-color:var(--ink)}.gvdots i.f.now{background:var(--red);border-color:var(--red)}
-.gvtempo{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;text-align:center;margin:8px 0}.gvtempo .num{font-size:48px;line-height:1}.gvtempo .round:disabled{opacity:.4}
-.gvbig{display:flex;align-items:baseline;gap:12px;margin:0 0 6px}.gvbig .num{font-size:52px;line-height:1;flex:none}.gvland{font-weight:600;margin:4px 0}
-.cgw{margin:10px 0 4px}.cg{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:6px;align-items:center;margin:4px 0;font-size:13px}
-.cgr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px}.cgr i,.cgk i{height:18px;border-radius:3px;background:var(--pad)}.cgr i.bt{background:var(--padline)}
-.cgr i.ok,.cgk i.ok{background:var(--ok)}.cgr i.ms,.cgk i.ms{background:var(--bg);box-shadow:inset 0 0 0 2px var(--red)}.cgr i.ex,.cgk i.ex{background:var(--red)}
-.cgk{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.cgk i{display:inline-block;width:14px;height:14px;margin-left:6px}.cgk i:first-child{margin-left:0}
-.seg.s2{grid-template-columns:repeat(2,minmax(0,1fr))}.seg.rng{margin:0;width:190px}.seg.rng button{min-height:40px}
-.sth{font-weight:600;margin:10px 0 0}.stc{display:block;width:100%;height:auto;margin:4px 0}.stc .gl{stroke:var(--line);stroke-width:1}.stc .bl{stroke:var(--mute);stroke-width:1}
-.stc .ax{fill:var(--mute);font:12px Barlow,sans-serif}.stc .vl{fill:var(--ink);font:700 14px "Barlow Condensed",sans-serif}.stc .bar{fill:var(--mute)}.stc .bar.on{fill:var(--ink)}.stc .hit{fill:transparent;cursor:pointer}
-.stweak{display:grid;gap:2px;border-left:4px solid var(--red);background:var(--bg);border-radius:8px;padding:10px 12px;margin:12px 0}
-.pt.st td small{display:block;color:var(--mute);font-size:12px}.pt.st tr.weak td:first-child{font-weight:700}.pt.st .tag{font-size:11px;padding:0 7px;vertical-align:1px}
-.mkn{display:grid;
-.xtag{display:inline-block;font:600 12px/20px Barlow,sans-serif;letter-spacing:.03em;text-transform:uppercase;border:1px solid var(--line);background:var(--bg);color:var(--mute);border-radius:999px;padding:0 8px;vertical-align:middle;margin-left:6px;white-space:nowrap}
-.expl li{padding:6px 0}
-.mkn{display:grid;gap:2px;background:var(--bg);border-radius:12px;padding:10px 12px;margin:4px 0 8px}
-.mkl{list-style:none;margin:0;padding:0}.mki{border-top:1px solid var(--line);padding:12px 0}.mki:first-child{border-top:0}.mki.empty{padding:8px 0}
-.mkt{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:4px;align-items:start}.mkt h3{font-size:24px;overflow-wrap:anywhere}.mkt .lbl{display:block}.mkt .tag{font-family:Barlow,sans-serif;font-weight:600;vertical-align:middle}
-.mkb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;margin-top:8px}.mkb .btn{padding:0 8px}
-.mkw li{padding:6px 0}.mkw .lbl{display:block}.stack{display:grid;gap:8px}
-.hwbar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:4px 4px 4px 14px;margin:8px 0;font-weight:600}
-.hwh{font-size:24px;margin:20px 0 2px}.hwp{font:700 21px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:14px 0 0}
-.hw{list-style:none;margin:0;padding:0}.hs{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}.hs:first-child{border-top:0}
-.hs h4{font-size:17px;font-weight:600;margin:10px 0 2px}.hs p{margin:4px 0}
-.ck{width:44px;height:44px;border-radius:50%;border:2px solid var(--mute);background:var(--bg);color:transparent;font-size:20px;font-weight:700;cursor:pointer;display:grid;place-items:center;padding:0}
-.hs.done .ck{background:var(--ok);border-color:var(--ok);color:#fff}.hs.done h4{text-decoration:line-through;color:var(--mute)}
-.hwl{margin:4px 0;padding-left:20px}.hwl li{margin:6px 0}
-.pv{display:inline-block;font-size:20px;line-height:1.25;background:var(--card);border-radius:8px;padding:0 8px;min-width:1.8em;text-align:center}
-.rd{display:flex;align-items:center;gap:8px;margin:6px 0}.rd input{width:100px}#hwSlot{min-height:40px;margin:2px 0}
-.hwwarn{border-left:4px solid var(--red);background:var(--redsoft);border-radius:8px;padding:8px 10px;margin:6px 0;display:grid;gap:8px;justify-items:start}
-.hwloc{background:var(--redsoft);border-radius:12px;padding:12px 14px;margin:18px 0 0}
-.hwx{margin-top:12px}.hwx summary{font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center}.hwk{margin:2px 0 0 56px}
 </style>
-<main>
-<div class="studio">
-<aside class="stage" id="stage" aria-label="Your kit"></aside>
-<div class="deck">
-<section id="tab-pads" class="tab on" aria-label="Pads and voice">
-  <div class="card" id="installCard" hidden><div class="row sb" style="flex-wrap:nowrap"><div><h2>Install KitPilot</h2><span class="lbl">Home-screen icon, full screen, works offline.</span></div><button class="btn pri" id="installBtn">Install</button></div></div>
-  <div class="card hello" id="hello">
-    <h2>Connect your kit</h2>
-    <ol class="steps">
-      <li>Plug your phone into the module's USB port. Use a USB‑C to USB‑B cable, or an OTG adapter with a printer cable.</li>
-      <li>Switch the module on.</li>
-      <li>Tap Connect, then allow MIDI when Chrome asks.</li>
-    </ol>
-    <div class="row"><button class="btn pri" id="helloConnect">Connect</button><button class="btn" id="helloDemo">Try the demo kit</button></div>
-    <p class="lbl">The module's Bluetooth only carries audio, so the app needs the cable.</p>
-  </div>
-  <div id="slotFig"><div class="kitbox" id="kitBox"><figure class="kitfig">
-    <svg id="kitSvg" viewBox="0 0 360 252" role="img" aria-label="Your kit seen from above. Pads light up as you hit them.">
-      <g class="cym" data-pad="crash1"><circle class="base" cx="70" cy="52" r="38"/><circle class="ring" cx="70" cy="52" r="31"/><circle id="g-crash1" class="glow" cx="70" cy="52" r="38"/><text x="70" y="57">Crash</text></g>
-      <g class="cym opt off" data-pad="crash2" id="o-crash2"><circle class="base" cx="180" cy="34" r="30"/><circle class="ring" cx="180" cy="34" r="24"/><circle id="g-crash2" class="glow" cx="180" cy="34" r="30"/><text x="180" y="39">Crash 2</text></g>
-      <g class="cym" data-pad="ride"><circle class="base" cx="292" cy="58" r="42"/><circle class="ring" cx="292" cy="58" r="34"/><circle id="g-ride" class="glow" cx="292" cy="58" r="42"/><text x="292" y="63">Ride</text></g>
-      <g class="cym" data-pad="hihat"><circle class="base" cx="40" cy="128" r="32"/><circle class="ring" cx="40" cy="128" r="26"/><circle id="g-hihat" class="glow" cx="40" cy="128" r="32"/><text x="40" y="133">Hi-hat</text></g>
-      <g class="drum" data-pad="tom1"><circle class="base" cx="140" cy="100" r="24"/><circle id="g-tom1" class="glow" cx="140" cy="100" r="24"/><text x="140" y="105">Tom 1</text></g>
-      <g class="drum" data-pad="tom2"><circle class="base" cx="204" cy="98" r="24"/><circle id="g-tom2" class="glow" cx="204" cy="98" r="24"/><text x="204" y="103">Tom 2</text></g>
-      <g class="drum" data-pad="snare"><circle class="base" cx="104" cy="166" r="30"/><circle id="g-snare" class="glow" cx="104" cy="166" r="30"/><text x="104" y="171">Snare</text></g>
-      <g class="drum" data-pad="kick"><rect class="base" x="150" y="146" width="70" height="80" rx="12"/><rect id="g-kick" class="glow" x="150" y="146" width="70" height="80" rx="12"/><rect class="pedal" x="174" y="230" width="22" height="18" rx="4"/><text x="185" y="191">Kick</text></g>
-      <g class="drum" data-pad="tom3"><circle class="base" cx="262" cy="160" r="32"/><circle id="g-tom3" class="glow" cx="262" cy="160" r="32"/><text x="262" y="165">Tom 3</text></g>
-      <g class="drum opt off" data-pad="tom4" id="o-tom4"><circle class="base" cx="320" cy="200" r="24"/><circle id="g-tom4" class="glow" cx="320" cy="200" r="24"/><text x="320" y="205">Tom 4</text></g>
-      <g class="drum" data-pad="hhpedal"><rect class="base" x="8" y="204" width="64" height="30" rx="7"/><rect id="g-hhpedal" class="glow" x="8" y="204" width="64" height="30" rx="7"/><text x="40" y="224">HH pedal</text></g>
-    </svg>
-  </figure><div class="xpads exp"><span class="lbl" style="align-self:center">Expansion pads<span class="xtag">Experimental</span></span><label><input type="checkbox" id="xTom4"> Tom 4</label><label><input type="checkbox" id="xCrash2"> Crash 2</label></div></div></div>
-  <div id="slotHit"><div class="card" id="hitCard">
-    <div class="hit">
-      <div><div class="lbl">Last hit</div><div id="lastPad" class="padname">Waiting</div><div id="lastZone" class="lbl">&nbsp;</div></div>
-      <div class="vel"><span id="lastVel" class="num">0</span><span class="lbl" id="vZone">of 127</span></div>
-    </div>
-    <div class="vbar" aria-hidden="true"><div id="vFill"></div><i style="left:31.5%"></i><i style="left:78.7%"></i></div>
-    <div class="row sb lbl"><span>Ghost</span><span>Normal</span><span>Accent</span></div>
-    <div class="row sb mt"><span>Hi-hat: <b id="hhState">–</b></span><span><b id="hitCount" class="num">0</b> hits</span></div>
-  </div></div>
-  <div id="slotPad"><div class="card ped" id="padCard" data-mode="voice">
-      <div class="pedtop"><h2>Pads</h2><label class="check"><input type="checkbox" id="followHits"> Select the pad I hit</label></div>
-      <div class="padchips" id="padChips" role="group" aria-label="Choose a pad"></div>
-      <div class="pedoff" id="pedOff" hidden><span>Changes play once the Live processor is on, with LOC off on the module.</span><button class="btn sm" id="pedOn">Turn on</button></div>
-      <div id="padStrips"></div>
-      <div class="row mt"><button class="btn sm" id="liveSaveKit">Save as kit</button><button class="btn sm" id="procReset">Reset all pads</button></div>
-    </div></div>
-  <div id="slotPresets"></div>
-</section>
-<section id="tab-trig" class="tab" aria-label="Trigger and utility">
-  <div class="card procbar">
-    <div class="row sb"><div><span class="lbl">Live processor</span><h2 id="procState">Off</h2><span class="lbl" id="procSub">Pads play the module directly.</span></div><button class="switch" id="procSw" role="switch" aria-checked="false" aria-label="Live processor"><i></i></button></div>
-    <div class="io" aria-live="polite"><div><span class="lbl">In</span><b class="num" id="pIn">–</b></div><div class="arrow">→</div><div><span class="lbl">Out</span><b class="num" id="pOut">–</b></div><div class="pname" id="pPad">Hit a pad</div></div>
-    <div class="stats four"><div><span class="num" id="dThr">0</span><span class="lbl">Below THR</span></div><div><span class="num" id="dLock">0</span><span class="lbl">Lockout</span></div><div><span class="num" id="dX">0</span><span class="lbl">Crosstalk</span></div><div><span class="num" id="dEcho">0</span><span class="lbl">Echoes blocked</span></div></div>
-    <div class="row"><button class="btn sm" id="locCheck">Check LOC is off</button><button class="btn sm" id="panicBtn">All notes off</button><button class="btn sm" id="dReset">Clear counts</button></div>
-  </div>
-  <details class="card" id="locHelp">
-    <summary><h2>Set up the module</h2></summary>
-    <ol class="steps">
-      <li>On the module, press <b>Utility</b> until <b>LOC</b> shows, then press <b>–</b> to set it to OFF. Press <b>Save</b> so it stays off after power-off.</li>
-      <li>Check <b>GM</b> is OFF too (Utility until GM), so the module plays your kit's own sounds.</li>
-      <li>Switch the processor on above, then tap <b>Check LOC is off</b>.</li>
-      <li>Keep KitPilot open with the screen on. With LOC off the module stays silent whenever KitPilot isn't running, so turn LOC back on to play without the phone.</li>
-      <li>Click and backing audio from the phone: the USB-C port is busy with the MIDI cable, so send audio over Bluetooth, or a headphone jack if your phone has one, into the module's Aux in.</li>
-    </ol>
-  </details>
-  <div id="slotTrig"></div>
-  <div class="card" id="xtCard"><div class="row sb"><h2>Crosstalk rules</h2><button class="btn sm" id="xtAdd">Add rule</button></div>
-    <p class="lbl">When a hard hit on one pad shakes the rack and sets off another, block those ghost hits. Up to 4 rules, saved with your kit. They work while the Live processor is on.</p>
-    <div id="xtList"></div><p class="lbl" id="xtStat"></p></div>
-  <div class="card"><h2>Trigger check</h2><p class="lbl">Finds double triggers, crosstalk, pads that won't play loud, and uneven volumes.</p><div id="docBox"></div></div>
-  <div class="card">
-    <div class="row sb"><h2>While you played</h2><button class="btn sm" id="liveReset">Clear</button></div>
-    <ul id="liveList" class="plain"></ul>
-  </div>
-  <div class="card" id="gxCard">
-    <div class="row sb" style="flex-wrap:nowrap;align-items:flex-start"><div><h2>Pad shortcuts</h2><span class="lbl">Change kits or songs from the drums, without touching the phone.</span></div><button class="switch" id="gxSw" role="switch" aria-checked="false" aria-label="Pad shortcuts"><i></i></button></div>
-    <div id="gxBody">
-      <div id="gxRows"></div>
-      <p class="lbl tip" id="gxWarn" hidden></p>
-      <p class="lbl">Pause for at least 1.5 seconds, then play the hits less than half a second apart. Next and Previous move through your setlist, or through the module's kits when you have no setlist.</p>
-      <label class="check"><input type="checkbox" id="gxBeep"> Confirm with a soft click from the module</label>
-      <p class="gxlast" id="gxLast">No shortcut played yet.</p>
-    </div>
-  </div>
-  <details class="card" id="gloss"><summary><h2>What the letters on the module mean</h2></summary><dl id="glossList"></dl></details>
-  <div class="card">
-    <div class="row sb"><h2>Phone control</h2><button class="btn sm" id="runTest">Run test</button></div>
-    <div id="capsBox"></div>
-    <p class="lbl" id="capsNote"></p>
-    <div class="row exp"><button class="btn" id="exploreBtn">Explore more controls<span class="xtag">Experimental</span></button><button class="btn" id="reportBtn">Copy report<span class="xtag">Experimental</span></button></div>
-  </div>
-  <div class="card" id="expCard">
-    <div class="row sb" style="flex-wrap:nowrap;align-items:flex-start"><div><h2>Experimental</h2><span class="lbl">Off: you only see what works with your Nitro Max. On: also shows untested extras and best guesses, marked Experimental. They may do nothing on your kit.</span></div><button class="switch" id="expSw" role="switch" aria-checked="false" aria-label="Show experimental features"><i></i></button></div>
-    <ul class="plain expl lbl mt"><li>Explore more controls: tempo, start/stop and volume over USB. Your kit said no to all three.</li><li>MIDI console: raw messages and identity request.</li><li>Tom 4 and Crash 2 expansion pads.</li><li>By-ear suggestions in Save to Nitro Max hardware, for swaps the module can't copy exactly.</li></ul>
-  </div>
-  <details class="card exp" id="console">
-    <summary><h2>MIDI console<span class="xtag">Experimental</span></h2></summary>
-    <p class="lbl">Everything the kit sends, newest first. Send raw bytes in hex.</p>
-    <p class="lbl" id="portInfo"></p>
-    <label class="check"><input type="checkbox" id="hideNotes"> Hide drum hits, so anything else stands out</label>
-    <div class="row"><input id="hexIn" class="sel" style="flex:1" placeholder="F0 7E 7F 06 01 F7" autocomplete="off" spellcheck="false"><button class="btn sm" id="hexSend">Send</button></div>
-    <div class="row mt"><button class="btn sm" id="idBtn">Ask module to identify</button><button class="btn sm" id="logClear">Clear</button></div>
-    <pre id="log">Nothing yet.</pre>
-  </details>
-</section>
-<section id="tab-kits" class="tab" aria-label="Saved kits">
-  <div id="slotMk"><div class="card" id="mkCard">
-    <div class="row sb"><h2>My kits</h2><button class="btn sm pri" id="mkSave">Save current</button></div>
-    <div class="mkn" id="mkNow"></div>
-    <button class="btn sm" id="mkUpd" hidden>Update the loaded kit</button>
-    <ul id="mkList" class="mkl"></ul>
-    <div class="row mt"><button class="btn sm" id="mkExport">Export .json</button><label class="btn sm" for="mkFile">Import .json</label><input type="file" id="mkFile" accept=".json,application/json" hidden></div>
-    <p class="lbl">Kits are saved on this phone. Export a .json file now and then to keep a copy safe.</p>
-  </div></div>
-  <div class="card" id="slCard"><div class="row sb"><h2>Setlist</h2><button class="btn sm" id="slEdit" hidden>Edit</button></div><div id="slBody"></div></div>
-  <div class="card" id="favCard"><h2>Favourite buttons</h2><p class="lbl">Six one-tap kit buttons sit at the top of the screen. Tap a slot here, or long-press a button up there, to change it.</p><div class="pkl" id="favEdit"></div></div>
-  <div class="card" id="modKits"><h2>Module kits</h2><p class="lbl">Tap a kit to switch the module to it. Star your favourites and keep notes on each one.</p><div class="row chips" role="group" aria-label="Filter kits"><button class="chip f on" data-f="all">All 48</button><button class="chip f" data-f="fav">Favourites</button><button class="chip f" data-f="user">User 33–48</button></div><ul id="kitList" class="kits"></ul></div>
-  <div class="card">
-    <h2>Back up your notes</h2>
-    <p class="lbl">There's no official way to back up the module's kits. Keep your kit recipes, names and settings here, and save a copy somewhere safe.</p>
-    <div class="row"><button class="btn" id="bkSave">Save file</button><button class="btn" id="bkCopy">Copy</button><label class="btn" for="bkFile">Restore</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
-  </div>
-</section>
-<section id="tab-rec" class="tab" aria-label="Recorder and practice">
-  <div class="card" id="recCard">
-    <div class="row sb"><h2>Record</h2><span id="recTime" class="num" style="font-size:24px">0:00</span></div>
-    <p class="lbl" id="recInfo">Records every hit. Save it as a MIDI file for your computer, or play it back.</p>
-    <div class="row3"><button class="btn rec" id="recBtn">Record</button><button class="btn" id="recSave" disabled>Save .mid</button><button class="btn" id="recPlay" disabled>Play back</button></div>
-    <label class="check mt" id="pbClickWrap" hidden><input type="checkbox" id="pbClick" checked> Play the click with the playback, in time</label>
-  </div>
-  <h2 class="grp">Practice</h2>
-  
+<section id="tab-practice" class="tab" aria-label="Practice">
   <div class="seg2" id="modeSeg" role="group" aria-label="Practice mode"><button data-mode="click" class="on">Click<small>Metronome</small></button><button data-mode="song">Song<small>Play along</small></button><button data-mode="groove">Grooves<small>Fills, copying</small></button></div>
   <div id="clickMode">
   <div class="bpm">
@@ -462,177 +308,197 @@ body:not(.exp-on) .exp{display:none!important}
     <div class="row sb"><h2>Progress by pad</h2><div class="seg s2 rng" id="stRange" role="group" aria-label="Time range"><button data-w="4">4 weeks</button><button data-w="12">12 weeks</button></div></div>
     <div id="stBox"></div>
   </div>
-
 </section>
-</div>
-</div>
+
+<style>
+.procbar h2{font-size:34px;margin:0}.procbar>.row.sb{flex-wrap:nowrap;align-items:flex-start}
+.switch{position:relative;width:68px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--pad);cursor:pointer;flex:none}
+.switch i{position:absolute;top:3px;left:3px;width:32px;height:32px;border-radius:50%;background:var(--bg);box-shadow:0 1px 3px rgb(0 0 0/.3);transition:left .15s}
+.switch[aria-checked=true]{background:var(--red);border-color:var(--red)}.switch[aria-checked=true] i{left:31px}
+.io{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:10px;align-items:end;margin:14px 0 6px}
+.io b{display:block;font-size:52px;line-height:.9}.io .arrow{font:700 28px/1 "Barlow Condensed",sans-serif;color:var(--mute);padding-bottom:6px}
+.io .pname{font-weight:600;padding-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats.four{grid-template-columns:repeat(4,minmax(0,1fr))}.stats.four .num{font-size:26px}
+@media(max-width:420px){.stats.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.strip{padding:12px 16px}.strip summary h3{font-size:24px}.strip summary .lbl{font-size:13px}.mini{font-size:18px;color:var(--mute);white-space:nowrap}
+.curve{display:block;width:100%;height:110px;background:var(--bg);border-radius:12px;margin:10px 0 6px}
+.curve .ref{stroke:var(--line);fill:none;vector-effect:non-scaling-stroke}.curve polyline{fill:none;stroke:var(--red);stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}.curve line{stroke:var(--mute);stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.rg{display:grid;grid-template-columns:7.2em minmax(0,1fr) 3.8em;gap:8px;align-items:center;margin:4px 0}
+.rg small,.zn small{display:block;color:var(--mute);font-size:13px;line-height:1.2}.rg output{text-align:right;font:700 18px "Barlow Condensed",sans-serif;white-space:nowrap}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0}.seg button{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:14px;cursor:pointer;padding:0 2px}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.zones,.layer{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.zn{display:grid;grid-template-columns:7.2em 76px minmax(0,1fr);gap:8px;align-items:center;margin:6px 0;font-size:15px}.zn input{width:76px}
+</style>
+<section id="tab-live" class="tab" aria-label="Live processor">
+  <h1>Live processor</h1>
+  <p class="lbl">With LOC off on the module, every hit goes through KitPilot before the module plays it: threshold, curve, double-trigger lockout, sound swaps and layers, per pad.</p>
+  <div class="card procbar mt">
+    <div class="row sb"><div><h2 id="procState">Off</h2><span class="lbl" id="procSub">Pads play the module directly.</span></div><button class="switch" id="procSw" role="switch" aria-checked="false" aria-label="Live processor"><i></i></button></div>
+    <div class="io" aria-live="polite"><div><span class="lbl">In</span><b class="num" id="pIn">–</b></div><div class="arrow">→</div><div><span class="lbl">Out</span><b class="num" id="pOut">–</b></div><div class="pname" id="pPad">Hit a pad</div></div>
+    <div class="stats four"><div><span class="num" id="dThr">0</span><span class="lbl">Below THR</span></div><div><span class="num" id="dLock">0</span><span class="lbl">Lockout</span></div><div><span class="num" id="dX">0</span><span class="lbl">Crosstalk</span></div><div><span class="num" id="dEcho">0</span><span class="lbl">Echoes blocked</span></div></div>
+    <div class="row"><button class="btn sm" id="locCheck">Check LOC is off</button><button class="btn sm" id="panicBtn">All notes off</button><button class="btn sm" id="dReset">Clear counts</button></div>
+  </div>
+  <details class="card" id="locHelp">
+    <summary><h2>Set up the module</h2></summary>
+    <ol class="steps">
+      <li>On the module, press <b>Utility</b> until <b>LOC</b> shows, then press <b>–</b> to set it to OFF. Press <b>Save</b> so it stays off after power-off.</li>
+      <li>Check <b>GM</b> is OFF too (Utility until GM), so the module plays your kit's own sounds.</li>
+      <li>Switch the processor on above, then tap <b>Check LOC is off</b>.</li>
+      <li>Keep KitPilot open with the screen on. With LOC off the module stays silent whenever KitPilot isn't running, so turn LOC back on to play without the phone.</li>
+      <li>Click and backing audio from the phone: the USB-C port is busy with the MIDI cable, so send audio over Bluetooth, or a headphone jack if your phone has one, into the module's Aux in.</li>
+    </ol>
+  </details>
+  <div class="row sb mt"><h2>Pads</h2><div class="row"><button class="btn sm" id="liveSaveKit">Save as kit</button><button class="btn sm" id="procReset">Reset all pads</button></div></div>
+  <p class="lbl">Tap a pad to open its controls. Changes apply on the next hit.</p>
+  <div id="padStrips"></div>
+  <div class="card mt" id="xtCard"><div class="row sb"><h2>Crosstalk rules</h2><button class="btn sm" id="xtAdd">Add rule</button></div>
+    <p class="lbl">When a hard hit on one pad shakes the rack and sets off another, block those ghost hits. Up to 4 rules, saved with your kit. They work while the processor is on.</p>
+    <div id="xtList"></div><p class="lbl" id="xtStat"></p></div>
+</section>
+
+<style>
+.issue{border-left:4px solid var(--red);padding:2px 0 2px 12px;margin:14px 0}.issue h3{font-size:22px}.issue p{margin:4px 0}.issue ol{padding-left:22px;margin:6px 0}
+.goodlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.goodlist span{background:var(--bg);border-radius:999px;padding:4px 12px;font-size:15px}
+.rng{display:grid;grid-template-columns:90px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.rng .bar{position:relative;height:12px;border-radius:6px;background:var(--bg)}.rng .bar i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--red)}.rng span:last-child{text-align:right;color:var(--mute);white-space:nowrap}
+dl{margin:8px 0 0}dt{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin-top:12px}dd{margin:2px 0 0}
+.dpad{font-size:44px;margin:4px 0 6px}.pips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.pips i{width:22px;height:22px;border-radius:50%;background:var(--pad);border:2px solid var(--padline)}.pips i.on{background:var(--red);border-color:var(--red)}
+</style>
+<section id="tab-fix" class="tab" aria-label="Fix">
+  <h1>Fix triggering</h1>
+  <p class="lbl">Double triggers, crosstalk, pads that won't play loud, and uneven volumes.</p>
+  <div class="card"><h2>Trigger check</h2><div id="docBox"></div></div>
+  <div class="card">
+    <div class="row sb"><h2>While you played</h2><button class="btn sm" id="liveReset">Clear</button></div>
+    <ul id="liveList" class="plain"></ul>
+  </div>
+  <details class="card" id="gloss"><summary><h2>What the letters on the module mean</h2></summary><dl id="glossList"></dl></details>
+</section>
+
+<style>
+.kits{list-style:none;margin:8px 0 12px;padding:0}
+.kit{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px;align-items:center;border-top:1px solid var(--line)}
+.kgo{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:56px;border:0;background:none;text-align:left;cursor:pointer;padding:4px 0}
+.kn{font-size:24px;color:var(--mute)}.kt{font-weight:600}.kt small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.kit.cur .kn{color:var(--red)}.tag{background:var(--red);color:#fff;border-radius:999px;font-size:13px;padding:1px 10px}
+.kfav,.kmore{width:48px;height:48px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mute)}.kfav.on{color:var(--red)}
+.capr{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.capr:first-child{border-top:0}
+code,pre{font:13px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}pre{background:var(--bg);border-radius:12px;padding:10px;max-height:300px;overflow:auto;white-space:pre-wrap}
+.chips{margin:4px 0}
+body:not(.exp-on) .exp{display:none!important}
+.slnow{background:var(--bg);border-radius:14px;padding:12px 14px;margin:4px 0 10px}.slt{font-size:34px;margin:2px 0 4px;overflow-wrap:anywhere}
+.slnav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px}.slnav .go{min-height:72px;font-size:24px}.slnav .go:disabled{opacity:.4}
+.slbtns{margin:8px 0 4px}.slbtns .btn{flex:1}.sld summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.sll{list-style:none;margin:0;padding:0}.sll li{border-top:1px solid var(--line)}.sll button{display:block;width:100%;min-height:52px;border:0;background:none;text-align:left;padding:6px 0;cursor:pointer}.sll small,.sle small{display:block;color:var(--mute);font-size:13px}.sll button.on b{color:var(--red)}
+.sle{list-style:none;margin:8px 0 12px;padding:0}.sle li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.sle li:first-child{border-top:0}.sla{display:flex;gap:4px}.sla .x{width:40px;height:40px;font-size:18px}.sla .x:disabled{opacity:.35}
+.gxr{display:grid;grid-template-columns:5.4em minmax(0,1fr) 84px;gap:6px;align-items:center;margin:6px 0}.gxr .sel{width:100%}#gxBody.dim{opacity:.5}.gxlast{font-weight:600;margin:6px 0 0}
+#modeSeg{grid-template-columns:repeat(3,minmax(0,1fr))}#modeSeg button{padding:0 4px}
+.gvstage{background:var(--card);border-radius:18px;padding:14px 16px 16px;text-align:center;margin:12px 0}.gvstage b{display:block;font:700 46px/1 "Barlow Condensed",sans-serif;margin:4px 0 10px}
+.gvstage.hot{background:var(--redsoft)}.gvstage.hot b{color:var(--red)}
+.gvdots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:10px}.gvdots i{width:26px;height:10px;border-radius:5px;background:var(--pad);border:1px solid var(--padline)}.gvdots i.f{border-color:var(--red)}.gvdots i.now{background:var(--ink);border-color:var(--ink)}.gvdots i.f.now{background:var(--red);border-color:var(--red)}
+.gvtempo{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;text-align:center;margin:8px 0}.gvtempo .num{font-size:48px;line-height:1}.gvtempo .round:disabled{opacity:.4}
+.gvbig{display:flex;align-items:baseline;gap:12px;margin:0 0 6px}.gvbig .num{font-size:52px;line-height:1;flex:none}.gvland{font-weight:600;margin:4px 0}
+.cgw{margin:10px 0 4px}.cg{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:6px;align-items:center;margin:4px 0;font-size:13px}
+.cgr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px}.cgr i,.cgk i{height:18px;border-radius:3px;background:var(--pad)}.cgr i.bt{background:var(--padline)}
+.cgr i.ok,.cgk i.ok{background:var(--ok)}.cgr i.ms,.cgk i.ms{background:var(--bg);box-shadow:inset 0 0 0 2px var(--red)}.cgr i.ex,.cgk i.ex{background:var(--red)}
+.cgk{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.cgk i{display:inline-block;width:14px;height:14px;margin-left:6px}.cgk i:first-child{margin-left:0}
+.seg.s2{grid-template-columns:repeat(2,minmax(0,1fr))}.seg.rng{margin:0;width:190px}.seg.rng button{min-height:40px}
+.sth{font-weight:600;margin:10px 0 0}.stc{display:block;width:100%;height:auto;margin:4px 0}.stc .gl{stroke:var(--line);stroke-width:1}.stc .bl{stroke:var(--mute);stroke-width:1}
+.stc .ax{fill:var(--mute);font:12px Barlow,sans-serif}.stc .vl{fill:var(--ink);font:700 14px "Barlow Condensed",sans-serif}.stc .bar{fill:var(--mute)}.stc .bar.on{fill:var(--ink)}.stc .hit{fill:transparent;cursor:pointer}
+.stweak{display:grid;gap:2px;border-left:4px solid var(--red);background:var(--bg);border-radius:8px;padding:10px 12px;margin:12px 0}
+.pt.st td small{display:block;color:var(--mute);font-size:12px}.pt.st tr.weak td:first-child{font-weight:700}.pt.st .tag{font-size:11px;padding:0 7px;vertical-align:1px}
+.mkn{display:grid;
+.xtag{display:inline-block;font:600 12px/20px Barlow,sans-serif;letter-spacing:.03em;text-transform:uppercase;border:1px solid var(--line);background:var(--bg);color:var(--mute);border-radius:999px;padding:0 8px;vertical-align:middle;margin-left:6px;white-space:nowrap}
+.expl li{padding:6px 0}
+.mkn{display:grid;gap:2px;background:var(--bg);border-radius:12px;padding:10px 12px;margin:4px 0 8px}
+.mkl{list-style:none;margin:0;padding:0}.mki{border-top:1px solid var(--line);padding:12px 0}.mki:first-child{border-top:0}.mki.empty{padding:8px 0}
+.mkt{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:4px;align-items:start}.mkt h3{font-size:24px;overflow-wrap:anywhere}.mkt .lbl{display:block}.mkt .tag{font-family:Barlow,sans-serif;font-weight:600;vertical-align:middle}
+.mkb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;margin-top:8px}.mkb .btn{padding:0 8px}
+.mkw li{padding:6px 0}.mkw .lbl{display:block}.stack{display:grid;gap:8px}
+.hwbar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:4px 4px 4px 14px;margin:8px 0;font-weight:600}
+.hwh{font-size:24px;margin:20px 0 2px}.hwp{font:700 21px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:14px 0 0}
+.hw{list-style:none;margin:0;padding:0}.hs{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}.hs:first-child{border-top:0}
+.hs h4{font-size:17px;font-weight:600;margin:10px 0 2px}.hs p{margin:4px 0}
+.ck{width:44px;height:44px;border-radius:50%;border:2px solid var(--mute);background:var(--bg);color:transparent;font-size:20px;font-weight:700;cursor:pointer;display:grid;place-items:center;padding:0}
+.hs.done .ck{background:var(--ok);border-color:var(--ok);color:#fff}.hs.done h4{text-decoration:line-through;color:var(--mute)}
+.hwl{margin:4px 0;padding-left:20px}.hwl li{margin:6px 0}
+.pv{display:inline-block;font-size:20px;line-height:1.25;background:var(--card);border-radius:8px;padding:0 8px;min-width:1.8em;text-align:center}
+.rd{display:flex;align-items:center;gap:8px;margin:6px 0}.rd input{width:100px}#hwSlot{min-height:40px;margin:2px 0}
+.hwwarn{border-left:4px solid var(--red);background:var(--redsoft);border-radius:8px;padding:8px 10px;margin:6px 0;display:grid;gap:8px;justify-items:start}
+.hwloc{background:var(--redsoft);border-radius:12px;padding:12px 14px;margin:18px 0 0}
+.hwx{margin-top:12px}.hwx summary{font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center}.hwk{margin:2px 0 0 56px}
+</style>
+<section id="tab-kits" class="tab" aria-label="Kits">
+  <h1>Kits</h1>
+  <div class="card mt" id="mkCard">
+    <div class="row sb"><h2>My kits</h2><button class="btn sm pri" id="mkSave">Save current</button></div>
+    <div class="mkn" id="mkNow"></div>
+    <button class="btn sm" id="mkUpd" hidden>Update the loaded kit</button>
+    <ul id="mkList" class="mkl"></ul>
+    <div class="row mt"><button class="btn sm" id="mkExport">Export .json</button><label class="btn sm" for="mkFile">Import .json</label><input type="file" id="mkFile" accept=".json,application/json" hidden></div>
+    <p class="lbl">Kits are saved on this phone. Export a .json file now and then to keep a copy safe.</p>
+  </div>
+  <div class="card mt">
+    <div class="row sb"><h2>Phone control</h2><button class="btn sm" id="runTest">Run test</button></div>
+    <div id="capsBox"></div>
+    <p class="lbl" id="capsNote"></p>
+    <div class="row exp"><button class="btn" id="exploreBtn">Explore more controls<span class="xtag">Experimental</span></button><button class="btn" id="reportBtn">Copy report<span class="xtag">Experimental</span></button></div>
+  </div>
+  <div class="card" id="favCard"><h2>Favourite buttons</h2><p class="lbl">Six one-tap kit buttons sit under the kit name on the Play screen. Tap a slot here, or long-press a button there, to change it.</p><div class="pkl" id="favEdit"></div></div>
+  <div class="row chips" role="group" aria-label="Filter kits"><button class="chip f on" data-f="all">All 48</button><button class="chip f" data-f="fav">Favourites</button><button class="chip f" data-f="user">User 33–48</button></div>
+  <ul id="kitList" class="kits"></ul>
+  <div class="card">
+    <h2>Back up your notes</h2>
+    <p class="lbl">There's no official way to back up the module's kits. Keep your kit recipes, names and settings here, and save a copy somewhere safe.</p>
+    <div class="row"><button class="btn" id="bkSave">Save file</button><button class="btn" id="bkCopy">Copy</button><label class="btn" for="bkFile">Restore</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+  </div>
+  <details class="card exp" id="console">
+    <summary><h2>MIDI console<span class="xtag">Experimental</span></h2></summary>
+    <p class="lbl">Everything the kit sends, newest first. Send raw bytes in hex.</p>
+    <p class="lbl" id="portInfo"></p>
+    <label class="check"><input type="checkbox" id="hideNotes"> Hide drum hits, so anything else stands out</label>
+    <div class="row"><input id="hexIn" class="sel" style="flex:1" placeholder="F0 7E 7F 06 01 F7" autocomplete="off" spellcheck="false"><button class="btn sm" id="hexSend">Send</button></div>
+    <div class="row mt"><button class="btn sm" id="idBtn">Ask module to identify</button><button class="btn sm" id="logClear">Clear</button></div>
+    <pre id="log">Nothing yet.</pre>
+  </details>
+  <div class="card" id="expCard">
+    <div class="row sb" style="flex-wrap:nowrap;align-items:flex-start"><div><h2>Experimental</h2><span class="lbl">Off: you only see what works with your Nitro Max. On: also shows untested extras and best guesses, marked Experimental. They may do nothing on your kit.</span></div><button class="switch" id="expSw" role="switch" aria-checked="false" aria-label="Show experimental features"><i></i></button></div>
+    <ul class="plain expl lbl mt"><li>Explore more controls: tempo, start/stop and volume over USB. Your kit said no to all three.</li><li>MIDI console: raw messages and identity request.</li><li>Tom 4 and Crash 2 expansion pads.</li><li>By-ear suggestions in Save to Nitro Max hardware, for swaps the module can't copy exactly.</li></ul>
+  </div>
+</section>
 </main>
 
-<style id="rack">
-/* Rack theme: matte charcoal panels, LED accents. Red = selected / recording / LOC off, amber = live values, cyan = MIDI activity only. */
-:root,:root[data-theme]{color-scheme:dark;--bg:#121214;--card:#1E1E22;--card2:#27272C;--well:#16161A;--line:#2C2C33;--edge:#3B3B43;--ink:#F2F1EE;--mute:#9D9CA4;
-  --red:#FF3B30;--amber:#FF9F0A;--cyan:#0A84FF;--redsoft:#36120F;--ambersoft:#33240A;--ok:#30D158;--warn:#FF9F0A;--pad:#2A2A31;--padline:#4A4A53;--brass:#30291C;--brassline:#7D6A41}
-body{background:var(--bg);color:var(--ink);padding-bottom:84px}
-h1,h2,h3{letter-spacing:.005em}h2{font-size:23px}
-.num{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-weight:600;font-variant-numeric:tabular-nums slashed-zero;letter-spacing:-.02em}
-.lbl{color:var(--mute)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:inset 0 1px 0 rgb(255 255 255/.035);padding:16px}
-.btn{min-height:48px;background:var(--card2);border:1px solid var(--edge);border-radius:9px;color:var(--ink)}.btn.sm{min-height:48px}
-.btn:active:not([disabled]){background:#1F1F24;transform:translateY(1px)}
-.btn.pri{background:var(--red);border-color:var(--red);color:#fff}.btn.pri:active:not([disabled]){background:#d9322a}
-.btn.bad{color:var(--red)}
-.sel{min-height:48px;background:var(--well);border:1px solid var(--edge);border-radius:9px}
-.chip{min-height:48px;background:var(--card2);border:1px solid var(--edge)}.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.round,.x{background:var(--card2);border:1px solid var(--edge)}.x{width:48px;height:48px}
-.check{min-height:48px}.check input{accent-color:var(--red)}
-details>summary{min-height:48px}
-:is(.btn,.chip,.round,select,input,textarea,summary,nav button,.stp,.hb,.bpmt,.loc,.fav,.pick,[data-pad]):focus-visible{outline:3px solid var(--amber);outline-offset:2px}
-.sheet{background:var(--card);border-top:1px solid var(--edge)}
-#toast{background:#2A2A30;color:var(--ink);border:1px solid var(--edge);top:calc(178px + env(safe-area-inset-top))}
-.tag{background:var(--red)}.badge{background:var(--red)}
-.good{color:var(--ok)}.bad{color:var(--red)}
-.led{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2B1B1A;box-shadow:inset 0 0 0 1px #47302d;flex:none;transition:background .08s}
-.led.big{width:14px;height:14px}
-/* sliders: chunky amber thumb, recessed track */
-input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:48px;margin:0;width:100%}
-input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--well);box-shadow:inset 0 0 0 1px var(--edge)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--amber);border:4px solid var(--card);box-shadow:0 0 0 1px var(--amber),0 0 14px rgb(255 159 10/.35)}
-input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--well);border:1px solid var(--edge)}
-input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--amber);border:4px solid var(--card)}
-input[type=range]:disabled{opacity:.35}
-/* slider row: label + amber readout on top, [−] slider [+] below */
-.rg{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;grid-template-areas:"lab lab out" "dn sl up";column-gap:8px;align-items:center;margin:10px 0 2px}
-.rg>span{grid-area:lab}.rg>input{grid-area:sl}.rg>output{grid-area:out;text-align:right;font:600 18px "JetBrains Mono",monospace;color:var(--amber);white-space:nowrap}
-.rg>.stp[data-stp="-1"]{grid-area:dn}.rg>.stp[data-stp="1"]{grid-area:up}.rg small{display:inline;margin-left:8px}
-.stp{width:48px;height:48px;border-radius:9px;border:1px solid var(--edge);background:var(--card2);font:600 24px/1 "JetBrains Mono",monospace;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0;touch-action:manipulation;user-select:none}
-.stp:active{background:var(--amber);border-color:var(--amber);color:#16100A}
-/* header */
-.top{display:block;padding:8px 12px;background:rgb(18 18 20/.97);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.rk{display:flex;align-items:center;gap:6px}.rk+.rk{margin-top:6px}
-.rk1 .brand{font-size:22px;gap:6px;flex:none}.rk1 .brand span{display:none}
-.midi{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute);flex:none}.midi small{margin-right:4px}
-.midi i{width:9px;height:9px;border-radius:50%;background:#14243a;box-shadow:inset 0 0 0 1px #24405f}.midi i.on{background:var(--cyan);box-shadow:0 0 9px var(--cyan)}
-.conn{flex:1 1 auto;justify-content:center;min-height:48px;padding:0 12px;overflow:hidden}.conn #connText{overflow:hidden;text-overflow:ellipsis}
-.loc{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;border-radius:9px;border:1px solid var(--edge);background:var(--card2);font:600 14px "JetBrains Mono",monospace;color:var(--mute);cursor:pointer}
-.loc.off{color:#FF6A61;border-color:rgb(255 59 48/.55);background:var(--redsoft)}.loc.off .led{background:var(--red);box-shadow:0 0 10px var(--red)}
-.hb{flex:none;width:48px;height:52px;border-radius:9px;border:1px solid var(--edge);background:var(--card2);font-size:30px;line-height:1;cursor:pointer;color:var(--ink)}
-.hb:active,.bpmt:active{transform:translateY(1px)}
-.kitpick{position:relative;flex:1 1 auto;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 30px 0 10px;border-radius:9px;border:1px solid var(--edge);background:var(--well);cursor:pointer;overflow:hidden}
-.kitpick select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
-.knum{font-size:24px;color:var(--amber);text-shadow:0 0 12px rgb(255 159 10/.45);min-width:1.3em;text-align:right;flex:none}
-.kname{font:700 20px/1.1 "Barlow Condensed",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.caret{position:absolute;right:10px;color:var(--mute);font-size:14px}
-.kitpick:focus-within{outline:3px solid var(--amber);outline-offset:2px}
-.bpmt{flex:none;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:7px;min-height:52px;padding:2px 10px;border-radius:9px;border:1px solid var(--edge);background:var(--card2);cursor:pointer;color:var(--ink)}
-.bpmt .led{grid-row:1/3}.bpmt b{font-size:22px;line-height:1.05}.bpmt small{font-size:11px;color:var(--mute);line-height:1;text-align:left}
-.bpmt[aria-pressed=true]{border-color:rgb(255 159 10/.7);background:var(--ambersoft)}.bpmt[aria-pressed=true] b{color:var(--amber);text-shadow:0 0 10px rgb(255 159 10/.4)}
-#beatLed.on{background:var(--amber);box-shadow:0 0 10px var(--amber)}#beatLed.on.acc{background:var(--red);box-shadow:0 0 10px var(--red)}
-/* bottom bar: 4 tabs, active tab lit with a red LED strip */
-nav.tabs{grid-template-columns:repeat(4,minmax(0,1fr));background:rgb(18 18 20/.97);border-top:1px solid var(--line)}
-nav.tabs button{min-height:64px;font-size:12.5px;line-height:1.15;color:var(--mute);padding:6px 2px;text-align:center}
-nav.tabs button.on{color:var(--ink)}nav.tabs button.on::before{content:"";position:absolute;top:0;left:24%;right:24%;height:3px;border-radius:0 0 3px 3px;background:var(--red);box-shadow:0 0 10px var(--red)}
-.badge.rdot{min-width:10px;width:10px;height:10px;padding:0;top:10px;left:calc(50% + 10px);box-shadow:0 0 8px var(--red)}
-main{padding:12px}
-.grp{font-size:28px;margin:22px 2px 10px}
-/* kit diagram */
-.kitbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 6px 2px;margin:0 0 12px;box-shadow:inset 0 1px 0 rgb(255 255 255/.035)}
-.kitfig{margin:0}
-.drum>.base{fill:#232329;stroke:#4A4A53;stroke-width:3}.pedal{fill:#4A4A53}
-.cym>.base{fill:var(--brass);stroke:var(--brassline);stroke-width:1.5}.cym .ring{stroke:var(--brassline)}
-#kitSvg .glow{fill:var(--red)}#kitSvg text{fill:var(--ink)}
-#kitSvg [data-pad].sel>.base{stroke:var(--amber);stroke-width:4;filter:drop-shadow(0 0 6px rgb(255 159 10/.55))}
-/* last hit */
-.vel .num{color:var(--amber);text-shadow:0 0 14px rgb(255 159 10/.35)}#vFill{background:var(--amber)}.vbar{background:var(--well)}
-.padname{font-size:36px}
-/* pad editor */
-.pedtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.pedtop h2{margin:0}.pedtop .check{font-size:15px;color:var(--mute)}
-.padchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px -16px 12px;padding:2px 16px}.padchips::-webkit-scrollbar{display:none}
-.padchips button{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border-radius:9px;border:1px solid var(--edge);background:var(--card2);font-weight:600;cursor:pointer;white-space:nowrap;color:var(--ink)}
-.padchips button.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);background:var(--redsoft)}
-.padchips .led.set{background:var(--amber);box-shadow:0 0 8px rgb(255 159 10/.6)}
-.pedoff{display:flex;align-items:center;justify-content:space-between;gap:10px;border-left:3px solid var(--amber);background:var(--well);border-radius:8px;padding:8px 8px 8px 12px;margin:0 0 10px;font-size:14px;color:var(--mute)}
-.strip .sh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:4px 0 12px;border-bottom:1px solid var(--line)}
-.strip .sh h3{font-size:34px}.strip .sh .lbl{font-size:13px}.strip .mini{color:var(--amber);font-size:16px}
-#padCard.flash{animation:hitflash .55s ease-out}#padCard.flash .sh .led{background:var(--red);box-shadow:0 0 14px var(--red)}
-@keyframes hitflash{0%{box-shadow:0 0 0 2px var(--red),0 0 28px rgb(255 59 48/.45)}100%{box-shadow:0 0 0 0 rgb(255 59 48/0)}}
-.psec>h4{font:600 15px/1.2 Barlow,sans-serif;color:var(--mute);margin:16px 0 0}
-#padCard[data-mode=voice] .ptrig,#padCard[data-mode=trig] .pvoice{display:none}
-.znr{display:grid;grid-template-columns:minmax(0,1fr) 48px 72px 48px;gap:6px;align-items:center;margin:8px 0}
-.znr>span b{display:block}.znr small{display:block;font-size:13px;color:var(--mute);line-height:1.25}
-.znr input{width:72px;min-height:48px;text-align:center;font-size:20px;color:var(--amber);padding:0 4px}
-.lyr.dim{opacity:.45}
-.curve{background:var(--well);border:1px solid var(--line);border-radius:9px}
-.seg button{min-height:48px;background:var(--card2);border-color:var(--edge);color:var(--ink)}.seg button.on{background:var(--amber);border-color:var(--amber);color:#16100A}
-.switch{background:var(--well);border-color:var(--edge);width:72px;height:44px}.switch i{width:36px;height:36px;top:3px;left:3px}.switch[aria-checked=true] i{left:31px}
-.switch[aria-checked=true]{box-shadow:0 0 14px rgb(255 59 48/.35)}
-.io b{color:var(--amber)}
-#bpmOut{font-size:clamp(76px,24vw,118px);color:var(--amber);text-shadow:0 0 22px rgb(255 159 10/.3);letter-spacing:-.05em}
-.beats i{background:var(--well);border-color:var(--edge)}.beats i.now{background:var(--amber);border-color:var(--amber);box-shadow:0 0 10px var(--amber)}
-.go.stop{background:var(--card2);border-color:var(--edge);color:var(--ink)}
-.seg2 button{background:var(--card2);border-color:var(--edge);color:var(--ink)}.seg2 button.on{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red);background:var(--redsoft)}
-.cnotes button{background:var(--card2);border-color:var(--edge);color:var(--ink)}
-.stats>div{background:var(--well)}
-.kit{border-top-color:var(--line)}.kn{font-family:"JetBrains Mono",monospace;font-size:20px}.kit.cur .kn{color:var(--amber)}
-.hello{background:var(--redsoft);border-color:rgb(255 59 48/.35)}
-.slnow,.mkn,.stweak{background:var(--well)}
-.gvstage{background:var(--card);border:1px solid var(--line)}.gvstage.hot{background:var(--redsoft);border-color:rgb(255 59 48/.4)}
-.stc .bar{fill:#55555E}.stc .bar.on{fill:var(--amber)}.stc .vl{fill:var(--amber)}
-.pedoff .btn{flex:none;white-space:nowrap}
-#toast{top:calc(186px + env(safe-area-inset-top))}
-/* favourite kit buttons */
-.favs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
-.fav{min-height:48px;border-radius:9px;border:1px solid var(--edge);background:var(--card2);color:var(--ink);cursor:pointer;display:grid;align-content:center;justify-items:center;padding:3px;line-height:1.1;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.fav b{font-size:17px;color:var(--amber)}.fav span{font-size:11px;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fav.empty{border-style:dashed;background:transparent}.fav.empty b{color:var(--mute);font-family:"JetBrains Mono",monospace}
-.fav.on{border-color:var(--amber);background:var(--ambersoft);box-shadow:inset 0 0 0 1px var(--amber)}.fav.on span{color:var(--ink)}
-/* sound picker */
-.znr{grid-template-columns:4.4em 48px minmax(0,1fr) 48px}.zl{font-weight:600}
-.pick{min-height:56px;border-radius:9px;border:1px solid var(--edge);background:var(--well);color:var(--ink);cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center;text-align:left;padding:4px 10px}
-.pick b,.pki b{grid-row:1/3;font-size:20px;color:var(--amber);min-width:1.6em;text-align:right}
+<style>
+.favs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0 12px}
+.fav{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:grid;align-content:center;justify-items:center;padding:3px;line-height:1.1;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.fav b{font-size:20px;line-height:1}.fav span{font-size:11px;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fav.empty{border-style:dashed;background:transparent}.fav.empty b{color:var(--mute);font:700 20px/1 "Barlow Condensed",sans-serif}
+.fav.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}.fav.on b{color:var(--red)}.fav.on span{color:var(--ink)}
+.zn.zp{grid-template-columns:7.2em minmax(0,1fr)}
+.pick{min-height:52px;width:100%;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center;text-align:left;padding:4px 10px}
+.pick b,.pki b{grid-row:1/3;font-size:22px;line-height:1;min-width:1.5em;text-align:right}
 .pick span,.pki span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}.pick small,.pki small{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
-.pkl{display:grid;gap:6px}.pkh{font:600 15px Barlow,sans-serif;color:var(--mute);margin:14px 0 6px}.pkn{margin:0 0 8px}
-.pki{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;width:100%;min-height:56px;border-radius:9px;border:1px solid var(--edge);background:var(--card2);color:var(--ink);text-align:left;padding:4px 12px;cursor:pointer}
-.pki.on{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
-/* extra pad sections */
-.xsec{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}.xsec h4{font:600 15px Barlow,sans-serif;color:var(--mute);margin:8px 0 0}
+.pkl{display:grid;gap:6px}.pkh{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin:14px 0 6px}.pkn{margin:0 0 8px}
+.pki{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left;padding:4px 12px;cursor:pointer}
+.pki.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+#favEdit{grid-template-columns:repeat(2,minmax(0,1fr))}
+.xsec{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}.xsec h4{font:700 18px/1.1 "Barlow Condensed",sans-serif;margin:4px 0 0}
 [data-rsbox].dim,[data-ccbox].dim{opacity:.45}
-.cc4bar{position:relative;height:24px;border-radius:6px;background:var(--well);border:1px solid var(--edge);overflow:hidden;margin:8px 0 4px}
-#cc4Fill{display:block;height:100%;width:0;background:var(--cyan);box-shadow:0 0 12px rgb(10 132 255/.5);transition:width .05s}
-#cc4Mark{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--amber);box-shadow:0 0 8px var(--amber)}
-#cc4State{color:var(--amber)}
-/* crosstalk rules */
+.cc4bar{position:relative;height:22px;border-radius:8px;background:var(--bg);overflow:hidden;margin:8px 0 4px}
+#cc4Fill{display:block;height:100%;width:0;background:var(--ink);opacity:.75;transition:width .05s}
+#cc4Mark{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--red)}
+.led{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--pad);border:1px solid var(--padline);flex:none}.led.set{background:var(--red);border-color:var(--red)}
 .xtr{border-top:1px solid var(--line);padding:2px 0 8px}.xtr:first-child{border-top:0}
 .xsm{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center}.xsm .led{grid-row:1/3}.xsm small{color:var(--mute);font-size:13px}
-.xtr .led.set{background:var(--amber);box-shadow:0 0 8px rgb(255 159 10/.6)}
-.xrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center;margin:8px 0}.xrow .sel{width:100%}
-.xrow.st{grid-template-columns:minmax(0,1fr) 48px 64px 48px}.xrow.st input{text-align:center;color:var(--amber);padding:0 4px}
-.xtlearn{border-left:3px solid var(--red);background:var(--redsoft);border-radius:8px;padding:10px 12px;font-weight:600;margin:8px 0;animation:learn 1.2s ease-in-out infinite alternate}
-@keyframes learn{to{border-left-color:var(--amber)}}
-@media (min-width:768px){.top{flex-wrap:wrap}.favs{flex:1 1 100%;grid-template-columns:repeat(6,minmax(0,150px));justify-content:end;margin-top:8px}.stage{top:150px}#toast{top:150px}}
-.stats.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.stats.four>div{padding:8px 6px}.stats.four .num{font-size:22px}.stats.four .lbl{display:block;font-size:12px;line-height:1.2}
-#favEdit{grid-template-columns:repeat(2,minmax(0,1fr))}
-.stage{display:none}
-/* tablet studio: kit on the left, channel strip + presets on the right */
-@media (min-width:768px){
-  body{padding-bottom:80px}
-  .top{display:flex;align-items:center;gap:12px;padding:10px 20px}
-  .rk+.rk{margin-top:0}.rk1{flex:0 0 auto;gap:10px}.rk1 .brand span{display:inline}.rk1 .conn{max-width:200px}
-  .rk2{flex:1 1 auto;justify-content:flex-end}.kitpick{max-width:380px}
-  main{max-width:1280px;padding:16px 20px}
-  .studio{display:grid;grid-template-columns:minmax(320px,5fr) minmax(0,7fr);gap:20px;align-items:start}
-  .stage{display:block;position:sticky;top:96px}
-  .stage .kitbox{padding:14px 10px 6px}#kitSvg{max-width:none}
-  nav.tabs{left:50%;right:auto;transform:translateX(-50%);width:min(720px,100%);border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0}
-  #toast{top:96px}
-}
-@media (min-width:1100px){.studio{grid-template-columns:minmax(380px,1fr) minmax(0,1.25fr)}}
+.xrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px;align-items:center;margin:8px 0}.xrow .sel{width:100%}.xrow input{text-align:center}
+.xtlearn{border-left:3px solid var(--red);background:var(--redsoft);border-radius:8px;padding:10px 12px;font-weight:600;margin:8px 0}
 </style>
-
 <nav class="tabs" aria-label="Sections">
-  <button data-tab="pads" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/></svg>Pads/Voice</button>
-  <button data-tab="trig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Trigger/Utility<span class="badge" id="fixBadge" hidden>0</span></button>
-  <button data-tab="kits"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><rect x="3" y="11" width="18" height="5" rx="1"/><path d="M7 20h10"/></svg>Saved Kits</button>
-  <button data-tab="rec"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>Recorder<span class="badge rdot" id="recDot" hidden></span></button>
+  <button data-tab="play" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/></svg>Play</button>
+  <button data-tab="live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Live<span class="badge" id="liveDot" hidden>ON</span></button>
+  <button data-tab="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 16l5-9"/></svg>Practice</button>
+  <button data-tab="fix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Fix<span class="badge" id="fixBadge" hidden>0</span></button>
+  <button data-tab="kits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Kits</button>
 </nav>
 
 <div class="modal" id="modal" hidden>
@@ -677,12 +543,7 @@ const GX=Object.assign({on:false,beep:true},store.get('gx',{}));['next','prev','
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
 
 /* ---------- tabs and modal ---------- */
-const TABMAP={play:'pads',live:'trig',fix:'trig',practice:'rec'};
-function showTab(id){id=TABMAP[id]||id;if(!['pads','trig','kits','rec'].includes(id))id='pads';$$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+id));$$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));store.set('tab',id);place();window.scrollTo(0,0);if(id==='kits')renderMk()}
-// Phone: the pad editor sits in Pads/Voice (voice half) or Trigger/Utility (trigger half). Tablet: kit diagram on the left, full strip + presets on the right.
-function place(){const T=matchMedia('(min-width:768px)').matches,tab=store.get('tab','pads'),pc=$('#padCard'),put=(el,slot)=>{if(el&&slot&&el.parentElement!==slot)slot.appendChild(el)};
-  put($('#kitBox'),T?$('#stage'):$('#slotFig'));put($('#hitCard'),T?$('#stage'):$('#slotHit'));put($('#mkCard'),T?$('#slotPresets'):$('#slotMk'));
-  if(T){put(pc,$('#slotPad'));pc.dataset.mode='all'}else if(tab==='trig'){put(pc,$('#slotTrig'));pc.dataset.mode='trig'}else{put(pc,$('#slotPad'));pc.dataset.mode='voice'}}
+function showTab(id){$$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+id));$$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));store.set('tab',id);window.scrollTo(0,0);if(id==='kits')renderMk()}
 let modalClose=null;
 function openModal(title,html,onClose,act){$('#mTitle').textContent=title;$('#mBody').innerHTML=html;S.mAct=act||{};modalClose=onClose||null;$('#modal').hidden=false}
 function closeModal(){$('#modal').hidden=true;const f=modalClose;modalClose=null;S.mAct={};if(f)f()}
@@ -726,9 +587,9 @@ function openConn(){
     {go:async()=>{closeModal();await connect()},demo:()=>{setDemo(!S.demo);closeModal()}});
   if(S.midi){$('#selIn').onchange=e=>{const p=S.midi.inputs.get(e.target.value);if(p){setIn(p);store.set('port',p.name);renderConn()}};
     $('#selOut').onchange=e=>{S.out=S.midi.outputs.get(e.target.value)||null}}}
-function send(bytes,at){midiLed('ledOut');logMsg(bytes,'out');markSent(bytes,at||now());if(!S.out)return false;try{if(at)S.out.send(bytes,at);else S.out.send(bytes);return true}catch(e){toast(bytes[0]===0xF0?'SysEx not allowed. Allow full MIDI control when Chrome asks.':'Send failed: '+e.message);return false}}
+function send(bytes,at){logMsg(bytes,'out');markSent(bytes,at||now());if(!S.out)return false;try{if(at)S.out.send(bytes,at);else S.out.send(bytes);return true}catch(e){toast(bytes[0]===0xF0?'SysEx not allowed. Allow full MIDI control when Chrome asks.':'Send failed: '+e.message);return false}}
 let idWait=null;
-function onMsg(e){const d=e.data,n0=now();let t=e.timeStamp||n0;if(Math.abs(t-n0)>1000)t=n0;if(d[0]===0xF8||d[0]===0xFE)return;midiLed('ledIn');
+function onMsg(e){const d=e.data,n0=now();let t=e.timeStamp||n0;if(Math.abs(t-n0)>1000)t=n0;if(d[0]===0xF8||d[0]===0xFE)return;
   if(isEcho(d,t)){PR.echoes++;renderProcStatus();return}
   logMsg(d,'in');
   const st=d[0]&0xF0;
@@ -750,7 +611,7 @@ function onHit(note,vel,t){
   if(PR.on){if(gate){PR.drops.gate=(PR.drops.gate||0)+1}else{outs=procHit(note,vel,t);if(outs){if(!PR.mute&&!S.demo){const ch=outCh();outs.forEach(([n,v])=>send([0x90|ch,n,v]))}PR.active[note]=outs.map(o=>o[0])}}renderProcHit(note,pad||'other',vel,outs)}
   const blocked=PR.on&&!outs&&!gate;
   const suspect=liveWatch(pad,vel,t);
-  showHit(pad,zone,vel,note,!!gate);strikeSel(pad,t);
+  showHit(pad,zone,vel,note,!!gate);
   if(rec.on){const rt=Math.max(0,t-rec.t0);if(PR.on){if(outs)outs.forEach(([n,v])=>rec.ev.push([rt,n,v]))}else rec.ev.push([rt,note,vel])}
   if(S.tapKit.on&&t-S.tapKit.last>150){S.tapKit.last=t;tapAt(t);if(++S.tapKit.n>=4){S.tapKit.on=false;$('#tapKit').classList.remove('on');toast('Tempo set to '+S.met.bpm)}}
   if(gv.on&&!suspect)gvHit(note,pad,vel,t);
@@ -766,7 +627,7 @@ function showHit(pad,zone,vel,note,miss){if((pad==='tom4'||pad==='crash2')&&!S.e
   $('#lastPad').textContent=pad?PAD[pad].name:'Note '+note;$('#lastZone').textContent=zone||' ';
   $('#lastVel').textContent=vel;$('#vFill').style.width=(vel/127*100)+'%';$('#vZone').textContent=vel<40?'Ghost':vel<100?'Normal':'Accent';
   if(HHS[note])$('#hhState').textContent=HHS[note];$('#hitCount').textContent=S.hits}
-$('#kitSvg').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-pad]');if(!g)return;const pad=g.dataset.pad,note=PLAYNOTE[pad];selectPad(pad);
+$('#kitSvg').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-pad]');if(!g)return;const pad=g.dataset.pad,note=PLAYNOTE[pad];
   if(S.demo){onHit(note,Math.round(80+Math.random()*40),now());return}
   flash(pad,.8);if(S.out){const ch=outCh(),outs=PR.on?shape(pset(pad),note,100):[[note,100]];outs.forEach(([n,v])=>{send([0x90|ch,n,v]);setTimeout(()=>send([0x80|ch,n,0]),80)})}else toast('Connect the kit, or try the demo')});
 
@@ -813,7 +674,7 @@ function setProc(on){if(on&&!S.out&&!S.demo){toast('Connect the kit first');open
   if(on&&S.out&&!store.get('locOk',false))setTimeout(()=>{if(PR.on&&$('#modal').hidden)openModal('One-time check','<p>Before you play, make sure LOC is OFF on the module. If it\'s on, you\'ll hear every hit twice.</p><p class="lbl">Takes 5 seconds: KitPilot pauses, you hit the snare, and it tells you.</p><div class="row mt"><button class="btn pri" data-a="go">Check now</button><button class="btn" data-a="no">Later</button></div>',null,{go:()=>{closeModal();$('#locCheck').onclick()},no:closeModal})},900)}
 function renderProcUI(){const sw=$('#procSw');sw.setAttribute('aria-checked',String(PR.on));$('#procState').textContent=PR.on?'On':'Off';
   $('#procSub').textContent=!S.out&&!S.demo?'Kit not connected. Tap Connect kit at the top.':PR.on?(S.out?'Hits go through KitPilot, then to the module on channel '+(outCh()+1)+'.':'Demo: hits are shaped, nothing is sent.'):'Pads play the module directly (LOC on).';
-  renderLoc();renderProcStatus();renderGates()}
+  $('#liveDot').hidden=!PR.on;renderProcStatus();renderGates()}
 function renderProcStatus(){$('#dThr').textContent=PR.drops.thr;$('#dLock').textContent=PR.drops.lock;$('#dX').textContent=PR.drops.xtalk;$('#dEcho').textContent=PR.echoes}
 let prRaf=0,prL=null;
 function renderProcHit(note,pad,vel,outs){prL={note,pad,vel,outs};if(prRaf)return;prRaf=requestAnimationFrame(()=>{prRaf=0;const L=prL,o=L.outs,ot=o?(o.length?o.map(x=>x[1]).join('+'):'muted'):'blocked';
@@ -821,61 +682,49 @@ function renderProcHit(note,pad,vel,outs){prL={note,pad,vel,outs};if(prRaf)retur
   $('#pPad').textContent=ZNAME(L.note)+(o&&o[0]&&o[0][0]!==L.note?' → '+ZNAME(o[0][0]):'')+(o&&o.length>1?' + '+ZNAME(o[o.length-1][0]):'');
   const mm=document.getElementById('m-'+L.pad);if(mm)mm.textContent=L.vel+' → '+ot;renderProcStatus()})}
 const fmtK={thr:v=>String(v),sen:v=>'×'+(+v).toFixed(2),cro:v=>v?v+' ms':'off',ret:v=>v?v+' ms':'off',vol:v=>v+'%',llvl:v=>v+'%',boost:v=>'+'+v,cc4thr:v=>String(v),rsvel:v=>String(v)};
-const stp=(lab,d)=>`<button type="button" class="stp" data-stp="${d}" aria-label="${d<0?'Lower':'Raise'} ${lab}">${d<0?'−':'+'}</button>`;
-const rng=(k,label,help,min,max,step,val)=>`<label class="rg"><span><b>${label}</b><small>${help}</small></span>${stp(label,-1)}<input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${label}">${stp(label,1)}<output>${fmtK[k](val)}</output></label>`;
 const GMN={35:'Acoustic Bass Drum',36:'Bass Drum 1',37:'Side Stick',38:'Acoustic Snare',39:'Hand Clap',40:'Electric Snare',41:'Low Floor Tom',42:'Closed Hi-Hat',43:'High Floor Tom',44:'Pedal Hi-Hat',45:'Low Tom',46:'Open Hi-Hat',47:'Low-Mid Tom',48:'Hi-Mid Tom',49:'Crash Cymbal 1',50:'High Tom',51:'Ride Cymbal 1',52:'Chinese Cymbal',53:'Ride Bell',54:'Tambourine',55:'Splash Cymbal',56:'Cowbell',57:'Crash Cymbal 2',58:'Vibraslap',59:'Ride Cymbal 2',60:'Hi Bongo',61:'Low Bongo',62:'Mute Hi Conga',63:'Open Hi Conga',64:'Low Conga',65:'High Timbale',66:'Low Timbale',67:'High Agogo',68:'Low Agogo',69:'Cabasa',70:'Maracas',71:'Short Whistle',72:'Long Whistle',73:'Short Guiro',74:'Long Guiro',75:'Claves',76:'Hi Wood Block',77:'Low Wood Block',78:'Mute Cuica',79:'Open Cuica',80:'Mute Triangle',81:'Open Triangle'};
 const sndName=n=>GMN[n]||(NOTES[n]?ZNAME(n):'Note '+n);
 const sndSub=n=>NOTES[n]?'Your kit: '+ZNAME(n):GMN[n]?'GM mode only':'No drum sound';
 const pickLbl=n=>`<b class="num">${n}</b><span>${esc(sndName(n))}</span><small>${esc(sndSub(n))}</small>`;
-const znr=(lab,attr,val)=>`<div class="znr"><span class="zl">${lab}</span>${stp(lab+' sound',-1)}<button type="button" class="pick" aria-label="${lab}: choose a sound">${pickLbl(val)}</button>${stp(lab+' sound',1)}<input type="number" hidden min="0" max="127" ${attr} value="${val}"></div>`;
 const cc4Html=s=>`<div class="xsec"><h4>Hi-hat pedal position (CC 4)</h4><div class="cc4bar" aria-hidden="true"><i id="cc4Fill"></i><b id="cc4Mark" style="left:${s.cc4.thr/127*100}%"></b></div>
   <div class="row sb"><span class="lbl" id="cc4Val"></span><b class="num" id="cc4State"></b></div>
   <label class="check"><input type="checkbox" data-k="cc4on"${s.cc4.on?' checked':''}> Pick open or closed from the pedal position</label>
   <div data-ccbox class="${s.cc4.on?'':'dim'}">${rng('cc4thr','Closed from','Pedal value where open (46) becomes closed (42)',0,127,1,s.cc4.thr)}
   <label class="check"><input type="checkbox" data-k="cc4inv"${s.cc4.inv?' checked':''}> My pedal reads low when closed</label></div></div>`;
+const padsShown=()=>PORDER.filter(p=>!((p==='tom4'||p==='crash2')&&!S.extras[p]));
+const zpick=(lab,attr,val)=>`<div class="zn zp"><span>${esc(lab)}</span><button type="button" class="pick" aria-label="${esc(lab)}: choose a sound">${pickLbl(val)}</button><input type="number" hidden min="0" max="127" ${attr} value="${val}"></div>`;
+const rimHtml=s=>`<div class="xsec"><label class="check"><input type="checkbox" data-k="rson"${s.rs.on?' checked':''}> Rimshot: hard rim hits also play the head</label><div data-rsbox class="${s.rs.on?'':'dim'}">${rng('rsvel','Rimshot from','Rim velocity (40) that adds the head (38)',1,127,1,s.rs.vel)}</div></div>`;
+const rng=(k,label,help,min,max,step,val)=>`<label class="rg"><span><b>${label}</b><small>${help}</small></span><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${label}"><output>${fmtK[k](val)}</output></label>`;
 function curvePts(s){let p='';for(let i=0;i<=24;i++){const v=i/24*127,o=v<s.thr?0:Math.min(127,(CURVES[s.cur]||CURVES.lin)[1](Math.min(1,v/127*s.sen))*127*s.vol/100);p+=(v/127*100).toFixed(1)+','+(100-o/127*100).toFixed(1)+' '}return p}
 const sumTxt=s=>`THR ${s.thr} · ${fmtK.sen(s.sen)} ${CURVES[s.cur][0]} · RET ${fmtK.ret(s.ret)} · CRO ${fmtK.cro(s.cro)} · ${s.vol}%${Object.keys(s.map).length?' · swapped':''}${s.layer.on?' · layer':''}${s.rs.on?' · rimshot':''}${s.cc4.on?' · CC 4':''}${s.boost?' · chick +'+s.boost:''}`;
-const ZSHORT=z=>{const m=NOTES[z];if(!m||!m[1]||m[1]==='pedal')return m&&m[1]==='pedal'?'Pedal':'Note';return m[1][0].toUpperCase()+m[1].slice(1)};
-const padOn=s=>{const d=defPad();return s.thr!==d.thr||s.sen!==d.sen||s.cur!==d.cur||s.cro!==d.cro||s.ret!==d.ret||s.vol!==d.vol||Object.keys(s.map).length>0||s.layer.on||s.rs.on||s.cc4.on||s.boost!==d.boost};
-let selPad=store.get('selPad','snare'),follow=store.get('follow',true);
-const padsShown=()=>PORDER.filter(p=>!((p==='tom4'||p==='crash2')&&!S.extras[p]));
-function renderStrips(){const box=$('#padStrips');if(!box)return;const ps=padsShown();if(!ps.includes(selPad))selPad=ps.includes('snare')?'snare':ps[0];const p=selPad,s=pset(p),tx=s.thr/127*100;
-  $('#padChips').innerHTML=ps.map(q=>`<button type="button" data-sp="${q}" class="${q===p?'on':''}" aria-pressed="${q===p}"><i class="led${padOn(pset(q))?' set':''}"></i>${PAD[q].name}</button>`).join('');
-  $$('#kitSvg [data-pad]').forEach(g=>g.classList.toggle('sel',g.dataset.pad===p));$('#followHits').checked=follow;
-  box.innerHTML=`<div class="strip" data-p="${p}"><div class="sh"><i class="led big"></i><div><h3>${PAD[p].name}</h3><span class="lbl" data-sum>${esc(sumTxt(s))}</span></div><span class="mini num" id="m-${p}"></span></div>
-    <div class="psec pvoice"><h4>Voice</h4>
-      ${PZONES[p].map(z=>znr(PZONES[p].length>1?ZSHORT(z):'Sound',`data-z="${z}"`,s.map[z]??z)).join('')}
-      ${rng('vol','VOL','Output level',0,150,5,s.vol)}
-      <label class="check"><input type="checkbox" data-k="lon"${s.layer.on?' checked':''}> Layer a second note</label>
-      <div class="lyr${s.layer.on?'':' dim'}">${znr('Layer','data-k="lnote"',s.layer.note)}
+function renderStrips(){const box=$('#padStrips');if(!box)return;const open=new Set($$('#padStrips details[open]').map(d=>d.dataset.p));
+  box.innerHTML=PORDER.filter(p=>!((p==='tom4'||p==='crash2')&&!S.extras[p])).map(p=>{const s=pset(p),tx=s.thr/127*100;
+    return `<details class="card strip" data-p="${p}"${open.has(p)?' open':''}><summary><div><h3>${PAD[p].name}</h3><span class="lbl" data-sum>${esc(sumTxt(s))}</span></div><span class="mini num" id="m-${p}"></span></summary>
+    <svg class="curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ref" d="M0 100L100 0"/><polyline data-curve points="${curvePts(s)}"/><line data-thr x1="${tx}" x2="${tx}" y1="0" y2="100"/></svg>
+    ${rng('thr','THR','Ignore hits softer than this',0,60,1,s.thr)}
+    ${rng('sen','SEN','Velocity gain',.5,2,.05,s.sen)}
+    <div class="seg" role="group" aria-label="Velocity curve">${Object.entries(CURVES).map(([k,[n]])=>`<button data-cur="${k}" class="${s.cur===k?'on':''}">${n}</button>`).join('')}</div>
+    ${rng('ret','RET','Retrigger lockout: ignore a bounce on this pad',0,50,1,s.ret)}
+    ${rng('cro','CRO','Block quiet hits that other pads set off',0,80,1,s.cro)}${p==='hihat'?cc4Html(s):''}${p==='hhpedal'?rng('boost','Chick boost','Extra velocity for pedal chicks (44)',0,40,1,s.boost):''}
+    ${rng('vol','VOL','Output level',0,150,5,s.vol)}
+    <div class="zones"><p class="lbl" style="margin:0 0 4px">Sound sent to the module for each zone</p>${PZONES[p].map(z=>zpick(ZNAME(z),`data-z="${z}"`,s.map[z]??z)).join('')}</div>
+    <div class="layer"><label class="check"><input type="checkbox" data-k="lon"${s.layer.on?' checked':''}> Layer a second note</label>
+      ${zpick('Layer sound','data-k="lnote"',s.layer.note)}
       ${rng('llvl','Layer level','% of the main hit',0,100,5,s.layer.lvl)}</div>
-      ${p==='snare'?`<div class="xsec"><label class="check"><input type="checkbox" data-k="rson"${s.rs.on?' checked':''}> Rimshot: hard rim hits also play the head</label><div data-rsbox class="${s.rs.on?'':'dim'}">${rng('rsvel','Rimshot from','Rim velocity (40) that adds the head (38)',1,127,1,s.rs.vel)}</div></div>`:''}</div>
-    <div class="psec ptrig"><h4>Trigger</h4>
-      <svg class="curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ref" d="M0 100L100 0"/><polyline data-curve points="${curvePts(s)}"/><line data-thr x1="${tx}" x2="${tx}" y1="0" y2="100"/></svg>
-      ${rng('thr','THR','Ignore hits softer than this',0,60,1,s.thr)}
-      ${rng('sen','SEN','Velocity gain',.5,2,.05,s.sen)}
-      <div class="seg" role="group" aria-label="Velocity curve">${Object.entries(CURVES).map(([k,[n]])=>`<button data-cur="${k}" class="${s.cur===k?'on':''}">${n}</button>`).join('')}</div>
-      ${rng('ret','RET','Retrigger lockout: ignore a bounce on this pad',0,50,1,s.ret)}
-      ${rng('cro','CRO','Block quiet hits that other pads set off',0,80,1,s.cro)}${p==='hihat'?cc4Html(s):''}${p==='hhpedal'?rng('boost','Chick boost','Extra velocity for pedal chicks (44)',0,40,1,s.boost):''}</div>
-    <div class="row mt"><button class="btn sm" data-try="${p}">Try soft + hard</button><button class="btn sm" data-reset="${p}">Reset pad</button></div></div>`;if(p==='hihat')renderCC4()}
-function ledFlash(){const c=$('#padCard');if(!c)return;c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')}
-function selectPad(p,fromHit){if(!PAD[p]||!padsShown().includes(p))return;if(selPad!==p){selPad=p;store.set('selPad',p);renderStrips()}else $$('#kitSvg [data-pad]').forEach(g=>g.classList.toggle('sel',g.dataset.pad===p));if(fromHit)ledFlash()}
-// Strike-to-select: an isolated hit (no other pad within 0.6 s) selects its pad, unless you're touching the editor.
-const sts={last:{},timer:0,touch:-1e9};
-function strikeSel(pad,t){if(!follow||!pad||!PAD[pad]||cal.on||doc.on)return;let other=false;for(const q in sts.last)if(q!==pad&&t-sts.last[q]<600)other=true;sts.last[pad]=t;clearTimeout(sts.timer);if(other)return;
-  sts.timer=setTimeout(()=>{for(const q in sts.last)if(q!==pad&&sts.last[q]>t)return;if(now()-sts.touch<2000)return;const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#padCard')&&ae.matches('input,select'))return;selectPad(pad,true)},250)}
+    ${p==='snare'?rimHtml(s):''}
+    <div class="row mt"><button class="btn sm" data-try="${p}">Try soft + hard</button><button class="btn sm" data-reset="${p}">Reset pad</button></div></details>`}).join('');renderCC4()}
 function updStrip(det,s){det.querySelector('[data-sum]').textContent=sumTxt(s);det.querySelector('[data-curve]').setAttribute('points',curvePts(s));const l=det.querySelector('[data-thr]'),x=s.thr/127*100;l.setAttribute('x1',x);l.setAttribute('x2',x)}
-$('#padStrips').addEventListener('input',e=>{const el=e.target,det=el.closest('[data-p]');if(!det)return;const s=pset(det.dataset.p),k=el.dataset.k;
+$('#padStrips').addEventListener('input',e=>{const el=e.target,det=el.closest('details');if(!det)return;const s=pset(det.dataset.p),k=el.dataset.k;
   if(el.dataset.z){if(el.value==='')return;const z=+el.dataset.z,v=Math.max(0,Math.min(127,Math.round(+el.value)));if(v===z)delete s.map[z];else s.map[z]=v;el.parentElement.querySelector('.pick').innerHTML=pickLbl(v)}
-  else if(k==='lon'){s.layer.on=el.checked;const ly=det.querySelector('.lyr');if(ly)ly.classList.toggle('dim',!el.checked)}
+  else if(k==='lon')s.layer.on=el.checked;
   else if(k==='lnote'){if(el.value==='')return;s.layer.note=Math.max(0,Math.min(127,Math.round(+el.value)));el.parentElement.querySelector('.pick').innerHTML=pickLbl(s.layer.note)}
   else if(k==='llvl')s.layer.lvl=+el.value;
   else if(k==='rson'){s.rs.on=el.checked;det.querySelector('[data-rsbox]').classList.toggle('dim',!el.checked)}else if(k==='rsvel')s.rs.vel=+el.value;
   else if(k==='cc4on'){s.cc4.on=el.checked;det.querySelector('[data-ccbox]').classList.toggle('dim',!el.checked);renderCC4()}else if(k==='cc4inv'){s.cc4.inv=el.checked;renderCC4()}else if(k==='cc4thr'){s.cc4.thr=+el.value;renderCC4()}
   else if(k)s[k]=+el.value;
   if(k&&fmtK[k]){const o=el.parentElement.querySelector('output');if(o)o.textContent=fmtK[k](+el.value)}
-  updStrip(det,s);saveProc();const ch=$(`#padChips [data-sp="${det.dataset.p}"] .led`);if(ch)ch.classList.toggle('set',padOn(s))});
-$('#padStrips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('stp'))return;if(b.classList.contains('pick')){const inp=b.parentElement.querySelector('input');soundPicker(+inp.value,n=>{inp.value=n;inp.dispatchEvent(new Event('input',{bubbles:true}))});return}const det=b.closest('[data-p]');if(!det)return;const p=det.dataset.p,s=pset(p);
+  updStrip(det,s);saveProc()});
+$('#padStrips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('pick')){const inp=b.parentElement.querySelector('input');soundPicker(+inp.value,n=>{inp.value=n;inp.dispatchEvent(new Event('input',{bubbles:true}))});return}const det=b.closest('details'),p=det.dataset.p,s=pset(p);
   if(b.dataset.cur){s.cur=b.dataset.cur;det.querySelectorAll('[data-cur]').forEach(x=>x.classList.toggle('on',x===b));updStrip(det,s);saveProc()}
   else if(b.dataset.reset){PR.pads[p]=defPad();store.set('proc',PR.pads);renderStrips();toast(PAD[p].name+' reset')}
   else if(b.dataset.try){if(!S.out){toast('Connect the kit to hear it');return}const ch=outCh(),n=PZONES[p][0];
@@ -884,15 +733,6 @@ $('#procSw').onclick=()=>setProc(!PR.on);
 $('#panicBtn').onclick=()=>{panic();toast('All notes off sent')};
 $('#dReset').onclick=()=>{PR.drops={thr:0,lock:0,xtalk:0};PR.echoes=0;renderProcStatus()};
 $('#procReset').onclick=()=>{PR.pads={};store.set('proc',{});renderStrips();toast('All pads reset')};
-$('#padChips').onclick=e=>{const b=e.target.closest('[data-sp]');if(b)selectPad(b.dataset.sp)};
-$('#followHits').onchange=e=>{follow=e.target.checked;store.set('follow',follow);toast(follow?'Hitting a pad selects it':'Pad selection stays put')};
-$('#padCard').addEventListener('pointerdown',e=>{if(e.target.closest('#padStrips'))sts.touch=now()});
-$('#pedOn').onclick=()=>setProc(true);
-function renderLoc(){const b=$('#locBadge');b.classList.toggle('off',PR.on);$('#locTxt').textContent=PR.on?'LOC OFF':'LOC ON';b.setAttribute('aria-label',PR.on?'Live processor on, LOC off on the module. Open Trigger and utility':'Live processor off, module plays pads directly. Open Trigger and utility');$('#pedOff').hidden=PR.on}
-$('#locBadge').onclick=()=>showTab('trig');
-$('#hdrClick').onclick=()=>{if(met.running)stopMet(true);else startMet()};
-const ledT={};function midiLed(id){const el=document.getElementById(id);if(!el)return;if(!el.classList.contains('on'))el.classList.add('on');clearTimeout(ledT[id]);ledT[id]=setTimeout(()=>el.classList.remove('on'),80)}
-function beatLed(acc){const L=document.getElementById('beatLed');if(!L)return;L.className='led on'+(acc?' acc':'');clearTimeout(L._t);L._t=setTimeout(()=>{L.className='led'},110)}
 $('#locCheck').onclick=()=>{if(!PR.on||!S.out){toast('Connect the kit and switch the processor on first');return}let n=5,T=0;PR.mute=true;
   const res=h=>{if(!h)store.set('locOk',true);$('#mBody').innerHTML=h?'<h2>LOC is still on</h2><p>The module played your snare without KitPilot, so with the processor on you would hear every hit twice.</p><ol class="steps"><li>Press <b>Utility</b> until <b>LOC</b> shows.</li><li>Press <b>–</b> to set it to OFF.</li><li>Press <b>Save</b> so it stays off.</li></ol>':'<h2>LOC is off</h2><p>Every sound you hear now comes through KitPilot.</p>'};
   openModal('Check LOC','<p>KitPilot stops passing your hits to the module for 5 seconds. Hit the snare a few times now.</p><p class="num" id="locN" style="font-size:72px;line-height:1;margin:12px 0">5</p>',()=>{PR.mute=false;clearInterval(T)},{y:()=>res(true),n:()=>res(false)});
@@ -920,7 +760,7 @@ const rec={on:false,ev:[],t0:0,timer:null};
 $('#recBtn').onclick=()=>{const b=$('#recBtn');
   if(!rec.on){rec.ev=[];rec.t0=now();rec.on=true;rec.click=met.running?{bpm:S.met.bpm,sub:S.met.grid,sig:S.met.sig,accent:S.met.accent,phase:null,i0:0}:null;b.classList.add('on');b.textContent='Stop';rec.timer=setInterval(()=>$('#recTime').textContent=fmt(now()-rec.t0),250);$('#recInfo').textContent='Recording. Play anything.'}
   else{rec.on=false;rec.dur=now()-rec.t0;clearInterval(rec.timer);$('#pbClickWrap').hidden=!(rec.click&&rec.click.phase!=null&&rec.ev.length);b.classList.remove('on');b.textContent='Record';$('#recInfo').textContent=rec.ev.length?`${rec.ev.length} hits recorded.`:'Nothing recorded. Hit a pad while recording.'}
-  $('#recSave').disabled=$('#recPlay').disabled=rec.on||!rec.ev.length;$('#recDot').hidden=!rec.on};
+  $('#recSave').disabled=$('#recPlay').disabled=rec.on||!rec.ev.length};
 function smf(ev,bpm){const ppq=480,us=Math.round(6e7/bpm),msTick=60000/bpm/ppq;
   const vlq=n=>{const b=[n&0x7f];while(n>>=7)b.unshift((n&0x7f)|0x80);return b};
   const evs=[];ev.forEach(([t,n,v])=>{const k=Math.round(t/msTick);evs.push([k,0x99,n,v],[k+Math.round(60/msTick),0x89,n,0])});evs.sort((a,b)=>a[0]-b[0]);
@@ -989,7 +829,7 @@ function schedule(){const c=met.ctx;
     if(S.met.vol>0){if(mod)clickMidi(outT,lvl);else click(met.next,lvl)}
     met.grid.push({t:perf,s:met.tick>=per,i:met.tick});if(met.grid.length>96)met.grid.shift();
     if(rec.on&&rec.click&&rec.click.phase==null&&perf>=rec.t0){rec.click.phase=perf-rec.t0;rec.click.i0=i}
-    if(isBeat){const k=i/sub;setTimeout(()=>{if(!met.running)return;beatLed(k===0);$$('#beats i').forEach((d,j)=>d.classList.toggle('now',j===k))},Math.max(0,perf-now()))}
+    if(isBeat){const k=i/sub;setTimeout(()=>{if(!met.running)return;$$('#beats i').forEach((d,j)=>d.classList.toggle('now',j===k))},Math.max(0,perf-now()))}
     if(S.demo)demoDrummer(i,sub,perf);
     met.next+=60/S.met.bpm/sub;met.tick++}}
 function startMet(){if(gv.on)gvStop(true);if(sync.on)stopSync();if(song.el&&!song.el.paused)song.el.pause();ensureCtx();met.running=true;met.tick=0;met.bars=0;met.grid=[];met.next=met.ctx.currentTime+.15;met.t0=Date.now();met.b0=S.met.bpm;
@@ -1007,7 +847,7 @@ function demoDrummer(i,sub,perf){
   if(off===0&&beat%2===1)simHit(38,104+rnd(20),perf+11+rnd(12))}
 function simHit(note,vel,t){vel=Math.max(1,Math.min(127,Math.round(vel)));setTimeout(()=>onHit(note,vel,t),Math.max(0,t-now()))}
 
-function setBpm(b){b=Math.max(30,Math.min(280,Math.round(b)));S.met.bpm=b;$('#bpmOut').textContent=b;$('#bpmRange').value=b;const gb=document.getElementById('gvBpm');if(gb)gb.textContent=b;const hb=document.getElementById('hdrBpm');if(hb)hb.textContent=b;if(!cal.on)store.set('met',S.met)}
+function setBpm(b){b=Math.max(30,Math.min(280,Math.round(b)));S.met.bpm=b;$('#bpmOut').textContent=b;$('#bpmRange').value=b;const gb=document.getElementById('gvBpm');if(gb)gb.textContent=b;if(!cal.on)store.set('met',S.met)}
 function renderMetUI(){setBpm(S.met.bpm);$('#sigSel').value=S.met.sig;$('#gridSel').value=S.met.grid;$('#accent').checked=S.met.accent;$('#vol').value=S.met.vol;
   $('#beats').innerHTML='<i></i>'.repeat(S.met.sig)}
 function holdBtn(el,fn){let t1,t2;const stop=()=>{clearTimeout(t1);clearInterval(t2)};
@@ -1293,12 +1133,9 @@ function saveMeta(){store.set('kits',S.meta);renderKits();renderKitNow()}
 function setKit(n){S.kit=Math.max(1,Math.min(48,n));store.set('kit',S.kit);renderKitNow();renderKits()}
 const canPC=()=>S.caps.pc===true&&!!S.out;
 function switchKit(n){n=((n-1+48)%48)+1;if(canPC())send([0xC0|S.caps.pcCh,n-1]);setKit(n)}
-function renderKitNow(){const a=MK.active&&MK.list.find(k=>k.id===MK.active);$('#kitNowNum').textContent=S.kit;$('#kitNowName').textContent=a&&a.base===S.kit?a.name:kitName(S.kit);
-  $('#kitSel').innerHTML=(MK.list.length?`<optgroup label="My kits">${MK.list.map(k=>`<option value="m:${k.id}">${esc(k.name)} · kit ${k.base}</option>`).join('')}</optgroup>`:'')+`<optgroup label="Module kits">${Array.from({length:48},(_,i)=>`<option value="k:${i+1}">${i+1} · ${esc(kitName(i+1))}</option>`).join('')}</optgroup>`;$('#kitSel').value='k:'+S.kit;renderFav()}
-function oldKitHint(){
+function renderKitNow(){renderFav();$('#kitNowNum').textContent=S.kit;$('#kitNowName').textContent=kitName(S.kit);
   $('#kitHint').textContent=canPC()?'Tap ‹ › to switch kits on the module.':S.caps.pc===false?'Your module ignores kit changes from the phone. Use ‹ › to match the number on its display.':'Use ‹ › to match the module\'s kit number. Run the phone-control test in Kits to switch kits from here.'}
-$('#kitPrev').onclick=()=>switchKit(S.kit-1);$('#kitNext').onclick=()=>switchKit(S.kit+1);
-$('#kitSel').onchange=e=>{const v=e.target.value;if(v.startsWith('m:')){const k=MK.list.find(x=>x.id===v.slice(2));if(k)mkLoad(k)}else{const n=+v.slice(2);if(canPC()){switchKit(n);toast('Kit '+n+' · '+kitName(n))}else{setKit(n);toast('Set the module to kit '+n+' too. Run the phone-control test in Trigger/Utility to switch from here.')}}renderKitNow()};
+$('#kitPrev').onclick=()=>switchKit(S.kit-1);$('#kitNext').onclick=()=>switchKit(S.kit+1);$('#kitNow').onclick=()=>openKit(S.kit);
 function renderKits(){const out=[];
   for(let n=1;n<=48;n++){const m=S.meta[n]||{};if(S.kitFilter==='fav'&&!m.fav)continue;if(S.kitFilter==='user'&&n<=32)continue;
     out.push(`<li class="kit${n===S.kit?' cur':''}"><button class="kgo" data-k="${n}"><span class="kn num">${n}</span><span class="kt">${esc(kitName(n))}${m.notes?'<small>Has notes</small>':''}</span>${n===S.kit?'<span class="tag">Current</span>':''}</button><button class="kfav${m.fav?' on':''}" data-fav="${n}" aria-label="${m.fav?'Remove from':'Add to'} favourites" aria-pressed="${!!m.fav}">★</button><button class="kmore" data-more="${n}" aria-label="Kit ${n} notes">⋯</button></li>`)}
@@ -1346,7 +1183,7 @@ function padDesc(p,s){const a=[];for(const z in s.map)a.push((PZONES[p].length>1
   if(s.vol!==100)a.push('VOL '+s.vol+'%');if(s.layer.on)a.push('layer '+ZNAME(s.layer.note)+' '+s.layer.lvl+'%');
   if(s.sen!==1||s.cur!=='lin')a.push('SEN '+fmtK.sen(s.sen)+' '+CURVES[s.cur][0]);if(s.thr)a.push('THR '+s.thr);if(s.ret)a.push('RET '+s.ret+' ms');if(s.cro)a.push('CRO '+s.cro+' ms');if(s.rs.on)a.push('rimshot from '+s.rs.vel);if(s.cc4.on)a.push('CC 4 closed from '+s.cc4.thr);if(s.boost)a.push('chick +'+s.boost);return a.join(', ')}
 const whatHtml=pads=>{const ps=PORDER.filter(p=>pads[p]);return ps.length?'<ul class="plain mkw">'+ps.map(p=>`<li><b>${PAD[p].name}</b> <span class="lbl">${esc(padDesc(p,pads[p]))}</span></li>`).join('')+'</ul>':'<p class="lbl">No pad changes: every pad is at its default in Live.</p>'};
-function renderMk(){const box=$('#mkList');if(!box)return;renderKitNow();const cur=snap(),act=mkGet(MK.active),dirty=act&&sigOf(act)!==sigOf(cur);
+function renderMk(){const box=$('#mkList');if(!box)return;const cur=snap(),act=mkGet(MK.active),dirty=act&&sigOf(act)!==sigOf(cur);
   $('#mkNow').innerHTML=`<span class="lbl">Set now</span><span>${esc(mkSum(cur))}</span>`+(act?`<span class="lbl">Loaded: <b>${esc(act.name)}</b>${dirty?' · changed since':''}</span>`:'');
   $('#mkUpd').hidden=!dirty;
   box.innerHTML=MK.list.length?MK.list.map(k=>{const stale=k.slot&&k.slotAt<k.updated;
@@ -1467,7 +1304,7 @@ let slApplied=null;
 function slItemInfo(it){const k=it.mk?mkGet(it.mk):null,base=k?k.base:it.base,sg=it.song?S.songs.find(s=>s.id===it.song):null;
   return{k,base,sg,miss:!!(it.mk&&!k),bpm:it.bpm||(sg?Math.round(sg.bpm):0)||(k?k.bpm:0)||S.met.bpm,name:it.name||(sg?sg.name:k?k.name:kitName(base))}}
 function slSub(it){const I=slItemInfo(it);return (I.k?I.k.name+' · kit '+I.base:'Kit '+I.base+' '+kitName(I.base))+' · '+I.bpm+' BPM'+(I.sg?' · song':it.song?' · song missing':'')+(I.miss?' · saved kit deleted':'')}
-function slBtns(){const hc=document.getElementById('hdrClick');if(hc)hc.setAttribute('aria-pressed',String(met.running));const c=document.querySelector('[data-sl=click]');if(c)c.textContent=met.running?'Stop click':'Start click';const s=document.querySelector('[data-sl=song]');if(s)s.textContent=song.el&&!song.el.paused?'Pause song':song.pending?'Counting in…':'Play song'}
+function slBtns(){const c=document.querySelector('[data-sl=click]');if(c)c.textContent=met.running?'Stop click':'Start click';const s=document.querySelector('[data-sl=song]');if(s)s.textContent=song.el&&!song.el.paused?'Pause song':song.pending?'Counting in…':'Play song'}
 function renderSl(){const box=$('#slBody');if(!box)return;const L=slList(),open=!!document.querySelector('#slBody details[open]');$('#slEdit').hidden=!SL.lists.length;
   if(!L||!L.items.length){box.innerHTML=`<p class="lbl">Put your saved kits and songs in order. Then one tap, or a pad shortcut, switches the module's kit, the tempo and the song.</p><button class="btn pri" data-sl="edit">${L?'Add songs to “'+esc(L.name)+'”':'Make a setlist'}</button>`;return}
   const i=Math.min(SL.pos,L.items.length-1),it=L.items[i],I=slItemInfo(it),nx=L.items[i+1];
@@ -1662,6 +1499,70 @@ function renderStats(){const box=$('#stBox');if(!box)return;const W=store.get('s
 $('#stRange').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;store.set('stW',+b.dataset.w);stSel=-1;renderStats()};
 $('#stBox').addEventListener('pointerdown',e=>{const r=e.target.closest('rect.hit');if(!r)return;stSel=+r.dataset.i;renderStats()});
 
+/* ---------- sound picker (General MIDI names) ---------- */
+function soundPicker(cur,onPick){const kitN=[...new Set(PORDER.flatMap(p=>PZONES[p]))],gm=Object.keys(GMN).map(Number).filter(n=>!kitN.includes(n));
+  const item=n=>`<button type="button" class="pki${n===cur?' on':''}" data-a="pk" data-n="${n}" data-s="${esc((n+' '+sndName(n)+' '+sndSub(n)).toLowerCase())}">${pickLbl(n)}</button>`;
+  openModal('Choose a sound',`<input id="pkQ" class="sel w" type="search" placeholder="Search: snare, crash, 49" autocomplete="off" aria-label="Search sounds">
+    <div class="pkg"><h4 class="pkh">On your kit</h4><div class="pkl">${kitN.map(item).join('')}</div></div>
+    <div class="pkg"><h4 class="pkh">General MIDI</h4><p class="lbl pkn">These play only with GM set to ON on the module (Utility, then GM).</p><div class="pkl">${gm.map(item).join('')}</div></div>
+    <p class="lbl" id="pkNone" hidden>No sound matches that. Try a name or a number, like 49.</p>`,null,{pk:b=>{onPick(+b.dataset.n);closeModal()}});
+  const q=$('#pkQ');q.oninput=()=>{const v=q.value.trim().toLowerCase();let any=0;$$('#mBody .pkg').forEach(g=>{let n=0;g.querySelectorAll('.pki').forEach(x=>{const m=!v||x.dataset.s.includes(v);x.hidden=!m;if(m)n++});g.hidden=!n;any+=n});$('#pkNone').hidden=!!any}}
+
+/* ---------- hi-hat CC 4 ---------- */
+let cc4Raf=0;
+function onCC4(v){PR.cc4=v;if(!PR.cc4seen){PR.cc4seen=true;store.set('cc4seen',true)}if(!cc4Raf)cc4Raf=requestAnimationFrame(()=>{cc4Raf=0;renderCC4()})}
+function renderCC4(){const f=document.getElementById('cc4Fill');if(!f)return;const s=pset('hihat'),v=PR.cc4;f.style.width=(v==null?0:v/127*100)+'%';$('#cc4Mark').style.left=(s.cc4.thr/127*100)+'%';
+  $('#cc4Val').textContent=v==null?(PR.cc4seen?'Move the hi-hat pedal to see its position.':'No pedal position received yet. Move the hi-hat pedal. If nothing shows, your module doesn\'t send CC 4.'):'Pedal '+v+' of 127';
+  $('#cc4State').textContent=v==null?'':(s.cc4.inv?v<=s.cc4.thr:v>=s.cc4.thr)?'Closed 42':'Open 46'}
+
+/* ---------- crosstalk rules ---------- */
+var xtL=null;
+function xtSave(){store.set('xtRules',PR.xt)}
+function xtSum(r){return `${PAD[r.src].name} above ${r.sv} blocks ${PAD[r.tgt].name} below ${r.tv}, ${r.ms} ms`}
+function renderXt(){const box=$('#xtList');if(!box)return;const open=new Set($$('#xtList details[open]').map(d=>+d.dataset.i)),pads=padsShown();
+  const ps=(k,v)=>`<select class="sel" data-x="${k}" aria-label="${k==='src'?'Source pad':'Target pad'}">${pads.map(q=>`<option value="${q}"${q===v?' selected':''}>${PAD[q].name}</option>`).join('')}</select>`;
+  const nb=(k,lab,v,mn,mx)=>`<label class="xrow"><span>${lab}</span><input type="number" class="sel num" data-x="${k}" min="${mn}" max="${mx}" value="${v}" inputmode="numeric" aria-label="${lab}"></div>`;
+  box.innerHTML=PR.xt.length?PR.xt.map((r,i)=>{const lr=xtL&&xtL.i===i;return `<details class="xtr" data-i="${i}"${open.has(i)||lr?' open':''}><summary><span class="xsm"><i class="led${r.on?' set':''}"></i><b>Rule ${i+1}</b><small>${esc(xtSum(r))}</small></span></summary>
+    ${lr?`<p class="xtlearn" aria-live="polite">${xtL.step===1?'Hit the pad that shakes the rack: the source.':'Now hit the pad that sounds by itself: the target.'}</p>`:''}
+    <label class="xrow"><span>Source pad</span>${ps('src',r.src)}</label>${nb('sv','Source harder than',r.sv,1,126)}
+    <label class="xrow"><span>Blocks pad</span>${ps('tgt',r.tgt)}</label>${nb('tv','Target softer than',r.tv,2,127)}${nb('ms','Within (ms)',r.ms,1,100)}
+    <label class="check"><input type="checkbox" data-x="on"${r.on?' checked':''}> Rule on</label>
+    <div class="row"><button class="btn sm${lr?' pri':''}" data-xa="learn">${lr?'Stop learning':'Learn hit'}</button><button class="btn sm bad" data-xa="del">Delete rule</button></div></details>`}).join('')
+    :'<p class="lbl">No rules yet. Tap Add rule, then Learn hit and tap the two pads on your kit.</p>';
+  $('#xtAdd').disabled=PR.xt.length>=4;$('#xtStat').textContent=PR.xtBlk?`Blocked ${PR.xtBlk} ghost hit${PR.xtBlk>1?'s':''} since you opened KitPilot.`:''}
+function xtStart(i){if(xtL)clearTimeout(xtL.timer);xtL={i,step:1,timer:setTimeout(()=>{xtStop();toast('Learning stopped: no hits heard')},20000)};renderXt();toast('Hit the pad that shakes the rack')}
+function xtStop(){if(xtL)clearTimeout(xtL.timer);xtL=null;renderXt()}
+function xtLearn(pad,vel){if(!pad||!PAD[pad]||pad==='other')return;const r=PR.xt[xtL.i];if(!r){xtStop();return}
+  if(xtL.step===1){r.src=pad;r.sv=Math.max(20,Math.min(110,Math.round(vel*.7)));xtL.step=2;xtSave();renderXt();toast(PAD[pad].name+' is the source. Now hit the pad that sounds by itself.');return}
+  if(pad===r.src)return;r.tgt=pad;r.on=true;xtSave();const src=PAD[r.src].name;xtStop();toast(`Rule set: ${src} blocks ${PAD[pad].name}`)}
+$('#xtAdd').onclick=()=>{if(PR.xt.length>=4)return;PR.xt.push({src:'kick',sv:80,tgt:padsShown().includes('tom3')?'tom3':'snare',tv:40,ms:25,on:true});xtSave();renderXt();const d=$$('#xtList details');if(d.length)d[d.length-1].open=true};
+$('#xtList').addEventListener('input',e=>{const el=e.target,dt=el.closest('[data-i]');if(!dt||!el.dataset.x)return;const r=PR.xt[+dt.dataset.i],k=el.dataset.x;if(!r)return;
+  if(k==='on')r.on=el.checked;else if(k==='src'||k==='tgt')r[k]=el.value;else{if(el.value==='')return;const lim={sv:[1,126],tv:[2,127],ms:[1,100]}[k];r[k]=Math.round(clampN(el.value,lim[0],lim[1],r[k]))}
+  xtSave();dt.querySelector('summary small').textContent=xtSum(r);dt.querySelector('summary .led').classList.toggle('set',r.on)});
+$('#xtList').addEventListener('click',e=>{const b=e.target.closest('[data-xa]');if(!b)return;const i=+b.closest('[data-i]').dataset.i;
+  if(b.dataset.xa==='del'){if(xtL&&xtL.i===i){clearTimeout(xtL.timer);xtL=null}PR.xt.splice(i,1);xtSave();renderXt();toast('Rule deleted')}else if(xtL&&xtL.i===i)xtStop();else xtStart(i)});
+
+/* ---------- favourite kit buttons ---------- */
+function favInfo(v){if(!v)return null;if(v.startsWith('m:')){const k=MK.list.find(x=>x.id===v.slice(2));return k?{n:k.base,name:k.name,mk:k}:null}const n=+v.slice(2);return n>=1&&n<=48?{n,name:kitName(n)}:null}
+function renderFav(){const bar=$('#favBar');if(!bar)return;const am=MK.active&&MK.list.find(k=>k.id===MK.active);
+  bar.innerHTML=FAV.list.map((v,i)=>{const f=favInfo(v),on=f&&(f.mk?MK.active===f.mk.id&&S.kit===f.n:S.kit===f.n&&!(am&&am.base===f.n));
+    return `<button type="button" class="fav${f?'':' empty'}${on?' on':''}" data-fv="${i}" aria-label="${f?`Favourite ${i+1}: kit ${f.n}, ${esc(f.name)}. Long-press to change`:`Favourite ${i+1}: empty. Tap to choose a kit`}">${f?`<b class="num">${f.n}</b><span>${esc(f.name)}</span>`:'<b>+</b><span>Add</span>'}</button>`}).join('');
+  const fe=$('#favEdit');if(fe)fe.innerHTML=FAV.list.map((v,i)=>{const f=favInfo(v);return `<button type="button" class="pki" data-fe="${i}"><b class="num">${i+1}</b><span>${f?`Kit ${f.n} · ${esc(f.name)}`:'Empty'}</span><small>${f?(f.mk?'My kit':'Module kit'):'Tap to choose a kit'}</small></button>`}).join('')}
+function favGo(f){if(f.mk){mkLoad(f.mk);return}if(canPC()){switchKit(f.n);toast('Kit '+f.n+' · '+f.name)}else{setKit(f.n);toast('Set the module to kit '+f.n+' too')}}
+function favPick(i){const cur=FAV.list[i],items=[...MK.list.map(k=>({v:'m:'+k.id,n:k.base,name:k.name,sub:'My kit, on kit '+k.base})),...Array.from({length:48},(_,j)=>({v:'k:'+(j+1),n:j+1,name:kitName(j+1),sub:j<32?'Factory kit':'User kit'}))];
+  openModal('Favourite button '+(i+1),`<p class="lbl">Pick the kit for this button. To change it later, long-press the button at the top.</p><input id="fvQ" class="sel w" type="search" placeholder="Search kits" autocomplete="off" aria-label="Search kits">
+    <div class="pkl">${items.map(x=>`<button type="button" class="pki${x.v===cur?' on':''}" data-a="pick" data-v="${x.v}" data-s="${esc((x.n+' '+x.name+' '+x.sub).toLowerCase())}"><b class="num">${x.n}</b><span>${esc(x.name)}</span><small>${esc(x.sub)}</small></button>`).join('')}</div>
+    ${cur?'<div class="row mt"><button class="btn" data-a="clr">Clear this button</button></div>':''}`,null,
+    {pick:b=>{FAV.list[i]=b.dataset.v;store.set('favs',FAV.list);renderFav();closeModal();toast('Favourite '+(i+1)+' set')},clr:()=>{FAV.list[i]=null;store.set('favs',FAV.list);renderFav();closeModal();toast('Favourite '+(i+1)+' cleared')}});
+  const q=$('#fvQ');q.oninput=()=>{const v=q.value.trim().toLowerCase();$$('#mBody .pki').forEach(x=>x.hidden=!!v&&!x.dataset.s.includes(v))}}
+let favT=0,favLong=false;
+$('#favBar').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-fv]');if(!b)return;favLong=false;clearTimeout(favT);favT=setTimeout(()=>{favLong=true;favPick(+b.dataset.fv)},550)});
+['pointerup','pointercancel','pointerleave'].forEach(v=>$('#favBar').addEventListener(v,()=>clearTimeout(favT)));
+$('#favBar').addEventListener('contextmenu',e=>{if(e.target.closest('[data-fv]'))e.preventDefault()});
+$('#favBar').addEventListener('click',e=>{const b=e.target.closest('[data-fv]');if(!b)return;if(favLong){favLong=false;return}const i=+b.dataset.fv,f=favInfo(FAV.list[i]);if(f)favGo(f);else favPick(i)});
+$('#favEdit').addEventListener('click',e=>{const b=e.target.closest('[data-fe]');if(b)favPick(+b.dataset.fe)});
+
+
 /* ---------- phone-control test ---------- */
 function renderCaps(){const c=S.caps,yn=v=>v===true?'<b class="good">Yes</b>':v===false?'<b class="bad">No</b>':'<span class="lbl">Not tested</span>';
   $('#capsBox').innerHTML=`<div class="capr"><span>Switch kits from the phone</span>${yn(c.pc)}</div><div class="capr"><span>Play sounds sent from the phone</span>${yn(c.notes)}</div><div class="capr"><span>Answers an identity request</span>${c.id?'<b class="good">Yes</b>':c.tested?'<b class="bad">No</b>':'<span class="lbl">Not tested</span>'}</div>${c.id?`<code>${esc(c.id)}</code>`:''}${c.probe&&c.probe.learn?`<div class="capr exp"><span>Tempo / start / volume from phone</span><span>${[c.probe.clock,c.probe.start,c.probe.cc].map(v=>v?'<b class="good">Yes</b>':'<b class="bad">No</b>').join(' · ')}</span></div><div class="capr exp"><span>Reports setting changes</span>${c.probe.learn.length?'<b class="good">Yes</b>':'<b class="bad">No</b>'}</div>`:''}`;
@@ -1753,79 +1654,8 @@ $('#conn').onclick=()=>S.midi||S.demo?openConn():connect();
 $('#helloConnect').onclick=()=>connect();$('#helloDemo').onclick=()=>setDemo(true);
 $$('nav.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 function renderAll(){setExtra('tom4',S.extras.tom4);setExtra('crash2',S.extras.crash2);renderStrips();renderProcUI();renderSrc();renderGates();renderMetUI();renderCalib();renderHistory();renderTiming();renderDoc();renderLive();renderKits();renderCaps();renderKitNow();renderConn();renderSl();renderGx();renderGv();renderGvRes();renderStats();renderXt();renderFav();$('#trOn').checked=S.trainer.on}
-renderAll();setPMode(store.get('pmode','click'));matchMedia('(min-width:768px)').addEventListener('change',place);{const ls=store.get('lastSong',null),m=S.songs.find(x=>x.id===ls);if(m)openSong(m)}showTab(store.get('tab','pads'));
-if(store.get('debug',false))window.__kp={song,met,G,gst,PR,MK,SL,GX,gv,tm,FAV,selectPad,showTab};
-/* ---------- sound picker (General MIDI names) ---------- */
-function soundPicker(cur,onPick){const kitN=[...new Set(PORDER.flatMap(p=>PZONES[p]))],gm=Object.keys(GMN).map(Number).filter(n=>!kitN.includes(n));
-  const item=n=>`<button type="button" class="pki${n===cur?' on':''}" data-a="pk" data-n="${n}" data-s="${esc((n+' '+sndName(n)+' '+sndSub(n)).toLowerCase())}">${pickLbl(n)}</button>`;
-  openModal('Choose a sound',`<input id="pkQ" class="sel w" type="search" placeholder="Search: snare, crash, 49" autocomplete="off" aria-label="Search sounds">
-    <div class="pkg"><h4 class="pkh">On your kit</h4><div class="pkl">${kitN.map(item).join('')}</div></div>
-    <div class="pkg"><h4 class="pkh">General MIDI</h4><p class="lbl pkn">These play only with GM set to ON on the module (Utility, then GM).</p><div class="pkl">${gm.map(item).join('')}</div></div>
-    <p class="lbl" id="pkNone" hidden>No sound matches that. Try a name or a number, like 49.</p>`,null,{pk:b=>{onPick(+b.dataset.n);closeModal()}});
-  const q=$('#pkQ');q.oninput=()=>{const v=q.value.trim().toLowerCase();let any=0;$$('#mBody .pkg').forEach(g=>{let n=0;g.querySelectorAll('.pki').forEach(x=>{const m=!v||x.dataset.s.includes(v);x.hidden=!m;if(m)n++});g.hidden=!n;any+=n});$('#pkNone').hidden=!!any}}
-
-/* ---------- hi-hat CC 4 ---------- */
-let cc4Raf=0;
-function onCC4(v){PR.cc4=v;if(!PR.cc4seen){PR.cc4seen=true;store.set('cc4seen',true)}if(!cc4Raf)cc4Raf=requestAnimationFrame(()=>{cc4Raf=0;renderCC4()})}
-function renderCC4(){const f=document.getElementById('cc4Fill');if(!f)return;const s=pset('hihat'),v=PR.cc4;f.style.width=(v==null?0:v/127*100)+'%';$('#cc4Mark').style.left=(s.cc4.thr/127*100)+'%';
-  $('#cc4Val').textContent=v==null?(PR.cc4seen?'Move the hi-hat pedal to see its position.':'No pedal position received yet. Move the hi-hat pedal. If nothing shows, your module doesn\'t send CC 4.'):'Pedal '+v+' of 127';
-  $('#cc4State').textContent=v==null?'':(s.cc4.inv?v<=s.cc4.thr:v>=s.cc4.thr)?'Closed 42':'Open 46'}
-
-/* ---------- crosstalk rules ---------- */
-var xtL=null;// var: renderAll runs before this line on startup
-function xtSave(){store.set('xtRules',PR.xt)}
-function xtSum(r){return `${PAD[r.src].name} above ${r.sv} blocks ${PAD[r.tgt].name} below ${r.tv}, ${r.ms} ms`}
-function renderXt(){const box=$('#xtList');if(!box)return;const open=new Set($$('#xtList details[open]').map(d=>+d.dataset.i)),pads=padsShown();
-  const ps=(k,v)=>`<select class="sel" data-x="${k}" aria-label="${k==='src'?'Source pad':'Target pad'}">${pads.map(q=>`<option value="${q}"${q===v?' selected':''}>${PAD[q].name}</option>`).join('')}</select>`;
-  const nb=(k,lab,v,mn,mx)=>`<div class="xrow st"><span>${lab}</span>${stp(lab,-1)}<input type="number" class="sel num" data-x="${k}" min="${mn}" max="${mx}" value="${v}" inputmode="numeric" aria-label="${lab}">${stp(lab,1)}</div>`;
-  box.innerHTML=PR.xt.length?PR.xt.map((r,i)=>{const lr=xtL&&xtL.i===i;return `<details class="xtr" data-i="${i}"${open.has(i)||lr?' open':''}><summary><span class="xsm"><i class="led${r.on?' set':''}"></i><b>Rule ${i+1}</b><small>${esc(xtSum(r))}</small></span></summary>
-    ${lr?`<p class="xtlearn" aria-live="polite">${xtL.step===1?'Hit the pad that shakes the rack: the source.':'Now hit the pad that sounds by itself: the target.'}</p>`:''}
-    <label class="xrow"><span>Source pad</span>${ps('src',r.src)}</label>${nb('sv','Source harder than',r.sv,1,126)}
-    <label class="xrow"><span>Blocks pad</span>${ps('tgt',r.tgt)}</label>${nb('tv','Target softer than',r.tv,2,127)}${nb('ms','Within (ms)',r.ms,1,100)}
-    <label class="check"><input type="checkbox" data-x="on"${r.on?' checked':''}> Rule on</label>
-    <div class="row"><button class="btn sm${lr?' pri':''}" data-xa="learn">${lr?'Stop learning':'Learn hit'}</button><button class="btn sm bad" data-xa="del">Delete rule</button></div></details>`}).join('')
-    :'<p class="lbl">No rules yet. Tap Add rule, then Learn hit and tap the two pads on your kit.</p>';
-  $('#xtAdd').disabled=PR.xt.length>=4;$('#xtStat').textContent=PR.xtBlk?`Blocked ${PR.xtBlk} ghost hit${PR.xtBlk>1?'s':''} since you opened KitPilot.`:''}
-function xtStart(i){if(xtL)clearTimeout(xtL.timer);xtL={i,step:1,timer:setTimeout(()=>{xtStop();toast('Learning stopped: no hits heard')},20000)};renderXt();toast('Hit the pad that shakes the rack')}
-function xtStop(){if(xtL)clearTimeout(xtL.timer);xtL=null;renderXt()}
-function xtLearn(pad,vel){if(!pad||!PAD[pad]||pad==='other')return;const r=PR.xt[xtL.i];if(!r){xtStop();return}
-  if(xtL.step===1){r.src=pad;r.sv=Math.max(20,Math.min(110,Math.round(vel*.7)));xtL.step=2;xtSave();renderXt();toast(PAD[pad].name+' is the source. Now hit the pad that sounds by itself.');return}
-  if(pad===r.src)return;r.tgt=pad;r.on=true;xtSave();const src=PAD[r.src].name;xtStop();toast(`Rule set: ${src} blocks ${PAD[pad].name}`)}
-$('#xtAdd').onclick=()=>{if(PR.xt.length>=4)return;PR.xt.push({src:'kick',sv:80,tgt:padsShown().includes('tom3')?'tom3':'snare',tv:40,ms:25,on:true});xtSave();renderXt();const d=$$('#xtList details');if(d.length)d[d.length-1].open=true};
-$('#xtList').addEventListener('input',e=>{const el=e.target,dt=el.closest('[data-i]');if(!dt||!el.dataset.x)return;const r=PR.xt[+dt.dataset.i],k=el.dataset.x;if(!r)return;
-  if(k==='on')r.on=el.checked;else if(k==='src'||k==='tgt')r[k]=el.value;else{if(el.value==='')return;const lim={sv:[1,126],tv:[2,127],ms:[1,100]}[k];r[k]=Math.round(clampN(el.value,lim[0],lim[1],r[k]))}
-  xtSave();dt.querySelector('summary small').textContent=xtSum(r);dt.querySelector('summary .led').classList.toggle('set',r.on)});
-$('#xtList').addEventListener('click',e=>{const b=e.target.closest('[data-xa]');if(!b)return;const i=+b.closest('[data-i]').dataset.i;
-  if(b.dataset.xa==='del'){if(xtL&&xtL.i===i){clearTimeout(xtL.timer);xtL=null}PR.xt.splice(i,1);xtSave();renderXt();toast('Rule deleted')}else if(xtL&&xtL.i===i)xtStop();else xtStart(i)});
-
-/* ---------- favourite kit buttons ---------- */
-function favInfo(v){if(!v)return null;if(v.startsWith('m:')){const k=MK.list.find(x=>x.id===v.slice(2));return k?{n:k.base,name:k.name,mk:k}:null}const n=+v.slice(2);return n>=1&&n<=48?{n,name:kitName(n)}:null}
-function renderFav(){const bar=$('#favBar');if(!bar)return;const am=MK.active&&MK.list.find(k=>k.id===MK.active);
-  bar.innerHTML=FAV.list.map((v,i)=>{const f=favInfo(v),on=f&&(f.mk?MK.active===f.mk.id&&S.kit===f.n:S.kit===f.n&&!(am&&am.base===f.n));
-    return `<button type="button" class="fav${f?'':' empty'}${on?' on':''}" data-fv="${i}" aria-label="${f?`Favourite ${i+1}: kit ${f.n}, ${esc(f.name)}. Long-press to change`:`Favourite ${i+1}: empty. Tap to choose a kit`}">${f?`<b class="num">${f.n}</b><span>${esc(f.name)}</span>`:'<b>+</b><span>Add</span>'}</button>`}).join('');
-  const fe=$('#favEdit');if(fe)fe.innerHTML=FAV.list.map((v,i)=>{const f=favInfo(v);return `<button type="button" class="pki" data-fe="${i}"><b class="num">${i+1}</b><span>${f?`Kit ${f.n} · ${esc(f.name)}`:'Empty'}</span><small>${f?(f.mk?'My kit':'Module kit'):'Tap to choose a kit'}</small></button>`}).join('')}
-function favGo(f){if(f.mk){mkLoad(f.mk);return}if(canPC()){switchKit(f.n);toast('Kit '+f.n+' · '+f.name)}else{setKit(f.n);toast('Set the module to kit '+f.n+' too')}}
-function favPick(i){const cur=FAV.list[i],items=[...MK.list.map(k=>({v:'m:'+k.id,n:k.base,name:k.name,sub:'My kit, on kit '+k.base})),...Array.from({length:48},(_,j)=>({v:'k:'+(j+1),n:j+1,name:kitName(j+1),sub:j<32?'Factory kit':'User kit'}))];
-  openModal('Favourite button '+(i+1),`<p class="lbl">Pick the kit for this button. To change it later, long-press the button at the top.</p><input id="fvQ" class="sel w" type="search" placeholder="Search kits" autocomplete="off" aria-label="Search kits">
-    <div class="pkl">${items.map(x=>`<button type="button" class="pki${x.v===cur?' on':''}" data-a="pick" data-v="${x.v}" data-s="${esc((x.n+' '+x.name+' '+x.sub).toLowerCase())}"><b class="num">${x.n}</b><span>${esc(x.name)}</span><small>${esc(x.sub)}</small></button>`).join('')}</div>
-    ${cur?'<div class="row mt"><button class="btn" data-a="clr">Clear this button</button></div>':''}`,null,
-    {pick:b=>{FAV.list[i]=b.dataset.v;store.set('favs',FAV.list);renderFav();closeModal();toast('Favourite '+(i+1)+' set')},clr:()=>{FAV.list[i]=null;store.set('favs',FAV.list);renderFav();closeModal();toast('Favourite '+(i+1)+' cleared')}});
-  const q=$('#fvQ');q.oninput=()=>{const v=q.value.trim().toLowerCase();$$('#mBody .pki').forEach(x=>x.hidden=!!v&&!x.dataset.s.includes(v))}}
-let favT=0,favLong=false;
-$('#favBar').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-fv]');if(!b)return;favLong=false;clearTimeout(favT);favT=setTimeout(()=>{favLong=true;favPick(+b.dataset.fv)},550)});
-['pointerup','pointercancel','pointerleave'].forEach(v=>$('#favBar').addEventListener(v,()=>clearTimeout(favT)));
-$('#favBar').addEventListener('contextmenu',e=>{if(e.target.closest('[data-fv]'))e.preventDefault()});
-$('#favBar').addEventListener('click',e=>{const b=e.target.closest('[data-fv]');if(!b)return;if(favLong){favLong=false;return}const i=+b.dataset.fv,f=favInfo(FAV.list[i]);if(f)favGo(f);else favPick(i)});
-$('#favEdit').addEventListener('click',e=>{const b=e.target.closest('[data-fe]');if(b)favPick(+b.dataset.fe)});
-
-/* ---------- +/- steppers ---------- */
-function stepify(root){(root||document).querySelectorAll('label.rg').forEach(l=>{if(l.querySelector('.stp'))return;const r=l.querySelector('input[type=range]');if(!r)return;const lab=(l.querySelector('b')||{}).textContent||'value';r.insertAdjacentHTML('beforebegin',stp(lab,-1));r.insertAdjacentHTML('afterend',stp(lab,1))})}
-function stepIt(b){const r=b.parentElement.querySelector('input[type=range],input[type=number]');if(!r||r.disabled)return;const st=+r.step||1,d=+b.dataset.stp,mn=r.min===''?-1e9:+r.min,mx=r.max===''?1e9:+r.max;
-  let v=Math.min(mx,Math.max(mn,(+r.value||0)+d*st));const dec=(String(st).split('.')[1]||'').length;r.value=dec?v.toFixed(dec):String(Math.round(v));r.dispatchEvent(new Event('input',{bubbles:true}))}
-document.addEventListener('pointerdown',e=>{const b=e.target.closest('.stp');if(!b||b.disabled)return;e.preventDefault();if(b.closest('#padCard'))sts.touch=now();stepIt(b);let t2=0;const t1=setTimeout(()=>{t2=setInterval(()=>stepIt(b),70)},380);
-  const stop=()=>{clearTimeout(t1);clearInterval(t2);removeEventListener('pointerup',stop,true);removeEventListener('pointercancel',stop,true)};addEventListener('pointerup',stop,true);addEventListener('pointercancel',stop,true)});
-document.addEventListener('click',e=>{const b=e.target.closest('.stp');if(b&&e.detail===0)stepIt(b)});
-stepify();
+renderAll();setPMode(store.get('pmode','click'));{const ls=store.get('lastSong',null),m=S.songs.find(x=>x.id===ls);if(m)openSong(m)}showTab(store.get('tab','play'));
+if(store.get('debug',false))window.__kp={song,met,G,gst,PR,MK,SL,GX,gv,tm,FAV};
 /* ---------- experimental switch ---------- */
 function setExp(on,quiet){EXP.on=on;store.set('exp',on);document.body.classList.toggle('exp-on',on);const b=$('#expSw');b.setAttribute('aria-checked',String(on));
   if(!on)['tom4','crash2'].forEach(p=>{if(S.extras[p])setExtra(p,false)});if(!quiet)toast(on?'Experimental features shown, marked Experimental':'Showing only what works with your Nitro Max')}
