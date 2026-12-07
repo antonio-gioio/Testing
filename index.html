@@ -249,7 +249,8 @@ table.pt{width:100%;border-collapse:collapse;font-size:15px}.pt th{font-size:13p
     <h2>Click sound</h2>
     <div class="seg2" id="srcSeg"><button data-src="phone">Phone audio<small>Aux in or Bluetooth</small></button><button data-src="module">On the module<small>Zero lag, over USB</small></button></div>
     <div id="srcPhone">
-      <label class="zn wide"><span>Sound</span><select id="clickSound" class="sel"><option value="wood">Woodblock</option><option value="tick">Classic tick and bell</option><option value="cow">Cowbell</option><option value="beep">Beep</option></select><button class="btn sm" id="soundTry">Hear it</button></label>
+      <label class="zn wide"><span>Sound</span><select id="clickSound" class="sel"><option value="wood">Woodblock</option><option value="tick">Classic tick and bell</option><option value="cow">Cowbell</option><option value="beep">Beep</option><option value="custom">Your own sound</option></select><button class="btn sm" id="soundTry">Hear it</button></label>
+      <div id="ownClick" hidden><div class="row" style="flex-wrap:nowrap"><span class="lbl" id="ownName" style="flex:1">No sound chosen yet.</span><label class="btn sm" for="clickFile">Choose file</label></div><input type="file" id="clickFile" accept="audio/*" hidden><p class="lbl" style="margin-top:4px">Any short sound file on your phone, such as a stick click or a sample you like. KitPilot trims the silence at the start and plays beat 1 a little higher.</p></div>
       <label class="rg"><span><b>Audio delay</b><small>Extra delay of your phone-to-module audio</small></span><input type="range" id="syncMs" min="0" max="400" step="5"><output id="syncOut">0 ms</output></label>
       <p class="lbl">Bluetooth usually adds 150 to 250 ms and a cable almost none. Run the sync test and drag the slider until the phone click and the module's tick land as one sound. KitPilot then delays everything it sends to the module by that amount, so playback, click and timing scores stay locked together.</p>
       <button class="btn sm" id="syncTest">Sync test</button>
@@ -972,6 +973,7 @@ function click(t,level,c=met.ctx){const vol=S.met.vol*(level===2?1:level===1?.7:
   const osc=(type,f,f2,dec,peak,filt)=>{const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dec);let n=o;if(filt){const fl=c.createBiquadFilter();fl.type='bandpass';fl.frequency.value=filt;fl.Q.value=1.2;o.connect(fl);n=fl}env(n,peak,dec);o.start(t);o.stop(t+dec+.03)};
   const nz=(f,q,dec,peak)=>{const sr=c.createBufferSource();sr.buffer=noise(c);const fl=c.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f;fl.Q.value=q;sr.connect(fl);env(fl,peak,dec);sr.start(t);sr.stop(t+dec+.03)};
   const a=level===2;
+  if(S.met.sound==='custom'&&ownClk.buf){const sr=c.createBufferSource();sr.buffer=ownClk.buf;sr.playbackRate.value=a?1.26:1;const g=c.createGain();g.gain.value=level===2?1:level===1?.8:.45;sr.connect(g).connect(out);sr.start(t);return}
   switch(S.met.sound){
     case 'tick':nz(a?5200:3800,1.1,.03,1.7);if(a){osc('sine',1760,0,.28,.22);osc('sine',2640,0,.2,.12)}break;
     case 'cow':osc('square',a?600:540,0,.22,.5,820);osc('square',a?890:800,0,.22,.5,820);break;
@@ -1024,15 +1026,28 @@ $('#tapKit').onclick=()=>{if(!S.inp&&!S.demo){toast('Connect the kit first');ret
   el.onchange=()=>{const v=Math.round(+el.value);if(v>0){S.trainer[k]=v;store.set('trainer',S.trainer)}else el.value=S.trainer[k]}});
 $('#trOn').checked=S.trainer.on;$('#trOn').onchange=e=>{S.trainer.on=e.target.checked;store.set('trainer',S.trainer)};
 
+/* ---------- your own click sound ---------- */
+const ownClk={buf:null,name:store.get('ownClickName','')};
+async function ownDecode(blob){const ab=await blob.arrayBuffer(),oc=new OfflineAudioContext(1,1,44100),b=await oc.decodeAudioData(ab),sr=b.sampleRate,d=b.getChannelData(0);
+  let peak=0;for(let i=0;i<d.length;i++)peak=Math.max(peak,Math.abs(d[i]));if(peak<.001)throw new Error('silent');let st=0;while(st<d.length&&Math.abs(d[st])<peak*.08)st++;st=Math.max(0,st-Math.round(sr*.002));
+  const len=Math.min(d.length-st,Math.round(sr*.8)),out=new AudioBuffer({length:len,numberOfChannels:1,sampleRate:sr}),o=out.getChannelData(0),fade=Math.round(sr*.03);
+  for(let i=0;i<len;i++){o[i]=d[st+i]/peak*.9*(i>len-fade?(len-i)/fade:1)}return out}
+async function ownLoad(){try{const r=await idb.get('own-click');if(r&&r.blob)ownClk.buf=await ownDecode(r.blob)}catch(e){ownClk.buf=null}renderOwn()}
+function renderOwn(){const on=S.met.sound==='custom';$('#ownClick').hidden=!on;$('#ownName').textContent=ownClk.buf?'Using: '+(ownClk.name||'your sound'):'No sound chosen yet. Until you pick one, the woodblock plays.'}
+$('#clickFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{if(f.size>8e6)throw new Error('big');ownClk.buf=await ownDecode(f);ownClk.name=f.name.slice(0,40);store.set('ownClickName',ownClk.name);try{await idb.put({id:'own-click',blob:f})}catch(err){toast('Saved for now. This browser can\'t keep it after a restart.')}
+    S.met.sound='custom';store.set('met',S.met);renderSrc();playPhoneBar();toast('Metronome sound set')}
+  catch(err){toast(err&&err.message==='big'?'That file is too big. Pick a short sound, under a few seconds.':'KitPilot couldn\'t read that file as a sound. Try an MP3, WAV or M4A.')}};
+if(S.met.sound==='custom')setTimeout(ownLoad,0);
 /* ---------- click source + Aux/Bluetooth sync ---------- */
 const CNOTES=[[58,'Tom 3 rim'],[39,'Tom 4 rim'],[50,'Tom 1 rim'],[47,'Tom 2 rim'],[40,'Snare rim'],[42,'Hi-hat closed'],[44,'Hi-hat pedal'],[51,'Ride'],[57,'Crash 2'],[21,'Hi-hat splash']];
 function renderSrc(){const m=S.met.src==='module';$$('#srcSeg [data-src]').forEach(b=>b.classList.toggle('on',b.dataset.src===S.met.src));$('#srcPhone').hidden=m;$('#srcModule').hidden=!m;
-  $('#syncMs').value=S.met.sync||0;$('#syncOut').textContent=(S.met.sync||0)+' ms';$('#clickSound').value=S.met.sound||'wood';
+  renderOwn();$('#syncMs').value=S.met.sync||0;$('#syncOut').textContent=(S.met.sync||0)+' ms';$('#clickSound').value=S.met.sound||'wood';
   $('#clickNotes').innerHTML=CNOTES.map(([n,l])=>`<button data-cn="${n}" class="${n===(S.met.clickNote||58)?'on':''}" aria-pressed="${n===(S.met.clickNote||58)}"><b>${n}</b>${l}</button>`).join('');
   $('#accNote').innerHTML='<option value="0">Same, louder</option>'+CNOTES.map(([n,l])=>`<option value="${n}">${n} · ${l}</option>`).join('');$('#accNote').value=S.met.accNote||0}
 $('#srcSeg').onclick=e=>{const b=e.target.closest('[data-src]');if(!b)return;S.met.src=b.dataset.src;store.set('met',S.met);renderSrc();if(S.met.src==='module'&&!S.out)toast('Connect the kit to hear the module click')};
 $('#syncMs').oninput=e=>{S.met.sync=+e.target.value;$('#syncOut').textContent=S.met.sync+' ms';store.set('met',S.met)};
-$('#clickSound').onchange=e=>{S.met.sound=e.target.value;store.set('met',S.met);playPhoneBar()};
+$('#clickSound').onchange=e=>{S.met.sound=e.target.value;store.set('met',S.met);renderOwn();if(S.met.sound==='custom'&&!ownClk.buf){$('#clickFile').click();return}playPhoneBar()};
 function playPhoneBar(){ensureCtx();const t0=met.ctx.currentTime+.06;[2,1,1,1].forEach((l,i)=>click(t0+i*.5,l))}
 $('#soundTry').onclick=playPhoneBar;
 $('#clickNotes').onclick=e=>{const b=e.target.closest('[data-cn]');if(!b)return;S.met.clickNote=+b.dataset.cn;store.set('met',S.met);renderSrc();
@@ -1720,7 +1735,7 @@ $('#favEdit').addEventListener('click',e=>{const b=e.target.closest('[data-fe]')
 
 
 /* ---------- learn: shared state, XP and badges ---------- */
-const LRN=Object.assign({xp:0,best:{},badges:{},rud:{},speed:[],days:{},weeks:{},wkT:null,view:'hw',judge:'std',click:true,speed1:1,rudN:50,rudSfs:true,rudId:'para',rudBpm:80,hh:null,ic:{n:2,grid:1},spdDur:10,color:false,sec:'play',bb:null,rt2:false,fills:0,cleanRud:{},undoPads:null},store.get('learn',{}));
+const LRN=Object.assign({xp:0,best:{},badges:{},rud:{},speed:[],days:{},weeks:{},wkT:null,view:'hw',judge:'std',click:true,speed1:1,rudN:50,rudSfs:true,rudId:'para',rudBpm:80,hh:null,ic:{n:2,grid:1},spdDur:10,color:false,sec:'play',bb:null,rt2:false,fills:0,cleanRud:{},undoPads:null,guide:'smart',bk:{}},store.get('learn',{}));
 const LCH={list:store.get('charts',[])},LBT={list:store.get('beats',[])};
 function lClean(){const L=LRN;for(const k of['best','badges','rud','days','weeks','cleanRud'])if(!L[k]||typeof L[k]!=='object'||Array.isArray(L[k]))L[k]={};
   for(const k in L.days){const d=L.days[k];if(!d||!Array.isArray(d.s)||d.s.length!==3)delete L.days[k];else d.s=d.s.map(x=>Math.max(0,+x||0))}
@@ -1728,7 +1743,7 @@ function lClean(){const L=LRN;for(const k of['best','badges','rud','days','weeks
   if(!Array.isArray(L.speed))L.speed=[];L.speed=L.speed.filter(x=>x&&isFinite(x.hps)&&isFinite(x.even));L.xp=Math.max(0,Math.round(+L.xp||0));
   if(!L.ic||typeof L.ic!=='object')L.ic={};L.ic.n=[1,2,4].includes(L.ic.n)?L.ic.n:2;L.ic.grid=L.ic.grid===2?2:1;
   if(![10,20,30].includes(L.spdDur))L.spdDur=10;if(![20,50,100].includes(L.rudN))L.rudN=50;L.rudBpm=Math.max(40,Math.min(220,Math.round(+L.rudBpm||80)));
-  if(!['hw','staff'].includes(L.view))L.view='hw';if(!['easy','std','hard'].includes(L.judge))L.judge='std';if(!['play','rud','bb','tests'].includes(L.sec))L.sec='play';
+  if(!['hw','staff'].includes(L.view))L.view='hw';if(!['mod','phone'].includes(L.clk))L.clk='mod';if(!['smart','on','off'].includes(L.guide))L.guide='smart';if(!L.bk||typeof L.bk!=='object'||Array.isArray(L.bk))L.bk={};if(!['easy','std','hard'].includes(L.judge))L.judge='std';if(!['play','rud','bb','tests'].includes(L.sec))L.sec='play';
   L.speed1=[.6,.7,.8,.9,1,1.1].includes(L.speed1)?L.speed1:1;if(L.wkT&&(typeof L.wkT!=='object'||typeof L.wkT.id!=='string'))L.wkT=null;if(L.hh&&typeof L.hh!=='object')L.hh=null;
   if(!Array.isArray(LCH.list))LCH.list=[];LCH.list=LCH.list.filter(c=>c&&typeof c.id==='string'&&Array.isArray(c.ev)&&c.ev.length&&c.len>0&&c.sig>0&&c.sig<=12&&c.bpm>=20&&c.bpm<=400).map(c=>Object.assign(c,{name:String(c.name||'Chart').slice(0,60),ev:c.ev.filter(e=>Array.isArray(e)&&isFinite(e[0])&&NOTES[e[1]]&&e[2]>0)}));
   if(!Array.isArray(LBT.list))LBT.list=[];LBT.list=LBT.list.map(b=>{const c=bbClean(b);return c&&Object.assign(c,{id:String(b.id||'b'+Math.random().toString(36).slice(2,8))})}).filter(Boolean)}
@@ -1843,10 +1858,10 @@ function midToChart(buf,fname){const M=parseMid(buf),div=M.div;let ev=[],src='';
   const sig=sg.length&&sg[0][1]>=2&&sg[0][1]<=12?sg[0][1]*4/sg[0][2]:4;
   ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const seen=new Set();ev=ev.filter(e=>{const m=NOTES[e[1]],k=Math.round(e[0]*96)+':'+(m?m[0]:e[1]);if(seen.has(k))return false;seen.add(k);return true}).map(e=>[+e[0].toFixed(4),e[1],e[2]]);
   // Start the chart on the bar of the first note, so long intros don't leave you waiting.
-  const sb=Math.floor(ev[0][0]/sig)*sig;if(sb>0&&tm.length===1)ev=ev.map(e=>[+(e[0]-sb).toFixed(4),e[1],e[2]]);
+  const sb=Math.floor(ev[0][0]/sig)*sig;let shift=0;if(sb>0&&tm.length===1){ev=ev.map(e=>[+(e[0]-sb).toFixed(4),e[1],e[2]]);shift=+(sb*60/tm[0][1]).toFixed(3)}
   const last=ev[ev.length-1][0],len=Math.ceil((last+.01)/sig)*sig;
   if(ev.length>6000)throw new Error('That chart has '+ev.length+' notes, too many for the phone. Try a shorter song.');
-  return{id:'mid-'+Date.now().toString(36),name:(fname||'Imported chart').replace(/\.(mid|midi)$/i,'').slice(0,50),bpm:tm[0][1],tm:tm.length>1?tm:undefined,sig:Math.round(sig)||4,len,ev,src:'mid',from:src}}
+  return{id:'mid-'+Date.now().toString(36),name:(fname||'Imported chart').replace(/\.(mid|midi)$/i,'').slice(0,50),bpm:tm[0][1],tm:tm.length>1?tm:undefined,sig:Math.round(sig)||4,len,ev,src:'mid',from:src,shift}}
 
 /* ---------- learn: play-along engine ---------- */
 // Timing windows are StepMania's defaults (Marvelous ±22.5 ms, Perfect ±45, Great ±90), named Perfect, Great and Good here.
@@ -1860,25 +1875,39 @@ function lbound(E,t){let lo=0,hi=E.length;while(lo<hi){const m=(lo+hi)>>1;if(E[m
 const LORD=['hihat','crash1','snare','tom1','crash2','tom2','tom3','ride','tom4'];
 function laneSet(ch){const u=new Set(ch.ev.map(e=>{const m=NOTES[e[1]];return m&&m[0]}));const L=LORD.filter(p=>u.has(p));return L.length?L:['snare']}
 function stopOthers(){if(met.running)stopMet(true);if(gv.on)gvStop(true);if(sync.on)stopSync();if(song.pending){clearTimeout(song.pending);song.pending=0}if(song.el&&!song.el.paused)song.el.pause();if(SPD.on)spdStop();if(IC.on)icStop();if(BB.play)bbStop()}
+// Learn's click goes to the module (your drum headphones) when the kit is connected, unless you pick the phone.
+function lClick(ts,lvl){if(S.out&&LRN.clk!=='phone'){clickMidi(ts,lvl);return}ensureCtx();const c=met.ctx,ct=c.currentTime+(ts-(S.met.sync||0)-ctxToPerf(c.currentTime))/1000;if(ct>c.currentTime)click(ct,lvl)}
 const canPlay=()=>{if(S.inp||S.demo)return true;toast('Connect the kit first, or try the demo kit');openConn();return false};
 function leStart(ch,o){if(!ch||!ch.ev||!ch.ev.length){toast('That chart is empty');return}if(!canPlay())return;
   stopOthers();if(LE.on)leFinish(true,true);
-  o=Object.assign({speed:1,click:LRN.click,loop:false,limit:0,region:null,mode:'game',title:ch.name,hat:!!ch.hat,pre:1},o||{});
+  const bk=LRN.bk[ch.id];o=Object.assign({speed:1,click:LRN.click,loop:false,limit:0,region:null,mode:'game',title:ch.name,hat:!!ch.hat,pre:1,guide:bk&&bk.s&&LRN.guide!=='on'?'off':LRN.guide},o||{});
   if(o.loop&&!o.region){const B=Math.floor(ch.len/ch.sig)*ch.sig||ch.len;o.region=[0,B]}
   ensureCtx();
   Object.assign(LE,{on:true,ch,o,exp:[],q:[],qi:0,mi:0,passes:[],combo:0,maxc:0,cnt:[0,0,0,0,0],earned:0,xs:[],acc:{},bars:{},fx:null,hitF:{},beatT:[],stopReq:false,start:Date.now(),hatW:0,msg:'',msgT:0});
   LE.lanes=laneSet(ch);
-  const b0=o.region?o.region[0]:0,bm=60000/bpmAt(ch,b0)/o.speed,pre=Math.round(ch.sig*o.pre),t0=now()+450+pre*bm;LE.t0=t0;LE.ci={bm,n:pre};
+  const b0=o.region?o.region[0]:0,bm=60000/bpmAt(ch,b0)/o.speed,pre=Math.round(ch.sig*o.pre),t0=now()+450+(bk&&bk.s&&!o.region?900:0)+pre*bm;LE.t0=t0;LE.ci={bm,n:pre};
   LE.look=Math.max(1300,Math.min(2600,bm*2.5));LE.lookS=Math.max(2600,Math.min(6500,bm*ch.sig*2));
   for(let i=0;i<pre;i++){LE.q.push({t:t0-(pre-i)*bm,c:i%ch.sig===0?2:1});LE.beatT.push({t:t0-(pre-i)*bm,bar:i%ch.sig===0,n:i%ch.sig+1})}
   lePass(t0);
   $('#lepTitle').textContent=o.title;$('#lepSub').textContent=o.sub||(Math.round(bpmAt(ch,b0)*o.speed)+' BPM'+(o.speed!==1?' · '+Math.round(o.speed*100)+'% speed':''));
   $('#lepRud').hidden=o.mode!=='rud';if(!(history.state&&history.state.lep)){try{history.pushState({lep:1},'')}catch(e){}}$('#lep').hidden=false;document.body.classList.add('lep-on');leViewUI();
+  leStopAu();if(bk&&bk.s&&!o.region&&!o.loop)leBacking(ch,o,bk,t0);
   clearInterval(LE.timer);LE.timer=setInterval(leTick,25);leTick();cancelAnimationFrame(LE.raf);LE.raf=requestAnimationFrame(leFrame);lockScreen()}
+// Backing song from the song library, kept in step with the chart: the chart's beat 0 is at song time shift + offset.
+async function leBacking(ch,o,bk,t0){let r=null;try{r=await idb.get(bk.s)}catch(e){}const m=S.songs.find(x=>x.id===bk.s);
+  if(!r||!r.blob||!LE.on||LE.t0!==t0){if(LE.on&&LE.t0===t0)toast('That backing song isn\'t on this phone any more');return}
+  const au=new Audio(),url=URL.createObjectURL(r.blob);au.src=url;au.preservesPitch=true;au.volume=Math.max(0,Math.min(1,m&&m.vol!=null?m.vol:1));LE.au={au,url,t0,timer:0};
+  const sp=o.speed,base=(ch.shift||0)+(bk.off||0)/1000,lat=()=>outLatMs()+(S.met.sync||0),pos=T=>base+(T-t0)/1000*sp;
+  await new Promise(res=>{au.addEventListener('canplay',res,{once:true});au.addEventListener('error',res,{once:true});setTimeout(res,4000)});
+  if(!LE.au||LE.au.au!==au)return;au.playbackRate=sp;
+  const go=()=>{if(!LE.au||LE.au.au!==au)return;const p=pos(now()+lat());au.currentTime=Math.max(0,p);au.play().catch(()=>toast('Tap the screen once to let the song play'));
+    LE.au.timer=setInterval(()=>{if(au.paused)return;const want=pos(now()+lat());if(Math.abs(au.currentTime-want)>.06)au.currentTime=Math.max(0,want)},1000)};
+  const p0=pos(now()+lat());if(p0<0)setTimeout(go,-p0*1000/sp);else go()}
+function leStopAu(){const A=LE.au;if(!A)return;LE.au=null;clearInterval(A.timer);try{A.au.pause()}catch(e){}setTimeout(()=>URL.revokeObjectURL(A.url),1000)}
 function lePass(T){const ch=LE.ch,o=LE.o,A=o.region?o.region[0]:0,B=o.region?o.region[1]:ch.len,tm=o.region?[[0,bpmAt(ch,A)]]:tmOf(ch),sp=o.speed,ms=b=>b2ms(tm,b)/sp,k=LE.passes.length,n0=LE.exp.length,add=[];
   for(const e of ch.ev){if(e[0]<A-1e-6||e[0]>=B-1e-6)continue;const m=NOTES[e[1]];if(!m)continue;const gr=+e[4]||0,t=T+ms(e[0]-A)-gr;
     LE.exp.push({t,n:e[1],v:e[2],pad:m[0],b:e[0],bar:Math.floor(e[0]/ch.sig),pass:k,j:-1,d:0,st:e[3]||'',gr});
-    if(o.hear)add.push({t,n:e[1],v:e[2]});else if(S.demo&&Math.random()>.04)simHit(e[1],e[2]+rnd(10),t+rnd(13)+3)}
+    if(o.hear)add.push({t,n:e[1],v:e[2]});else if(S.demo){if(Math.random()>.04)simHit(e[1],e[2]+rnd(10),t+rnd(13)+3)}else if(o.guide!=='off'&&!gr)add.push({t,n:e[1],v:e[2],g:1})}
   if(o.click)for(let b=0;b<B-A-1e-6;b++)add.push({t:T+ms(b),c:((A+b)%ch.sig)===0?2:1});
   for(let b=0;b<B-A-1e-6;b++)LE.beatT.push({t:T+ms(b),bar:((A+b)%ch.sig)===0,n:(A+b)%ch.sig+1});
   if(LE.beatT.length>900)LE.beatT.splice(0,LE.beatT.length-900);
@@ -1891,7 +1920,7 @@ function leWin(n0,n1){const sc=JSC[LRN.judge]||1,E=LE.exp,last={},a=Math.max(0,n
   for(let i=a;i<n1;i++){const e=E[i];e.w=e.gr?Math.max(20,25*sc):Math.min(90*sc,Math.max(22.5*sc,Math.min(e.g1||1e9,e.g2||1e9)*.5))}}
 function leTick(){if(!LE.on)return;const n0=now(),E=LE.exp,o=LE.o,P=LE.passes[LE.passes.length-1];
   if(o.loop&&!LE.stopReq&&P.end<n0+700){if(o.limit&&P.end-LE.t0>=o.limit)LE.stopReq=true;else lePass(P.end)}
-  while(LE.qi<LE.q.length&&LE.q[LE.qi].t<n0+150){const x=LE.q[LE.qi++];if(x.t<n0-30)continue;if(x.c!==undefined)gvClick(x.t,x.c);else playNote(x.n,x.v,x.t)}
+  while(LE.qi<LE.q.length&&LE.q[LE.qi].t<n0+150){const x=LE.q[LE.qi++];if(x.t<n0-30)continue;if(x.c!==undefined)lClick(x.t,x.c);else if(x.g){const lv=LE.o.guide==='on'?.6:LE.combo<8?.6:LE.combo<20?.3:0;if(lv>0)playNote(x.n,Math.max(1,Math.round(x.v*lv)),x.t)}else playNote(x.n,x.v,x.t)}
   const lim=n0-S.calib-15;
   while(LE.mi<E.length&&E[LE.mi].t+E[LE.mi].w<lim){const e=E[LE.mi++];if(e.j===-1){e.j=3;LE.cnt[3]++;if(!e.gr)LE.combo=0;leBar(e,0);if(!e.gr)LE.fx={t:n0,tier:3,pad:e.pad}}}
   for(const Q of LE.passes){if(Q.done)continue;if(LE.mi>=Q.n1&&lim>Q.end){Q.done=true;if(o.onPass)o.onPass(Q,passStats(Q))}else break}
@@ -1913,13 +1942,13 @@ function leResult(){const E=LE.exp.filter(e=>e.j>=0&&!e.gr),n=E.length,x=LE.cnt[
 function leSaveSession(r){if(r.hits<8)return;const mins=Math.max(.5,Math.round((Date.now()-LE.start)/30000)/2),pads={};for(const p in LE.acc)if(PAD[p]&&p!=='other')pads[p]=LE.acc[p].map(Math.round);
   S.sessions.unshift({d:Date.now(),mins,bpm:String(Math.round(bpmAt(LE.ch,0)*LE.o.speed)),tight:Math.round(r.tight/r.hits*100),hits:r.hits,kind:{game:'Play-along',rud:'Rudiment',routine:'Routine',smart:'Hard bars',beat:'Beat'}[LE.o.mode]||'Play-along',pads});
   S.sessions=S.sessions.slice(0,300);store.set('sessions',S.sessions);renderHistory();checkStreak()}
-function leFinish(abort,silent){if(!LE.on)return;LE.on=false;clearInterval(LE.timer);const o=LE.o,r=leResult();
+function leFinish(abort,silent){if(!LE.on)return;LE.on=false;clearInterval(LE.timer);leStopAu();const o=LE.o,r=leResult();
   if(!abort||r.hits>=8)leSaveSession(r);lockScreen();
   if(silent){leClose();return}
   if(o.onEnd){o.onEnd(r,abort);return}
   if(abort&&r.n<4){leClose();return}
   leResults(r,abort)}
-function leClose(){LE.popped=false;LE.on=false;clearInterval(LE.timer);cancelAnimationFrame(LE.raf);LE.raf=0;$('#lep').hidden=true;document.body.classList.remove('lep-on');if(document.fullscreenElement&&!$('#stage').classList.contains('on'))document.exitFullscreen().catch(()=>{});lockScreen();renderLearn();flushNew()}
+function leClose(){LE.popped=false;LE.on=false;leStopAu();clearInterval(LE.timer);cancelAnimationFrame(LE.raf);LE.raf=0;$('#lep').hidden=true;document.body.classList.remove('lep-on');if(document.fullscreenElement&&!$('#stage').classList.contains('on'))document.exitFullscreen().catch(()=>{});lockScreen();renderLearn();flushNew()}
 addEventListener('popstate',()=>{if(!$('#lep').hidden){LE.popped=true;if(!$('#modal').hidden){modalClose=null;$('#modal').hidden=true}if(LE.on)leFinish(true);else leClose()}});
 $('#lepX').onclick=()=>{if(LE.on)leFinish(true);else leClose()};
 $('#lepView').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;LRN.view=b.dataset.v;lSave();leViewUI()};
@@ -2231,10 +2260,10 @@ function spdStop(){SPD.on=false;SPD.phase='';clearInterval(SPD.timer);$('#spdGo'
 $('#spdDur').onclick=e=>{const b=e.target.closest('[data-d]');if(!b||SPD.on)return;LRN.spdDur=+b.dataset.d;lSave();renderSpd()};
 $('#spdGo').onclick=()=>{if(SPD.on){spdStop();$('#spdBig').textContent='–';$('#spdSub').textContent='Stopped.';return}if(!S.inp&&!S.demo){toast('Connect the kit first');return}
   stopOthers();ensureCtx();Object.assign(SPD,{on:true,phase:'count',hits:[],pad:null,other:0,lock0:PR.drops.lock,echo0:PR.echoes});$('#spdGo').textContent='Stop';$('#spdGo').classList.add('stop');
-  const t0=now()+150,bm=600;for(let i=0;i<3;i++)gvClick(t0+i*bm,1);gvClick(t0+3*bm,2);SPD.t0=t0+3*bm;
+  const t0=now()+150,bm=600;for(let i=0;i<3;i++)lClick(t0+i*bm,1);lClick(t0+3*bm,2);SPD.t0=t0+3*bm;
   clearInterval(SPD.timer);SPD.timer=setInterval(()=>{const t=now();if(SPD.phase==='count'){const n=Math.ceil((SPD.t0-t)/bm);$('#spdBig').textContent=n>0?n:'Go';$('#spdSub').textContent=n>0?'Get ready: one pad, as fast and even as you can':'Go!';if(t>=SPD.t0){SPD.phase='go';if(S.demo)spdDemo()}return}
     const el=t-SPD.t0,left=LRN.spdDur*1000-el,n=SPD.hits.length;$('#spdBig').textContent=n>1?((n-1)/((SPD.hits[n-1].t-SPD.hits[0].t)/1000)).toFixed(1):'0';$('#spdSub').textContent=`hits a second · ${Math.max(0,Math.ceil(left/1000))} s left`;
-    $('#spdRing').style.setProperty('--p',Math.min(1,el/(LRN.spdDur*1000)));if(left<=0){gvClick(now()+20,2);spdEnd()}},50)};
+    $('#spdRing').style.setProperty('--p',Math.min(1,el/(LRN.spdDur*1000)));if(left<=0){lClick(now()+20,2);spdEnd()}},50)};
 function spdDemo(){const end=SPD.t0+LRN.spdDur*1000;let t=SPD.t0+40;while(t<end){const iv=96+rnd(9);t+=iv;if(Math.random()<.025){t+=iv}simHit(38,70+rnd(25),t)}}
 function spdHit(pad,vel,t){if(SPD.phase!=='go'||t<SPD.t0-80)return;if(!SPD.pad)SPD.pad=pad;if(pad!==SPD.pad){SPD.other++;return}SPD.hits.push({t,vel})}
 function spdEnd(){const H=SPD.hits,pad=SPD.pad,lock=PR.on?PR.drops.lock-SPD.lock0:0,echo=PR.echoes-SPD.echo0;spdStop();$('#spdRing').style.setProperty('--p',0);
@@ -2290,7 +2319,7 @@ $('#icGo').onclick=()=>{if(IC.on){icStop();return}if(!S.inp&&!S.demo){toast('Con
   Object.assign(IC,{on:true,bm:60000/S.met.bpm,t0:now()+500,k:0,hits:[],ui:[]});$('#icGo').textContent='Stop';$('#icGo').classList.add('stop');$('#icRes').innerHTML='';
   const N=LRN.ic.n,cyc=IC.A+N;
   IC.timer=setInterval(()=>{const n0=now();while(IC.t0+IC.k*IC.bm<n0+150){const k=IC.k++,ts=IC.t0+k*IC.bm,bar=Math.floor(k/4),pos=bar%cyc,sil=pos>=IC.A;
-      if(!sil)gvClick(ts,k%4===0?2:1);if(S.demo)for(let s=0;s<LRN.ic.grid;s++)simHit(s?42:38,90,ts+s*IC.bm/LRN.ic.grid+rnd(10)+(sil?(pos-IC.A+1)*-6:0));
+      if(!sil)lClick(ts,k%4===0?2:1);if(S.demo)for(let s=0;s<LRN.ic.grid;s++)simHit(s?42:38,90,ts+s*IC.bm/LRN.ic.grid+rnd(10)+(sil?(pos-IC.A+1)*-6:0));
       if(k%4===0){IC.ui.push(setTimeout(()=>{if(!IC.on)return;$('#icState').textContent=sil?'Silent: keep going':'Click on';$('#icStage').classList.toggle('hot',sil);$('#icBar').textContent=sil?`Silent bar ${pos-IC.A+1} of ${N}`:`Bar ${pos+1} of ${IC.A}`;if(pos===0&&bar>0)icRes(false)},Math.max(0,ts-n0)))}
       if(IC.ui.length>30)IC.ui.splice(0,15)}},25)};
 function icHit(t){if(!IC.on)return;const ta=t-S.calib,gm=IC.bm/LRN.ic.grid,idx=Math.round((ta-IC.t0)/gm);if(idx<0)return;const d=ta-(IC.t0+idx*gm);if(Math.abs(d)>gm*.45)return;
@@ -2356,18 +2385,31 @@ function renderPlay(){const u=lvUnlocked(),tot=starTotal();
     (far.length?`<div class="card lvl lock"><h3>Still to come</h3><ul class="plain">${far.map(([n,name,need])=>`<li class="row sb"><span>Level ${n}: ${esc(name)}</span><span class="lbl">${need} stars</span></li>`).join('')}</ul></div>`:'');
   $('#myCh').innerHTML=LCH.list.length?LCH.list.map(c=>`<li><button class="chi" data-ch="${c.id}"><span class="chn">${esc(c.name)}<small>${{mid:'Imported',rec:'From your playing',beat:'Your beat'}[c.src]||'Chart'} · ${Math.round(c.bpm)} BPM · ${Math.floor(c.len/c.sig)} bars</small></span>${LRN.best[c.id]?starsHtml(starsOf(c.id)):''}</button></li>`).join(''):'<li class="empty">Nothing yet.</li>'}
 function chOpen(id){const ch=chartById(id);if(!ch)return;const st={sp:ch.id===(LRN.wkT&&LRN.wkT.id)?1:(LRN.speed1||1)},bars=Math.floor(ch.len/ch.sig),pv=ch.ev.filter(e=>e[0]<ch.sig*2).map(e=>({b:e[0],n:e[1],v:e[2]})),b=LRN.best[id];
-  const ui=()=>{$$('#chSp [data-v]').forEach(x=>x.classList.toggle('on',+x.dataset.v===st.sp));$$('#chVw [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===LRN.view));$$('#chJd [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===LRN.judge));$('#chBpm').textContent=Math.round(ch.bpm*st.sp)};
+  const ui=()=>{$$('#chSp [data-v]').forEach(x=>x.classList.toggle('on',+x.dataset.v===st.sp));$$('#chVw [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===LRN.view));$$('#chJd [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===LRN.judge));$('#chBpm').textContent=Math.round(ch.bpm*st.sp);$$('#chClk [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===LRN.clk));const bk=LRN.bk[id]||{};$$('#chGd [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===LRN.guide));
+    $('#chGdTxt').textContent=bk.s&&LRN.guide!=='on'?'Off while a backing song plays, so you don\'t hear two drummers.':LRN.guide==='smart'?'The module plays the part with you, gets quieter as your streak grows and comes back when you miss. You always hear your own hits.':LRN.guide==='on'?'The module plays the part quietly the whole way through, under your own hits.':'Only your own hits and the click.';
+    $('#chBk').value=bk.s||'';$('#chBkBox').hidden=!bk.s;$('#chOff').value=bk.off||0;$('#chOffOut').textContent=(bk.off||0)+' ms';
+    $('#chBkTxt').textContent=S.songs.length?(bk.s?'The song plays behind the chart, like Guitar Hero. For a Clone Hero song, add its song.ogg in Practice › Song.':'Play one of your songs behind the notes.'):'Add songs in Practice › Song, then pick one here to play behind the notes.';
+    $('#chClkTxt').textContent=LRN.clk==='phone'?'Plays on the phone speaker, or over Bluetooth if the phone is paired with the module.':S.out?'Plays as a drum sound on the module, so you hear it with your drums. Silent? Pick another sound under Practice › Click sound.':'Plays on the module once the kit is connected.'};
   openModal(ch.name,`<p class="lbl"><span id="chBpm"></span> BPM · ${bars} bars${ch.tm?' · tempo changes':''}${ch.from?' · '+esc(ch.from):''}${b?` · best ${Math.round(b.acc*100)}%`:''}</p>
     <div class="sheetbox">${engrave(pv,{sig:ch.sig,bars:Math.min(2,bars),width:Math.max(300,Math.min(600,($('#mBody').clientWidth||360)-4))})}</div>
     <p class="mh">Speed</p><div class="seg s6" id="chSp">${[.6,.7,.8,.9,1,1.1].map(v=>`<button data-a="sp" data-v="${v}">${Math.round(v*100)}%</button>`).join('')}</div>
     <p class="mh">Show</p><div class="seg s2" id="chVw"><button data-a="vw" data-v="hw">Note highway</button><button data-a="vw" data-v="staff">Sheet music</button></div>
     <p class="mh">Timing</p><div class="seg s3" id="chJd"><button data-a="jd" data-v="easy">Relaxed</button><button data-a="jd" data-v="std">Standard</button><button data-a="jd" data-v="hard">Strict</button></div>
     <label class="check"><input type="checkbox" id="chClick"${LRN.click?' checked':''}> Play the click</label>
+    <div class="seg s2" id="chClk" role="group" aria-label="Where the click plays"><button data-a="clk" data-v="mod">In your headphones</button><button data-a="clk" data-v="phone">On the phone</button></div>
+    <p class="lbl" id="chClkTxt" style="margin-top:0"></p>
+    <p class="mh">Hear the drum part</p><div class="seg s3" id="chGd" role="group" aria-label="Hear the drum part"><button data-a="gd" data-v="smart">Smart</button><button data-a="gd" data-v="on">Always</button><button data-a="gd" data-v="off">Off</button></div>
+    <p class="lbl" id="chGdTxt" style="margin-top:0"></p>
+    <p class="mh">Backing song</p><select id="chBk" class="sel w" aria-label="Backing song"><option value="">None</option>${S.songs.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select>
+    <div id="chBkBox"><label class="rg"><span><b>Song start</b><small>Nudge if song and notes drift apart</small></span><input type="range" id="chOff" min="-2000" max="2000" step="10" aria-label="Song start offset"><output id="chOffOut">0 ms</output></label></div>
+    <p class="lbl" id="chBkTxt" style="margin-top:0"></p>
     <div class="row mt"><button class="btn pri" data-a="go">Play</button><button class="btn" data-a="hear">Hear it</button>${['mid','rec','beat'].includes(ch.src)?'<button class="btn" data-a="del">Delete</button>':''}</div>`,null,
-    {sp:x=>{st.sp=+x.dataset.v;ui()},vw:x=>{LRN.view=x.dataset.v;lSave();ui()},jd:x=>{LRN.judge=x.dataset.v;lSave();ui()},
+    {sp:x=>{st.sp=+x.dataset.v;ui()},gd:x=>{LRN.guide=x.dataset.v;lSave();ui()},clk:x=>{LRN.clk=x.dataset.v;lSave();ui();const t0=now()+60;lClick(t0,2);lClick(t0+400,1)},vw:x=>{LRN.view=x.dataset.v;lSave();ui()},jd:x=>{LRN.judge=x.dataset.v;lSave();ui()},
      go:()=>{LRN.click=$('#chClick').checked;LRN.speed1=st.sp;lSave();closeModal();leStart(ch,{speed:st.sp})},
      hear:()=>{const t0=now()+120,bm=60000/(ch.bpm*st.sp);ensureCtx();ch.ev.filter(e=>e[0]<ch.sig*2).forEach(e=>playNote(e[1],e[2],t0+e[0]*bm));if(!S.out)toast('Playing on the phone. Connect the kit to hear it on the module.')},
-     del:()=>{LCH.list=LCH.list.filter(c=>c.id!==id);delete LRN.best[id];chSave();lSave();closeModal();renderLearn();toast('Chart deleted')}});ui()}
+     del:()=>{LCH.list=LCH.list.filter(c=>c.id!==id);delete LRN.best[id];delete LRN.bk[id];chSave();lSave();closeModal();renderLearn();toast('Chart deleted')}});
+  $('#chBk').onchange=e=>{const v=e.target.value;if(v)LRN.bk[id]=Object.assign({},LRN.bk[id]||{},{s:v});else delete LRN.bk[id];lSave();ui()};
+  $('#chOff').oninput=e=>{const b=LRN.bk[id];if(!b)return;b.off=+e.target.value;$('#chOffOut').textContent=b.off+' ms';lSave()};ui()}
 $('#tab-learn').addEventListener('click',e=>{const b=e.target.closest('.chi[data-ch]');if(b&&!b.disabled)chOpen(b.dataset.ch)});
 $('#chFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.arrayBuffer().then(buf=>{const ch=midToChart(buf,f.name);LCH.list.unshift(ch);if(!chSave()){LCH.list.shift();return}renderLearn();toast(`Imported ${ch.ev.length} notes from ${ch.from}`);chOpen(ch.id)}).catch(err=>openModal('Can\'t use that file',`<p>${esc(err&&err.message||'That file couldn\'t be read.')}</p>`))};
 $('#lnSeg').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;LRN.sec=b.dataset.s;lSave();renderLearn()};
