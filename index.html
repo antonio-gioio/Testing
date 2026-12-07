@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#121214">
-<meta name="kp-build" content="2026-12-07 22:38">
+<meta name="kp-build" content="2026-12-07 22:44">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>KitPilot</title>
@@ -752,7 +752,7 @@ function pickPorts(){if(!S.midi)return;const want=store.get('port','');
   setIn(best(S.midi.inputs));S.out=best(S.midi.outputs);listenAll();renderConn();if(S.out&&!PR.on&&store.get('procOn',false))setProc(true);else renderProcUI()}
 function listenAll(){for(const q of S.midi.inputs.values()){if(q===S.inp)continue;q.onmidimessage=e=>{const d=e.data;if(d[0]===0xF8||d[0]===0xFE)return;logMsg(d,'in',q.name);const st=d[0]&0xF0;if(S.probeLog&&st!==0x90&&st!==0x80){S.probeLog.push(hex(d)+'  '+decode(d)+'  ['+q.name+']');const n=$('#lrnN');if(n)n.textContent=S.probeLog.length+' messages'}}}}
 function setIn(p){if(S.inp&&S.inp!==p)S.inp.onmidimessage=null;S.inp=p;if(p)p.onmidimessage=onMsg}
-function setDemo(on){S.demo=on;renderConn();toast(on?'Demo kit on: tap the pads to play':'Demo kit off')}
+function setDemo(on){S.demo=on;renderConn();toast(on?'Demo kit on: KitPilot plays the songs for you. Nothing in demo counts toward your progress.':'Demo kit off')}
 function openConn(){
   const ins=S.midi?[...S.midi.inputs.values()]:[],outs=S.midi?[...S.midi.outputs.values()]:[];
   const opt=(a,sel)=>a.length?a.map(p=>`<option value="${esc(p.id)}"${sel&&sel.id===p.id?' selected':''}>${esc(p.name)}</option>`).join(''):'<option value="">None found</option>';
@@ -1168,7 +1168,7 @@ function setRate(r){const el=song.el,m=song.meta;if(!el)return;el.preservesPitch
 function snapBar(t){const m=song.meta,bar=60/m.bpm*S.met.sig;return Math.max(0,Math.min(m.dur||t,m.phase+Math.round((t-m.phase)/bar)*bar))}
 function onSongPause(){clearInterval(song.timer);cancelAnimationFrame(song.raf);song.raf=0;
   if(tm.n>=8&&song.t0&&song.meta){const mins=Math.max(1,Math.round((Date.now()-song.t0)/60000)),tight=Math.round(tm.tight/tm.n*100);
-    S.sessions.unshift({d:Date.now(),mins,bpm:'Song '+Math.round(song.meta.bpm*(song.el?song.el.playbackRate:1)),tight,hits:tm.n,pads:padSum(tm.pads)});S.sessions=S.sessions.slice(0,300);store.set('sessions',S.sessions);renderHistory()}
+    S.demo||S.sessions.unshift({d:Date.now(),mins,bpm:'Song '+Math.round(song.meta.bpm*(song.el?song.el.playbackRate:1)),tight,hits:tm.n,pads:padSum(tm.pads)});S.sessions=S.sessions.slice(0,300);store.set('sessions',S.sessions);renderHistory()}
   song.t0=0;lockScreen();renderSong()}
 function songFrame(){renderPos();drawWave();if(song.el&&!song.el.paused)song.raf=requestAnimationFrame(songFrame)}
 function songTick(){const el=song.el,m=song.meta;if(!el||el.paused||!m)return;const r=el.playbackRate,cur=el.currentTime;
@@ -1242,7 +1242,7 @@ function renderTiming(){
   $('#padTable tbody').innerHTML=rows.map(([p,P])=>{const m=P.v.reduce((a,b)=>a+b,0)/P.v.length,sd=Math.sqrt(P.v.reduce((a,b)=>a+(b-m)**2,0)/P.v.length),cv=sd/m;
     return `<tr><td>${PAD[p].name}</td><td>${P.n}</td><td>${sgn(P.sum/P.n)} ms</td><td>${P.n<4?'–':cv<.1?'<span class="good">Even</span>':cv<.2?'OK':'<span class="bad">Uneven</span>'}</td></tr>`}).join('')}
 function saveSession(){if(tm.n<8)return;const mins=Math.max(1,Math.round((Date.now()-met.t0)/60000)),tight=Math.round(tm.tight/tm.n*100);
-  S.sessions.unshift({d:Date.now(),mins,bpm:met.b0===S.met.bpm?String(S.met.bpm):met.b0+'→'+S.met.bpm,tight,hits:tm.n,pads:padSum(tm.pads)});S.sessions=S.sessions.slice(0,300);store.set('sessions',S.sessions);renderHistory();
+  S.demo||S.sessions.unshift({d:Date.now(),mins,bpm:met.b0===S.met.bpm?String(S.met.bpm):met.b0+'→'+S.met.bpm,tight,hits:tm.n,pads:padSum(tm.pads)});S.sessions=S.sessions.slice(0,300);store.set('sessions',S.sessions);renderHistory();
   toast(`Saved: ${mins} min, ${tight}% tight`)}
 const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function streak(){const days=new Set(S.sessions.map(s=>dayKey(s.d)));let n=0;const d=new Date();if(!days.has(dayKey(d)))d.setDate(d.getDate()-1);while(days.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}return n}
@@ -1260,7 +1260,7 @@ function calHit(t){let g=null,d=1e9;for(const x of met.grid){const dd=t-x.t;if(M
   if(!g||g.i<4||Math.abs(d)>300)return;cal.offs.push(d);const el=$('#calN');if(el)el.textContent=cal.offs.length+' hits'}
 function endCal(done){if(!cal.on)return;cal.on=false;clearInterval(cal.timer);stopMet(false);Object.assign(S.met,cal.saved);renderMetUI();if(!done)return;
   if(cal.offs.length<6){openModal('Not enough hits','<p>KitPilot only caught '+cal.offs.length+' hits on the click. Try again and hit the snare on every click.</p>',null);return}
-  S.calib=Math.round(median(cal.offs));store.set('calib',S.calib);renderCalib();
+  if(S.demo){openModal('Demo kit','<p>That was the demo kit playing, so your calibration wasn\'t changed. Run it again with your kit connected.</p>');return}S.calib=Math.round(median(cal.offs));store.set('calib',S.calib);renderCalib();
   openModal('Calibrated',`<p>Your setup adds about <b>${S.calib} ms</b> between the click and your hit reaching the phone. KitPilot now subtracts that from every timing number.</p><p class="lbl">Calibrate again if you switch between the phone speaker and Bluetooth.</p>`,null)}
 
 /* ---------- trigger check ---------- */
@@ -1630,7 +1630,7 @@ function gvStart(){if(!S.out){toast(S.demo?'The trainers need the real kit: the 
   Object.assign(gv,{on:true,G:gvG(),bm:60000/S.met.bpm,t0:now()+400,k:0,hits:[],rounds:[],acc:{},start:Date.now(),sc:{n:0,tight:0},landed:0});gv.ui.forEach(clearTimeout);gv.ui=[];
   clearInterval(gv.timer);gv.timer=setInterval(gvSched,25);gvSched();renderGv();renderGvRes();lockScreen()}
 function gvStop(save){if(!gv.on)return;gv.on=false;clearInterval(gv.timer);gv.ui.forEach(clearTimeout);gv.ui=[];
-  if(save&&gv.sc.n>=8){const mins=Math.max(1,Math.round((Date.now()-gv.start)/60000));S.sessions.unshift({d:Date.now(),mins,bpm:String(S.met.bpm),tight:Math.round(gv.sc.tight/gv.sc.n*100),hits:gv.sc.n,kind:gv.mode==='fill'?'Fills':'Copy',pads:gv.acc});
+  if(save&&gv.sc.n>=8){const mins=Math.max(1,Math.round((Date.now()-gv.start)/60000));S.demo||S.sessions.unshift({d:Date.now(),mins,bpm:String(S.met.bpm),tight:Math.round(gv.sc.tight/gv.sc.n*100),hits:gv.sc.n,kind:gv.mode==='fill'?'Fills':'Copy',pads:gv.acc});
     S.sessions=S.sessions.slice(0,300);store.set('sessions',S.sessions);renderHistory();renderStats();toast(`Saved: ${mins} min of ${gv.mode==='fill'?'fills':'copying'}`)}
   const st=$('#gvStage');st.classList.remove('hot');$('#gvRole').textContent='Stopped';$('#gvStep').textContent=gv.rounds.length?gv.rounds.length+' rounds':'Press Start';renderGv();lockScreen()}
 function renderGv(){$$('#gvSeg [data-g]').forEach(b=>b.classList.toggle('on',b.dataset.g===gv.mode));$('#gvFillOpts').hidden=gv.mode!=='fill';$('#gvCopyOpts').hidden=gv.mode!=='copy';
@@ -1788,8 +1788,8 @@ const BADGES=[
   ['routine5','Daily habit','Finish the daily routine on 5 days.'],['week','Weekly winner','Complete a weekly challenge.'],
   ['dyn','Volume control','3 stars on a dynamics drill.'],['ind','Independent limbs','Play every pattern in an independence set cleanly.'],['review10','Long memory','Pass 10 reviews.'],['beat','Composer','Share a beat you built.'],['sheet','Transcriber','Turn your own playing into sheet music.'],['fills10','Fill lander','Land 10 fills in the fill trainer.']];
 const LNEW=[];
-function award(n){if(!(n>0))return 0;const a=lvlOf(LRN.xp);LRN.xp+=Math.round(n);lSave();const b=lvlOf(LRN.xp);if(b>a)LNEW.push('Level '+b);renderLvl();return Math.round(n)}
-function badge(id){if(LRN.badges[id])return false;const B=BADGES.find(x=>x[0]===id);if(!B)return false;LRN.badges[id]=Date.now();LRN.xp+=50;lSave();LNEW.push('Badge: '+B[1]);if(!LE.on&&$('#modal').hidden)flushNew();renderLvl();return true}
+function award(n){if(!(n>0)||S.demo)return 0;const a=lvlOf(LRN.xp);LRN.xp+=Math.round(n);lSave();const b=lvlOf(LRN.xp);if(b>a)LNEW.push('Level '+b);renderLvl();return Math.round(n)}
+function badge(id){if(S.demo||LRN.badges[id])return false;const B=BADGES.find(x=>x[0]===id);if(!B)return false;LRN.badges[id]=Date.now();LRN.xp+=50;lSave();LNEW.push('Badge: '+B[1]);if(!LE.on&&$('#modal').hidden)flushNew();renderLvl();return true}
 function flushNew(){if(!LNEW.length)return'';const s=LNEW.splice(0).join(' · ');toast(s);return s}
 function learnFill(){LRN.fills=(LRN.fills||0)+1;lSave();if(LRN.fills>=10)badge('fills10')}
 function checkStreak(){if(streak()>=7)badge('streak7')}
@@ -1973,7 +1973,7 @@ function leResult(){const E=LE.exp.filter(e=>e.j>=0&&!e.gr),n=E.length,x=LE.cnt[
   const mean=hn?H.reduce((a,e)=>a+e.d,0)/hn:0,sd=hn?Math.sqrt(Math.max(0,H.reduce((a,e)=>a+e.d*e.d,0)/hn-mean*mean)):0,c=[0,0,0,0];E.forEach(e=>c[e.j]++);
   return{n,x,pts,acc,tacc,dyn,dz:LE.dyn.z,stars:acc>=.92?3:acc>=.8?2:acc>=.6?1:0,mean,sd,cnt:c,maxc:LE.maxc,hits:hn,tight:H.filter(e=>Math.abs(e.d)<=15).length,full:!LE.o.region&&!LE.o.loop&&LE.o.speed>=.999,hatW:LE.hatW}}
 function leSaveSession(r){if(r.hits<8)return;const mins=Math.max(.5,Math.round((Date.now()-LE.start)/30000)/2),pads={};for(const p in LE.acc)if(PAD[p]&&p!=='other')pads[p]=LE.acc[p].map(Math.round);
-  S.sessions.unshift({d:Date.now(),mins,bpm:String(Math.round(bpmAt(LE.ch,0)*LE.o.speed)),tight:Math.round(r.tight/r.hits*100),hits:r.hits,kind:{game:'Play-along',rud:'Rudiment',routine:'Routine',smart:'Hard bars',beat:'Beat'}[LE.o.mode]||'Play-along',pads});
+  S.demo||S.sessions.unshift({d:Date.now(),mins,bpm:String(Math.round(bpmAt(LE.ch,0)*LE.o.speed)),tight:Math.round(r.tight/r.hits*100),hits:r.hits,kind:{game:'Play-along',rud:'Rudiment',routine:'Routine',smart:'Hard bars',beat:'Beat'}[LE.o.mode]||'Play-along',pads});
   S.sessions=S.sessions.slice(0,300);store.set('sessions',S.sessions);renderHistory();checkStreak()}
 function leFinish(abort,silent){if(!LE.on)return;LE.on=false;clearInterval(LE.timer);leStopAu();const o=LE.o,r=leResult();
   if(!abort||r.hits>=8)leSaveSession(r);lockScreen();
@@ -2059,7 +2059,7 @@ function padTable(){const rows=Object.entries(LE.acc).filter(([p])=>PAD[p]).sort
   const miss={};LE.exp.forEach(e=>{if(e.j===3&&!e.gr)miss[e.pad]=(miss[e.pad]||0)+1});
   return `<table class="pt"><thead><tr><th>Pad</th><th>Hit</th><th>Timing</th></tr></thead><tbody>${rows.map(([p,A])=>{const m=A[1]/A[0],sd=Math.sqrt(Math.max(0,A[2]/A[0]-m*m));return `<tr><td>${PAD[p].name}</td><td>${A[0]}${miss[p]?` <span class="bad">· ${miss[p]} missed</span>`:''}</td><td>${sgn(Math.round(m))} ms ±${Math.round(sd)}</td></tr>`}).join('')}</tbody></table>`}
 function leResults(r,abort){const ch=LE.ch,o=LE.o;let xp=0,note='';
-  const prev=LRN.best[ch.id],full=r.full&&!abort&&o.mode!=='smart';
+  const prev=LRN.best[ch.id],full=r.full&&!abort&&o.mode!=='smart'&&!S.demo;
   if(full){if(!prev||r.acc>prev.acc)LRN.best[ch.id]={acc:+r.acc.toFixed(3),stars:Math.max(r.stars,prev?prev.stars:0),d:Date.now()};else if(r.stars>prev.stars)prev.stars=r.stars;
     xp+=award(Math.max(0,r.stars-(prev?prev.stars:0))*25);badge('first');
     if(r.stars>=3){badge('star3');if(ch.six)badge('sixteen');if(ch.id==='funk'||ch.id==='funkf')badge('ghost');if(ch.feet)badge('feet');if(LRN.view==='staff')badge('reader')}
@@ -2067,6 +2067,7 @@ function leResults(r,abort){const ch=LE.ch,o=LE.o;let xp=0,note='';
     if(r.acc>=.9&&Math.abs(r.mean)<=5&&r.n>=40)badge('pocket');if(lvUnlocked()>=6)badge('alllv');
     const W=wkInfo();if(W.ch&&W.ch.id===ch.id&&!W.done&&r.stars>=W.target){LRN.weeks[W.wn]=1;xp+=award(150);badge('week');note='Weekly challenge done. '}}
   else if(!abort&&o.speed<1&&!o.region)note=`Practice speed (${Math.round(o.speed*100)}%): stars count at full speed. `;
+  if(S.demo&&!abort)note='Demo kit: KitPilot played this for you, so it doesn\'t count toward your stars, XP or reviews. Connect your kit to play it yourself. ';
   const rv=full&&!ch.dyn?revAfter(ch.id,r):null;
   xp+=award(Math.round(r.pts/60));lSave();
   const hb=!abort?hardBars():null,news=LNEW.splice(0);
@@ -2268,8 +2269,8 @@ function rudLive(){const R=RUD.R,tk=R.t.split(' '),E=LE.exp,t=now()-S.calib;let 
 function rudStats(){const o=RUD.offs,n=o.length,m=n?o.reduce((a,b)=>a+b,0)/n:0,sd=n?Math.sqrt(o.reduce((a,b)=>a+(b-m)**2,0)/n):0,cv=a=>{if(a.length<3)return null;const mm=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-mm)**2,0)/a.length)/mm},avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,tc=cv(RUD.tv);
   return{sd,m,even:tc===null?null:Math.max(0,Math.round(100*(1-tc))),contrast:RUD.av.length&&RUD.tv.length?avg(RUD.av)/avg(RUD.tv):null}}
 function rudDone(abort){const R=RUD.R,st=rudStats(),done=RUD.clean>=RUD.target,top=Math.round(RUD.top);
-  const rec=LRN.rud[R.id]||{best:0,bpm:0};if(RUD.clean>rec.best)rec.best=RUD.clean;if(RUD.clean>=20)rec.bpm=Math.max(rec.bpm||0,LRN.rudSfs?top:RUD.base);LRN.rud[R.id]=rec;
-  if(RUD.clean>0){LRN.cleanRud[R.id]=1}const xp=award(RUD.clean);if(RUD.clean>=50)badge('rud50');if(Object.keys(LRN.cleanRud).length>=5)badge('rud5');if(RUD.clean>=20&&(LRN.rudSfs?top:RUD.base)>=100)badge('rud100');lSave();
+  const rec=LRN.rud[R.id]||{best:0,bpm:0};if(RUD.clean>rec.best)rec.best=RUD.clean;if(RUD.clean>=20)rec.bpm=Math.max(rec.bpm||0,LRN.rudSfs?top:RUD.base);if(!S.demo)LRN.rud[R.id]=rec;
+  if(RUD.clean>0&&!S.demo){LRN.cleanRud[R.id]=1}const xp=award(RUD.clean);if(RUD.clean>=50)badge('rud50');if(Object.keys(LRN.cleanRud).length>=5)badge('rud5');if(RUD.clean>=20&&(LRN.rudSfs?top:RUD.base)>=100)badge('rud100');lSave();
   const i=RUDS.indexOf(R),nx=RUDS[(i+1)%RUDS.length],news=LNEW.splice(0);
   openModal(done?'Done: '+R.name:'Stopped',`<div class="rbig"><span class="num">${RUD.clean}</span><span class="lbl">clean reps${RUD.reps>RUD.clean?` of ${RUD.reps}`:''}</span></div>
     <div class="stats three"><div><span class="num">±${Math.round(st.sd)}</span><span class="lbl">ms timing spread</span></div><div><span class="num">${st.even===null?'–':st.even+'%'}</span><span class="lbl">even taps</span></div><div><span class="num">${st.contrast===null?'–':st.contrast.toFixed(1)+'×'}</span><span class="lbl">accent vs tap</span></div></div>
@@ -2383,7 +2384,7 @@ function rtOrder(){return LRN.rt2?[0,1,2,0,1,2]:[0,1,2]}
 function rtNextSeg(){const day=rtDay(),o=rtOrder(),seen=[0,0,0];for(let j=0;j<o.length;j++){const b=o[j];seen[b]++;if(day.s[b]<180*seen[b]-5)return j}return -1}
 function rtStart(){const j=rtNextSeg();if(j<0){const d=rtDay();d.s=[0,0,0];d.done=false;lSave();rtSeg(0);return}rtSeg(j)}
 function rtSeg(j){const o=rtOrder(),b=o[j],day=rtDay(),plan=RT.plan=rtPlan(),B=plan[b],seen=o.slice(0,j+1).filter(x=>x===b).length,left=Math.max(20,180*seen-day.s[b]);RT.on=true;
-  const end=(r,abort)=>{const secs=Math.max(0,Math.min(left+5,(now()-LE.t0)/1000));day.s[b]=Math.round(day.s[b]+secs);if(B.rev&&r&&r.n>=12){const v=revAfter(B.ch.id,r,true);if(v)toast(revTxt(v))}lSave();rtAfter(j,abort)};
+  const end=(r,abort)=>{const secs=Math.max(0,Math.min(left+5,(now()-LE.t0)/1000));if(!S.demo)day.s[b]=Math.round(day.s[b]+secs);if(B.rev&&r&&r.n>=12){const v=revAfter(B.ch.id,r,true);if(v)toast(revTxt(v))}lSave();rtAfter(j,abort)};
   const sub=`${B.sub} · part ${j+1} of ${o.length}`;
   if(B.k==='rud')rudStart(B.R.id,{limit:left*1000,onEnd:end});else leStart(B.ch,{mode:'routine',loop:true,limit:left*1000,title:B.name,sub,onEnd:end});
   $('#lepSub').textContent=sub}
@@ -2392,7 +2393,7 @@ function rtAfter(j,abort){const o=rtOrder(),day=rtDay();renderToday();
   if(j+1<o.length){const nx=RT.plan[o[j+1]];let n=6;openModal('Next up',`<h2 class="dpad">${esc(nx.name)}</h2><p class="lbl">${esc(nx.sub)} · 3 minutes</p><p class="num" id="rtN" style="font-size:56px;line-height:1;margin:8px 0">${n}</p><div class="row"><button class="btn pri" data-a="go">Start now</button><button class="btn" data-a="stop">Stop for today</button></div>`,
       ()=>{clearInterval(RT.t);if(!LE.on)leClose()},{go:()=>{clearInterval(RT.t);modalClose=null;$('#modal').hidden=true;rtSeg(j+1)},stop:()=>{RT.on=false;closeModal()}});
     clearInterval(RT.t);RT.t=setInterval(()=>{n--;const el=$('#rtN');if(!el){clearInterval(RT.t);return}el.textContent=n;if(n<=0){clearInterval(RT.t);modalClose=null;$('#modal').hidden=true;rtSeg(j+1)}},1000);return}
-  RT.on=false;const first=!day.done;day.done=true;const xp=first?award(60):0;const nd=Object.values(LRN.days).filter(d=>d.done).length;if(nd>=5)badge('routine5');checkStreak();lSave();const news=LNEW.splice(0);
+  RT.on=false;const first=!day.done&&!S.demo;if(!S.demo)day.done=true;const xp=first?award(60):0;const nd=Object.values(LRN.days).filter(d=>d.done).length;if(nd>=5)badge('routine5');checkStreak();lSave();const news=LNEW.splice(0);
   openModal('Today\'s routine is done',`<p>${o.length*3} minutes, switching between three different things. That mix is what makes practice stick.</p><p class="xpline">${xp?'+'+xp+' XP':''}${news.length?' · '+esc(news.join(' · ')):''}</p><p class="lbl">${streak()} day streak.</p>`,()=>{if(!LE.on)leClose()});renderToday()}
 const rtDone=()=>{const d=rtDay();return Math.round(d.s.reduce((a,b)=>a+b,0)/60)};
 const ring=(p,lab,sub)=>{const r=24,c=2*Math.PI*r;return `<div class="ring"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="${r}" class="rbg"/>${p>0?`<circle cx="30" cy="30" r="${r}" class="rfg" stroke-dasharray="${(c*Math.min(1,p)).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 30 30)"/>`:''}${p>=1?'<path d="M21 30l6 6 12-12" class="rok"/>':''}</svg><b>${esc(lab)}</b><span class="lbl">${esc(sub)}</span></div>`};
@@ -2525,7 +2526,7 @@ function dcUI(){const st=DC.step;if(st>1){dcDone();return}const n=DC.v[st].lengt
 function dcHit(pad,vel){if(pad!=='snare')return;const a=DC.v[DC.step];if(!a||a.length>=4)return;a.push(vel);if(a.length>=4){DC.step++;setTimeout(()=>{if(DC.on)dcUI()},300)}else dcUI()}
 function dcDone(){const s=median(DC.v[0]),L=median(DC.v[1]);DC.on=false;
   if(L-s<20){openModal('Set my zones',`<p>Your quiet hits (${Math.round(s)}) and loud hits (${Math.round(L)}) were too close together for three zones. Try again with a bigger difference. If your loud hits never get above about 90, the snare's sensitivity on the module may be set low.</p>`);return}
-  LRN.dz={g:Math.round(s+(L-s)*.3),a:Math.round(s+(L-s)*.72)};lSave();closeModal();renderDyn();toast(`Zones set: ghost up to ${LRN.dz.g}, accent from ${LRN.dz.a}`)}
+  if(S.demo){closeModal();toast('Demo kit: zones not saved. Run this with your kit to set your own.');return}LRN.dz={g:Math.round(s+(L-s)*.3),a:Math.round(s+(L-s)*.72)};lSave();closeModal();renderDyn();toast(`Zones set: ghost up to ${LRN.dz.g}, accent from ${LRN.dz.a}`)}
 function renderDyn(){if(!$('#dynList'))return;const z=dzOf();
   $('#dynInfo').textContent=LRN.dz?`Fitted to your hits: ghost up to ${z.g}, accent from ${z.a}.`:`Standard zones: ghost up to ${z.g}, accent from ${z.a}. Set my zones fits them to how you play.`;
   $('#dynList').innerHTML=DYN.map(c=>`<li><button class="chi" data-ch="${c.id}"><span class="chn">${esc(c.name)}<small>${c.bpm} BPM${LRN.best[c.id]?' · best '+Math.round(LRN.best[c.id].acc*100)+'%':''}</small></span>${starsHtml(starsOf(c.id))}</button></li>`).join('');renderDynM()}
@@ -2550,8 +2551,8 @@ function indStart(id){const D=INDS.find(x=>x.id===id);if(!D)return;let idx=(LRN.
   leStart(indChart(D,idx),{mode:'ind',loop:true,title:D.name,sub:sub(),
     onPass:(P,s)=>{if(P.tag!==idx)return;if(!s.clean){if(clean)leMsg('Not clean. Two in a row to move on.');clean=0;return}clean++;cleanBars++;
       if(clean<2){leMsg('Clean. Once more.');return}
-      if(idx+1>=D.pats.length){LRN.ind[id]=D.pats.length;lSave();leMsg('Every pattern clean!');LE.stopReq=true;return}
-      idx++;clean=0;LRN.ind[id]=Math.max(LRN.ind[id]||0,idx);lSave();const nc=indChart(D,idx);LE.ch.ev=nc.ev;LE.ch.pat=idx;leMsg(`Next: pattern ${idx+1} of ${D.pats.length}, after this bar`);$('#lepSub').textContent=sub()},
+      if(idx+1>=D.pats.length){if(!S.demo)LRN.ind[id]=D.pats.length;lSave();leMsg('Every pattern clean!');LE.stopReq=true;return}
+      idx++;clean=0;if(!S.demo)LRN.ind[id]=Math.max(LRN.ind[id]||0,idx);lSave();const nc=indChart(D,idx);LE.ch.ev=nc.ev;LE.ch.pat=idx;leMsg(`Next: pattern ${idx+1} of ${D.pats.length}, after this bar`);$('#lepSub').textContent=sub()},
     onEnd:(r,abort)=>{const done=(LRN.ind[id]||0)>=D.pats.length,xp=award(cleanBars*2+(done?60:0));if(done)badge('ind');lSave();const news=LNEW.splice(0);
       openModal(done?'Set complete':'Stopped',`<p>${done?`You played every pattern in ${esc(D.name)} cleanly. Try it again faster.`:`You reached pattern ${idx+1} of ${D.pats.length}. KitPilot starts you there next time.`}</p><p class="xpline">+${xp} XP${news.length?' · '+esc(news.join(' · ')):''}</p>
         <div class="row mt"><button class="btn pri" data-a="go">${done?'Play it again':'Carry on'}</button><button class="btn" data-a="done">Done</button></div>`,()=>{if(!LE.on)leClose()},{go:()=>{closeModal();indStart(id)},done:()=>closeModal()})}})}
@@ -2567,7 +2568,7 @@ holdBtn($('#indDown'),()=>{LRN.indBpm=Math.max(40,LRN.indBpm-1);lSave();$('#indB
 const REVI=[1,3,7,14,30];
 function revOk(id){return!!chartById(id)&&!/^(drill|ind|rud)-/.test(id)}
 function revDue(){const d=dayNo();return Object.entries(LRN.rev).filter(([id,R])=>R&&R.due<=d&&revOk(id)).sort((a,b)=>a[1].due-b[1].due).map(([id])=>id)}
-function revAfter(id,r,force){if(!revOk(id))return null;const d=dayNo(),R=LRN.rev[id];
+function revAfter(id,r,force){if(S.demo||!revOk(id))return null;const d=dayNo(),R=LRN.rev[id];
   if(!R){if(r.stars>=2||(force&&r.acc>=.8)){LRN.rev[id]={b:0,due:d+1,last:d};lSave();return{st:'new',days:1}}return null}
   if(R.due>d&&!force)return null;const ok=r.acc>=.8;
   if(ok){R.b=Math.min(REVI.length-1,R.b+1);R.due=d+REVI[R.b];LRN.revDone=(LRN.revDone||0)+1;if(LRN.revDone>=10)badge('review10')}else{R.b=0;R.due=d+1}
