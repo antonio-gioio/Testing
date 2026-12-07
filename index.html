@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#121214">
-<meta name="kp-build" content="2026-12-07 23:02">
+<meta name="kp-build" content="2026-12-07 23:17">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>KitPilot</title>
@@ -2432,7 +2432,7 @@ function renderPlay(){const u=lvUnlocked(),tot=starTotal();
 function chOpen(id){const ch=chartById(id);if(!ch)return;const st={sp:ch.id===(LRN.wkT&&LRN.wkT.id)?1:(LRN.speed1||1)},bars=Math.floor(ch.len/ch.sig),pv=ch.ev.filter(e=>e[0]<ch.sig*2).map(e=>({b:e[0],n:e[1],v:e[2]})),b=LRN.best[id];
   const ui=()=>{$$('#chSp [data-v]').forEach(x=>x.classList.toggle('on',+x.dataset.v===st.sp));$$('#chVw [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===LRN.view));$$('#chJd [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===LRN.judge));$('#chBpm').textContent=Math.round(ch.bpm*st.sp);$$('#chClk [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===LRN.clk));const bk=LRN.bk[id]||{};$$('#chGd [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===LRN.guide));
     $('#chGdTxt').textContent=bk.s&&LRN.guide!=='on'&&!(S.songs.find(x=>x.id===bk.s)||{}).noDr?'Off while a backing song plays, so you don\'t hear two drummers.':LRN.guide==='smart'?'The module plays the part with you, gets quieter as your streak grows and comes back when you miss. You always hear your own hits.':LRN.guide==='on'?'The module plays the part quietly the whole way through, under your own hits.':'Only your own hits and the click.';
-    $('#chBk').value=bk.s||'';$('#chBkBox').hidden=!bk.s;$('#chOff').value=bk.off||0;$('#chOffOut').textContent=(bk.off||0)+' ms';
+    $('#chBk').value=bk.s||'';$('#chBkBox').hidden=!bk.s;$('#chOff').value=bk.off||0;$('#chOffOut').textContent=(bk.off||0)+' ms';syncUi(bk,ch);
     $('#chBkTxt').textContent=S.songs.some(m=>!m.yt)?(bk.s?'The song plays behind the notes, like Guitar Hero.':'Play one of your song files behind the notes. YouTube videos can\'t be used here.'):'Add song files in Practice › Song, then pick one here to play behind the notes.';
     $('#chClkTxt').textContent=LRN.clk==='phone'?'Your metronome sound from Practice › Click sound, played by the phone. To hear it in your drum headphones, pair the phone with the module over Bluetooth and run the Sync test once.':'One of your kit\'s drum sounds, played by the module: no delay and always in your headphones, but it sounds like a drum. Pick which one under Practice › Click sound.'};
   openModal(ch.name,`<p class="lbl"><span id="chBpm"></span> BPM · ${bars} bars${ch.tm?' · tempo changes':''}${ch.from?' · '+esc(ch.from):''}${b?` · best ${Math.round(b.acc*100)}%`:''}</p>
@@ -2446,10 +2446,10 @@ function chOpen(id){const ch=chartById(id);if(!ch)return;const st={sp:ch.id===(L
     <p class="mh">Hear the drum part</p><div class="seg s3" id="chGd" role="group" aria-label="Hear the drum part"><button data-a="gd" data-v="smart">Smart</button><button data-a="gd" data-v="on">Always</button><button data-a="gd" data-v="off">Off</button></div>
     <p class="lbl" id="chGdTxt" style="margin-top:0"></p>
     <p class="mh">Backing song</p><select id="chBk" class="sel w" aria-label="Backing song"><option value="">None</option>${S.songs.filter(m=>!m.yt).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select>
-    <div id="chBkBox"><label class="rg"><span><b>Song start</b><small>Nudge if song and notes drift apart</small></span><input type="range" id="chOff" min="-2000" max="2000" step="10" aria-label="Song start offset"><output id="chOffOut">0 ms</output></label></div>
+    <div id="chBkBox"><label class="rg"><span><b>Song start</b><small>Nudge if song and notes drift apart</small></span><input type="range" id="chOff" min="-2000" max="2000" step="10" aria-label="Song start offset"><output id="chOffOut">0 ms</output></label><p class="lbl" id="chSyncTxt" style="margin:0 0 8px" hidden></p><button class="btn sm" data-a="sync" id="chSyncBtn" hidden>Check sync</button></div>
     <p class="lbl" id="chBkTxt" style="margin-top:0"></p>
     <div class="row mt"><button class="btn pri" data-a="go">Play</button><button class="btn" data-a="hear">Hear it</button>${['mid','rec','beat'].includes(ch.src)?'<button class="btn" data-a="del">Delete</button>':''}</div>`,null,
-    {sp:x=>{st.sp=+x.dataset.v;ui()},gd:x=>{LRN.guide=x.dataset.v;lSave();ui()},clk:x=>{LRN.clk=x.dataset.v;lSave();ui();const t0=now()+60;lClick(t0,2);lClick(t0+400,1)},vw:x=>{LRN.view=x.dataset.v;lSave();ui()},jd:x=>{LRN.judge=x.dataset.v;lSave();ui()},
+    {sp:x=>{st.sp=+x.dataset.v;ui()},gd:x=>{LRN.guide=x.dataset.v;lSave();ui()},clk:x=>{LRN.clk=x.dataset.v;lSave();ui();const t0=now()+60;lClick(t0,2);lClick(t0+400,1)},vw:x=>{LRN.view=x.dataset.v;lSave();ui()},jd:x=>{LRN.judge=x.dataset.v;lSave();ui()},sync:()=>syncRun(ch,ui),
      go:()=>{LRN.click=$('#chClick').checked;LRN.speed1=st.sp;lSave();closeModal();leStart(ch,{speed:st.sp})},
      hear:()=>{const t0=now()+120,bm=60000/(ch.bpm*st.sp);ensureCtx();ch.ev.filter(e=>e[0]<ch.sig*2).forEach(e=>playNote(e[1],e[2],t0+e[0]*bm));if(!S.out)toast('Playing on the phone. Connect the kit to hear it on the module.')},
      del:()=>{LCH.list=LCH.list.filter(c=>c.id!==id);delete LRN.best[id];delete LRN.bk[id];chSave();lSave();closeModal();renderLearn();toast('Chart deleted')}});
@@ -2911,13 +2911,17 @@ async function chImportGroup(G){const F=G.files;impMsg('Reading the notes…');
   if(Object.keys(stems).some(k=>/^drums_\d$/.test(k)))delete stems.drums;if(Object.keys(stems).some(k=>/^vocals_\d$/.test(k)))delete stems.vocals;
   const dk=Object.keys(stems).filter(k=>k.startsWith('drums')),ok=Object.keys(stems).filter(k=>!k.startsWith('drums'));let use=Object.keys(stems),noDr=false;
   if(dk.length&&ok.length){const c=await chAsk();if(c==null)return;noDr=c==='no';if(noDr)use=ok;openModal('Adding the song','<p id="impMsg" class="lbl"></p>')}
+  // Listen for the drums (their own track if the song has one, otherwise the whole mix) and line the music up with the notes.
+  let chk=null,off=0;
+  if(use.length||dk.length){impMsg('Checking that the music lines up with the notes…');try{const env=await onsetEnv(await Promise.all((dk.length?dk:use).map(k=>stems[k].blob())));chk=env&&syncFind(ch,env,ch.shift||0)}catch(e){chk=null}
+    if(chk&&chk.ok)off=Math.max(-2000,Math.min(2000,chk.ms))}
   let sid=null;
   if(use.length){impMsg(use.length>1?'Mixing the music…':'Reading the music…');const r=await chAudio(use.map(k=>stems[k]),impMsg);sid='s'+Date.now();
     try{await idb.put({id:sid,blob:r.blob})}catch(e){throw new Error('The phone has no room to store this song. Remove a few songs in Practice › Song and try again.')}
-    const beat=60/ch.bpm,base=ch.shift||0;S.songs.unshift({id:sid,name:ch.name+(noDr?' (no drums)':''),bpm:ch.bpm,phase:+(((base%beat)+beat)%beat).toFixed(4),peaks:r.peaks,dur:r.dur,A:null,B:null,loop:false,rate:1,vol:1,noDr:noDr});saveSongs()}
+    const beat=60/ch.bpm,base=(ch.shift||0)+off/1000;S.songs.unshift({id:sid,name:ch.name+(noDr?' (no drums)':''),bpm:ch.bpm,phase:+(((base%beat)+beat)%beat).toFixed(4),peaks:r.peaks,dur:r.dur,A:null,B:null,loop:false,rate:1,vol:1,noDr:noDr});saveSongs()}
   LCH.list.unshift(ch);if(!chSave()){LCH.list.shift();if(sid){S.songs=S.songs.filter(x=>x.id!==sid);saveSongs();try{await idb.del(sid)}catch(e){}}closeModal();return}
-  if(sid)LRN.bk[ch.id]={s:sid,off:0};LRN.sec='play';lSave();closeModal();showTab('learn');
-  toast(`Added ${ch.name}: ${ch.ev.length} notes${sid?(noDr?' and the band without drums':' and the music'):''}`);setTimeout(()=>chOpen(ch.id),60)}
+  if(sid)LRN.bk[ch.id]={s:sid,off,chk:chk?Object.assign(chk,{d:Date.now()}):{ok:false,d:Date.now()}};LRN.sec='play';lSave();closeModal();showTab('learn');
+  toast(`Added ${ch.name}: ${ch.ev.length} notes${sid?(noDr?' and the band without drums':' and the music'):''}${sid&&chk&&chk.ok?' · in sync':''}`);setTimeout(()=>chOpen(ch.id),60)}
 function chFail(e){openModal('Can\'t use that file',`<p>${esc(e&&e.message||'That file couldn\'t be read.')}</p>`)}
 async function chImport(files){files=[...files];if(!files.length)return;
   if(files.length===1&&/\.(mid|midi)$/i.test(files[0].name)&&!/^notes\./i.test(files[0].name)){const f=files[0];
@@ -2941,10 +2945,58 @@ setTimeout(()=>{const sp=new URLSearchParams(location.search);if(!sp.has('text')
   const id=ytId(all);if(id){addYt(id,title||null);return}
   if(gsLink(all)){openLink(all);return}
   toast('KitPilot can open YouTube and Groove Scribe links')},300);
+/* ---------- sync check: line the music up with the chart by listening for the drums ---------- */
+// The chart says when each drum note is. The audio shows when the drums really hit: a sudden jump in loudness in
+// the kick's band or the snare's. KitPilot tries every shift and keeps the one where the chart's notes land on the most hits.
+function evSecs(ch){const tm=ch.tm||[[0,ch.bpm]],out=[];let i=0,acc=0;
+  for(const e of ch.ev){while(i+1<tm.length&&tm[i+1][0]<=e[0]){acc+=(tm[i+1][0]-tm[i][0])*60/tm[i][1];i++}out.push(acc+(e[0]-tm[i][0])*60/tm[i][1])}return out}
+async function onsetEnv(blobs){const SR=16000,H=80;let x=null;
+  for(const b of blobs){let buf;try{buf=await new OfflineAudioContext(1,1,SR).decodeAudioData(await b.arrayBuffer())}catch(e){continue}
+    const n=buf.length;if(!x)x=new Float32Array(n);else if(n>x.length){const y=new Float32Array(n);y.set(x);x=y}
+    for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let j=0;j<n;j++)x[j]+=d[j]}}
+  if(!x)return null;const F=Math.floor(x.length/H),lo=new Float32Array(F),mi=new Float32Array(F),hi=new Float32Array(F);
+  const a=fc=>1-Math.exp(-2*Math.PI*fc/SR),a1=a(120),a2=a(200),a3=a(1500),a4=a(5000);let l1=0,l2=0,m1=0,m2=0,h=0;
+  for(let f=0;f<F;f++){let el=0,em=0,eh=0;for(let j=f*H,e=j+H;j<e;j++){const v=x[j];l1+=a1*(v-l1);l2+=a1*(l1-l2);m1+=a2*(v-m1);m2+=a3*(v-m2);h+=a4*(v-h);
+      const bm=m2-m1,bh=v-h;el+=l2*l2;em+=bm*bm;eh+=bh*bh}lo[f]=Math.log(1e-9+el);mi[f]=Math.log(1e-9+em);hi[f]=Math.log(1e-9+eh)}
+  const on=E=>{const o=new Float32Array(F);for(let f=2;f<F;f++){const d=E[f]-Math.max(E[f-1],E[f-2]);o[f]=d>0?d:0}
+    let m=0,q=0;for(let f=0;f<F;f++){m+=o[f];q+=o[f]*o[f]}m/=F;const sd=Math.sqrt(Math.max(1e-12,q/F-m*m));for(let f=0;f<F;f++)o[f]=(o[f]-m)/sd;return o};
+  return{lo:on(lo),mi:on(mi),hi:on(hi),hop:H/SR}}
+// Kick and snare are checked separately (kick under 120 Hz, snare and toms at 200–1500 Hz), and a shift only counts
+// if both agree. Cymbals and hi-hats are left out: they repeat every eighth note, so they fit almost any shift.
+// Charters sync their songs, so a real correction is small: KitPilot accepts only ±150 ms, and only when the best shift
+// clearly beats every other shift nearby.
+function syncFind(ch,env,base){const T=evSecs(ch),hop=env.hop,F=env.lo.length,K=[],Hh=[];
+  for(let i=0;i<ch.ev.length;i++){const e=ch.ev[i],m=NOTES[e[1]],p=m?m[0]:'';if(!p||e[4])continue;const t=base+T[i];
+    if(p==='kick')K.push([t,1]);else if(p==='snare')Hh.push([t,1]);else if(p.startsWith('tom'))Hh.push([t,.8])}
+  const thin=A=>{const st=Math.max(1,Math.floor(A.length/2500));return A.filter((_,i)=>i%st===0)},KK=thin(K),HH=thin(Hh);
+  if(KK.length+HH.length<24)return null;
+  const look=(A,f)=>{const i=Math.round(f);return i<1||i>=F-1?0:Math.max(A[i-1],A[i],A[i+1])},R=Math.round(.5/hop);
+  const curve=(E,A)=>{if(E.length<12)return null;let W=0;for(const x of E)W+=x[1];const S=[];for(let k=-R;k<=R;k++){const d=k*hop;let s=0;for(const[t,w]of E)s+=w*look(A,(t+d)/hop);S.push(s/W)}
+    let m=0,q=0;for(const v of S){m+=v;q+=v*v}m/=S.length;const sd=Math.sqrt(Math.max(1e-12,q/S.length-m*m));return S.map(v=>(v-m)/sd)};
+  const comb=(EK,EH)=>{const L=curve(EK,env.lo),H=curve(EH,env.mi);return L&&H?L.map((v,i)=>Math.min(v,H[i])):(L||H)};
+  const C=comb(KK,HH);if(!C)return null;const win=Math.round(.15/hop);let bi=R-win;for(let i=R-win;i<=R+win;i++)if(C[i]>C[bi])bi=i;
+  const cw=Math.round(.2/hop);let sec=-1e9;for(let i=R-cw;i<=R+cw;i++)if(Math.abs(i-bi)>8&&C[i]>sec)sec=C[i];
+  let k=bi-R;if(bi>0&&bi<C.length-1){const y0=C[bi-1],y1=C[bi],y2=C[bi+1],den=y0-2*y1+y2;if(den<0)k+=Math.max(-.5,Math.min(.5,.5*(y0-y2)/den))}
+  const ms=Math.round(k*hop*1000),z=C[bi],gap=z-sec;
+  // The same check on each half of the song shows whether the chart's tempo follows the music all the way through.
+  const half=(A,h)=>A.filter((_,i)=>h?i>=A.length/2:i<A.length/2),pk=Cx=>{if(!Cx)return ms;let b=bi;for(let i=Math.max(0,bi-16);i<=Math.min(Cx.length-1,bi+16);i++)if(Cx[i]>Cx[b])b=i;return Math.round((b-R)*hop*1000)};
+  const drift=Math.abs(pk(comb(half(KK,0),half(HH,0)))-pk(comb(half(KK,1),half(HH,1))));
+  return{ms,ok:z>=3&&gap>=1.2,z:+z.toFixed(1),gap:+gap.toFixed(1),drift,n:KK.length+HH.length}}
+function syncTxt(c){if(!c)return'';if(!c.ok)return'KitPilot couldn\'t hear the drums clearly enough to check this song. Set Hear the drum part to Always and nudge Song start by ear.';
+  const a=Math.abs(c.ms),s=a<10?'The music already lines up with the notes.':`KitPilot moved the song ${a} ms ${c.ms>0?'earlier':'later'} to line it up with the notes.`;
+  return 'Sync checked. '+s+(c.drift>30?` In some parts the chart and the music drift up to ${c.drift} ms apart, so a section may feel a little off.`:'')}
+function syncUi(bk,ch){const t=$('#chSyncTxt'),b=$('#chSyncBtn');if(!t||!b)return;const m=bk.s&&S.songs.find(x=>x.id===bk.s);
+  t.textContent=bk.chk?syncTxt(bk.chk):'';t.hidden=!bk.chk;b.hidden=!m||!!m.noDr}
+async function syncRun(ch,ui){const bk=LRN.bk[ch.id];if(!bk||!bk.s)return;const b=$('#chSyncBtn');b.disabled=true;b.textContent='Listening…';
+  try{const r=await idb.get(bk.s);if(!r||!r.blob)throw new Error('gone');const env=await onsetEnv([r.blob]);const c=env&&syncFind(ch,env,ch.shift||0);
+    if(!c){bk.chk={ok:false,d:Date.now()};toast('Couldn\'t check this song')}
+    else{const was=bk.off||0;if(c.ok)bk.off=Math.max(-2000,Math.min(2000,c.ms));bk.chk=Object.assign(c,{d:Date.now()});toast(c.ok?(Math.abs(bk.off-was)<10?'Already in sync':'Song start set to '+bk.off+' ms'):'Couldn\'t hear the drums clearly')}
+    lSave()}catch(e){toast('That song isn\'t on this phone any more')}
+  b.disabled=false;b.textContent='Check sync';ui()}
 
 $('#ytAdd').onclick=$('#ytAdd2').onclick=()=>linkDlg('yt');$('#chAdd').onclick=addDlg;
 $('#chFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';chImport(fs)};
-if(store.get('debug',false))window.__yt=yt;
+if(store.get('debug',false)){window.__yt=yt;window.__sync={onsetEnv,evSecs,syncFind,NOTES}}
 renderAll();setPMode(store.get('pmode','click'));{const ls=store.get('lastSong',null),m=S.songs.find(x=>x.id===ls);if(m)openSong(m)}showTab(store.get('tab','play'));bbFromHash();addEventListener('hashchange',bbFromHash);
 if(store.get('debug',false))window.__kp={song,met,G,gst,PR,MK,SL,GX,gv,tm,FAV,LE,LRN,LCH,LBT,RUD,SPD,IC,HH,BB,BAL,RT,BUILTIN,chartById,leStart,midToChart,engrave,recQuant,rec,click,S};
 /* ---------- new version banner ---------- */
