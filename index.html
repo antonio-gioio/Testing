@@ -119,7 +119,7 @@ nav.tabs button.on{color:var(--red)}nav svg,.ico{width:24px;height:24px;fill:non
       <g class="drum" data-pad="hhpedal"><rect class="base" x="8" y="204" width="64" height="30" rx="7"/><rect id="g-hhpedal" class="glow" x="8" y="204" width="64" height="30" rx="7"/><text x="40" y="224">HH pedal</text></g>
     </svg>
   </figure>
-  <div class="xpads"><span class="lbl" style="align-self:center">Expansion pads:</span><label><input type="checkbox" id="xTom4"> Tom 4</label><label><input type="checkbox" id="xCrash2"> Crash 2</label></div>
+  <div class="xpads exp"><span class="lbl" style="align-self:center">Expansion pads<span class="xtag">Experimental</span></span><label><input type="checkbox" id="xTom4"> Tom 4</label><label><input type="checkbox" id="xCrash2"> Crash 2</label></div>
   <div class="card">
     <div class="hit">
       <div><div class="lbl">Last hit</div><div id="lastPad" class="padname">Waiting</div><div id="lastZone" class="lbl">&nbsp;</div></div>
@@ -353,6 +353,9 @@ dl{margin:8px 0 0}dt{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin-top:
 .capr{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.capr:first-child{border-top:0}
 code,pre{font:13px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}pre{background:var(--bg);border-radius:12px;padding:10px;max-height:300px;overflow:auto;white-space:pre-wrap}
 .chips{margin:4px 0}
+body:not(.exp-on) .exp{display:none!important}
+.xtag{display:inline-block;font:600 12px/20px Barlow,sans-serif;letter-spacing:.03em;text-transform:uppercase;border:1px solid var(--line);background:var(--bg);color:var(--mute);border-radius:999px;padding:0 8px;vertical-align:middle;margin-left:6px;white-space:nowrap}
+.expl li{padding:6px 0}
 .mkn{display:grid;gap:2px;background:var(--bg);border-radius:12px;padding:10px 12px;margin:4px 0 8px}
 .mkl{list-style:none;margin:0;padding:0}.mki{border-top:1px solid var(--line);padding:12px 0}.mki:first-child{border-top:0}.mki.empty{padding:8px 0}
 .mkt{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:4px;align-items:start}.mkt h3{font-size:24px;overflow-wrap:anywhere}.mkt .lbl{display:block}.mkt .tag{font-family:Barlow,sans-serif;font-weight:600;vertical-align:middle}
@@ -385,7 +388,7 @@ code,pre{font:13px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}pre{
     <div class="row sb"><h2>Phone control</h2><button class="btn sm" id="runTest">Run test</button></div>
     <div id="capsBox"></div>
     <p class="lbl" id="capsNote"></p>
-    <div class="row"><button class="btn" id="exploreBtn">Explore more controls</button><button class="btn" id="reportBtn">Copy report</button></div>
+    <div class="row exp"><button class="btn" id="exploreBtn">Explore more controls<span class="xtag">Experimental</span></button><button class="btn" id="reportBtn">Copy report<span class="xtag">Experimental</span></button></div>
   </div>
   <div class="row chips" role="group" aria-label="Filter kits"><button class="chip f on" data-f="all">All 48</button><button class="chip f" data-f="fav">Favourites</button><button class="chip f" data-f="user">User 33–48</button></div>
   <ul id="kitList" class="kits"></ul>
@@ -394,8 +397,8 @@ code,pre{font:13px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}pre{
     <p class="lbl">There's no official way to back up the module's kits. Keep your kit recipes, names and settings here, and save a copy somewhere safe.</p>
     <div class="row"><button class="btn" id="bkSave">Save file</button><button class="btn" id="bkCopy">Copy</button><label class="btn" for="bkFile">Restore</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
   </div>
-  <details class="card" id="console">
-    <summary><h2>MIDI console</h2></summary>
+  <details class="card exp" id="console">
+    <summary><h2>MIDI console<span class="xtag">Experimental</span></h2></summary>
     <p class="lbl">Everything the kit sends, newest first. Send raw bytes in hex.</p>
     <p class="lbl" id="portInfo"></p>
     <label class="check"><input type="checkbox" id="hideNotes"> Hide drum hits, so anything else stands out</label>
@@ -403,6 +406,10 @@ code,pre{font:13px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}pre{
     <div class="row mt"><button class="btn sm" id="idBtn">Ask module to identify</button><button class="btn sm" id="logClear">Clear</button></div>
     <pre id="log">Nothing yet.</pre>
   </details>
+  <div class="card" id="expCard">
+    <div class="row sb" style="flex-wrap:nowrap;align-items:flex-start"><div><h2>Experimental</h2><span class="lbl">Off: you only see what works with your Nitro Max. On: also shows untested extras and best guesses, marked Experimental. They may do nothing on your kit.</span></div><button class="switch" id="expSw" role="switch" aria-checked="false" aria-label="Show experimental features"><i></i></button></div>
+    <ul class="plain expl lbl mt"><li>Explore more controls: tempo, start/stop and volume over USB. Your kit said no to all three.</li><li>MIDI console: raw messages and identity request.</li><li>Tom 4 and Crash 2 expansion pads.</li><li>By-ear suggestions in Save to Nitro Max hardware, for swaps the module can't copy exactly.</li></ul>
+  </div>
 </section>
 </main>
 
@@ -449,6 +456,7 @@ const S={midi:null,inp:null,out:null,demo:false,hits:0,mAct:{},
   sessions:store.get('sessions',[]),doc:store.get('doc',null),extras:Object.assign({tom4:false,crash2:false},store.get('extras',{})),probeLog:null,kitFilter:'all',tapKit:{on:false,n:0,last:0}};
 
 const MK={list:store.get('mykits',[]),active:store.get('mkActive',null)};
+const EXP={on:store.get('exp',false)};
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
 
 /* ---------- tabs and modal ---------- */
@@ -568,7 +576,8 @@ function procOther(d){if(S.demo||PR.mute)return;const st=d[0]&0xF0,ch=outCh();
   else send([st|ch,...Array.from(d).slice(1)])}
 function panic(){for(const k in PR.active)delete PR.active[k];if(!S.out)return;const ch=outCh();send([0xB0|ch,123,0]);send([0xB0|ch,120,0])}
 function setProc(on){if(on&&!S.out&&!S.demo){toast('Connect the kit first');openConn();return}PR.on=on;store.set('procOn',on);PR.last={};if(!on)panic();renderProcUI();lockScreen();
-  if(on)toast(S.out?'Live processor on. LOC must be OFF on the module.':'Demo: hits are shaped but nothing is sent')}
+  if(on)toast(S.out?'Live processor on. LOC must be OFF on the module.':'Demo: hits are shaped but nothing is sent');
+  if(on&&S.out&&!store.get('locOk',false))setTimeout(()=>{if(PR.on&&$('#modal').hidden)openModal('One-time check','<p>Before you play, make sure LOC is OFF on the module. If it\'s on, you\'ll hear every hit twice.</p><p class="lbl">Takes 5 seconds: KitPilot pauses, you hit the snare, and it tells you.</p><div class="row mt"><button class="btn pri" data-a="go">Check now</button><button class="btn" data-a="no">Later</button></div>',null,{go:()=>{closeModal();$('#locCheck').onclick()},no:closeModal})},900)}
 function renderProcUI(){const sw=$('#procSw');sw.setAttribute('aria-checked',String(PR.on));$('#procState').textContent=PR.on?'On':'Off';
   $('#procSub').textContent=!S.out&&!S.demo?'Kit not connected. Tap Connect kit at the top.':PR.on?(S.out?'Hits go through KitPilot, then to the module on channel '+(outCh()+1)+'.':'Demo: hits are shaped, nothing is sent.'):'Pads play the module directly (LOC on).';
   $('#liveDot').hidden=!PR.on;renderProcStatus();renderGates()}
@@ -615,7 +624,7 @@ $('#panicBtn').onclick=()=>{panic();toast('All notes off sent')};
 $('#dReset').onclick=()=>{PR.drops={thr:0,lock:0,xtalk:0};PR.echoes=0;renderProcStatus()};
 $('#procReset').onclick=()=>{PR.pads={};store.set('proc',{});renderStrips();toast('All pads reset')};
 $('#locCheck').onclick=()=>{if(!PR.on||!S.out){toast('Connect the kit and switch the processor on first');return}let n=5,T=0;PR.mute=true;
-  const res=h=>{$('#mBody').innerHTML=h?'<h2>LOC is still on</h2><p>The module played your snare without KitPilot, so with the processor on you would hear every hit twice.</p><ol class="steps"><li>Press <b>Utility</b> until <b>LOC</b> shows.</li><li>Press <b>–</b> to set it to OFF.</li><li>Press <b>Save</b> so it stays off.</li></ol>':'<h2>LOC is off</h2><p>Every sound you hear now comes through KitPilot.</p>'};
+  const res=h=>{if(!h)store.set('locOk',true);$('#mBody').innerHTML=h?'<h2>LOC is still on</h2><p>The module played your snare without KitPilot, so with the processor on you would hear every hit twice.</p><ol class="steps"><li>Press <b>Utility</b> until <b>LOC</b> shows.</li><li>Press <b>–</b> to set it to OFF.</li><li>Press <b>Save</b> so it stays off.</li></ol>':'<h2>LOC is off</h2><p>Every sound you hear now comes through KitPilot.</p>'};
   openModal('Check LOC','<p>KitPilot stops passing your hits to the module for 5 seconds. Hit the snare a few times now.</p><p class="num" id="locN" style="font-size:72px;line-height:1;margin:12px 0">5</p>',()=>{PR.mute=false;clearInterval(T)},{y:()=>res(true),n:()=>res(false)});
   T=setInterval(()=>{n--;const el=$('#locN');if(el)el.textContent=n;if(n<=0){clearInterval(T);PR.mute=false;$('#mBody').innerHTML='<h2>Did you hear the snare during the countdown?</h2><div class="row mt"><button class="btn pri" data-a="n">No, silence</button><button class="btn" data-a="y">Yes, I heard it</button></div>'}},1000)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){PR.hidden=PR.on}else{lockScreen();if(PR.hidden){PR.hidden=false;toast('Welcome back. While KitPilot was hidden, hits were not passed to the module.')}}});
@@ -1079,7 +1088,7 @@ function mkSaveDlg(){const cur=snap(),act=mkGet(MK.active);
        MK.list.unshift(k);MK.active=k.id;mkPersist();renderMk();closeModal();toast('Saved “'+k.name+'”')},
      up:()=>{Object.assign(act,take(),{updated:Date.now()});MK.active=act.id;mkPersist();renderMk();closeModal();toast('Updated “'+act.name+'”')}});
   const n=$('#mkName');n.onkeydown=e=>{if(e.key==='Enter')S.mAct.nw()}}
-function mkLoad(k){PR.pads=clone(k.pads);store.set('proc',PR.pads);['tom4','crash2'].forEach(p=>{if(k.pads[p]&&!S.extras[p])setExtra(p,true)});renderStrips();setBpm(k.bpm);
+function mkLoad(k){PR.pads=clone(k.pads);store.set('proc',PR.pads);['tom4','crash2'].forEach(p=>{if(EXP.on&&k.pads[p]&&!S.extras[p])setExtra(p,true)});renderStrips();setBpm(k.bpm);
   const pc=canPC();if(pc)switchKit(k.base);else setKit(k.base);MK.active=k.id;mkPersist();renderMk();
   toast(`Loaded “${k.name}”. `+(pc?`Module is on kit ${k.base}.`:`Set the module to kit ${k.base}.`)+(Object.keys(k.pads).length&&!PR.on?' Turn on Live to hear the pad changes.':''))}
 function mkReplace(k){const cur=snap();openModal('Replace kit?',`<p>Replace “${esc(k.name)}” with what's set now?</p><p class="lbl">${esc(mkSum(cur))}</p>${whatHtml(cur.pads)}<div class="row mt"><button class="btn pri" data-a="ok">Replace</button><button class="btn" data-a="no">Cancel</button></div>`,null,
@@ -1121,13 +1130,14 @@ const HIT={36:'Press the kick pedal',38:'Hit the snare head',40:'Hit the snare r
 const vol32=v=>Math.max(0,Math.min(32,Math.round(v/100*32)));
 const slotUse=(n,k)=>{const o=MK.list.find(x=>x!==k&&x.slot===n);return o?o.name:(S.meta[n]||{}).name||''};
 // Build the checklist from the kit: which zones to read first, which to set, and what stays app-only.
-function hwPlan(k){const reads=new Map(),pads=[],keep=[];
+function hwPlan(k){const reads=new Map(),pads=[],keep=[],X=EXP.on;
   const tgt=n=>{const m=NOTES[n];if(!m)return{t:'ear',n};if(isHH(m[0]))return{t:'hh',n};if((m[0]==='tom4'||m[0]==='crash2')&&!S.extras[m[0]])return{t:'gone',n};reads.set(n,1);return{t:'copy',n}};
-  PORDER.filter(p=>k.pads[p]).forEach(p=>{const s=k.pads[p],vc=s.vol!==100,mz=Object.keys(s.map).map(Number),rows=[];
-    const vol=vc?{v:vol32(s.vol),pct:s.vol}:null;
-    if(isHH(p)){if(mz.length||vc)rows.push({id:'z'+PZONES[p][0],hit:HIT[PZONES[p][0]],hh:mz.map(z=>[z,s.map[z]]),vol})}
-    else PZONES[p].filter((z,i)=>mz.includes(z)||(vc&&(i===0||p==='snare'))).forEach(z=>rows.push({id:'z'+z,hit:HIT[z],z,num:s.map[z]!==undefined?tgt(s.map[z]):null,vol}));
-    const app=[];if(s.layer.on)app.push('layer ('+ZNAME(s.layer.note)+' at '+s.layer.lvl+'%)');if(s.sen!==1||s.cur!=='lin')app.push('SEN '+fmtK.sen(s.sen)+' / '+CURVES[s.cur][0]+' curve');if(s.thr)app.push('THR '+s.thr);if(s.cro)app.push('CRO '+s.cro+' ms');
+  PORDER.filter(p=>k.pads[p]).forEach(p=>{const s=k.pads[p],vc=s.vol!==100,mz=Object.keys(s.map).map(Number),rows=[],app=[];
+    const vol=vc?{v:vol32(s.vol),pct:s.vol}:null,noMatch=z=>app.push(ZNAME(z)+' → '+ZNAME(s.map[z])+' (no exact match on the module)');
+    if(isHH(p)){if(mz.length&&!X)mz.forEach(noMatch);if((mz.length&&X)||vc)rows.push({id:'z'+PZONES[p][0],hit:HIT[PZONES[p][0]],hh:X?mz.map(z=>[z,s.map[z]]):[],vol})}
+    else PZONES[p].forEach((z,i)=>{let num=s.map[z]!==undefined?tgt(s.map[z]):null;if(num&&num.t!=='copy'&&!X){noMatch(z);num=null}
+      if(num||(vc&&(i===0||p==='snare'||mz.includes(z))))rows.push({id:'z'+z,hit:HIT[z],z,num,vol})});
+    if(s.layer.on)app.push('layer ('+ZNAME(s.layer.note)+' at '+s.layer.lvl+'%)');if(s.sen!==1||s.cur!=='lin')app.push('SEN '+fmtK.sen(s.sen)+' / '+CURVES[s.cur][0]+' curve');if(s.thr)app.push('THR '+s.thr);if(s.cro)app.push('CRO '+s.cro+' ms');
     if(app.length)keep.push([p,app]);if(rows.length)pads.push({p,rows,app})});
   return{reads:[...reads.keys()],pads,keep}}
 function hwGuide(k){const hp=store.get('hwprog',{});let pg=hp[k.id];if(!pg||pg.at!==k.updated)pg={d:[],n:{},at:k.updated};
@@ -1138,13 +1148,13 @@ function hwGuide(k){const hp=store.get('hwprog',{});let pg=hp[k.id];if(!pg||pg.a
   const pv=v=>`<b class="pv num">${v}</b>`;
   const numName=n=>'the '+ZNAME(n).toLowerCase()+' number';
   const volLine=r=>!r.vol?'<li><b>VOL</b>: leave it as it is.</li>':`<li>Press <b>Voice</b> until <b>VOL</b> shows, then <b>–</b> / <b>+</b> to ${pv(r.vol.v)} <span class="lbl">(${r.vol.pct}% of 32${r.vol.pct>100?', the most it goes':''})</span></li>`;
-  const numLine=r=>{if(r.hh){if(!r.hh.length)return '';return `<li>Hi-hat sounds come in open/closed sets here (<b>H-C</b> 001–007), so ${esc(r.hh.map(([a,b])=>ZNAME(a)+' → '+ZNAME(b)).join(', '))} can't copy exactly. Use <b>–</b> / <b>+</b> to pick the nearest set by ear, or skip it.</li>`}
+  const numLine=r=>{if(r.hh){if(!r.hh.length)return '';return `<li><span class="xtag">Experimental</span> Hi-hat sounds come in open/closed sets here (<b>H-C</b> 001–007), so ${esc(r.hh.map(([a,b])=>ZNAME(a)+' → '+ZNAME(b)).join(', '))} can't copy exactly. Use <b>–</b> / <b>+</b> to pick the nearest set by ear, or skip it.</li>`}
     const t=r.num;if(!t)return '<li><b>NUM</b>: leave the sound as it is.</li>';
     if(t.t==='copy')return `<li><b>NUM</b>: <b>–</b> / <b>+</b> to <b class="pv num" data-numv="${t.n}">${esc(pg.n[t.n]||numName(t.n))}</b></li>`;
     const why=t.t==='hh'?'KitPilot plays a hi-hat sound here, and the module keeps hi-hat sounds on the hi-hat'
       :t.t==='gone'?PAD[NOTES[t.n][0]].name+' isn\'t connected, so you can\'t hit it to read its number'
       :'KitPilot sends note '+t.n+', which isn\'t one of your pads';
-    return `<li><b>NUM</b>: ${why}. Scroll <b>–</b> / <b>+</b> and pick a similar sound by ear.</li>`};
+    return `<li><span class="xtag">Experimental</span> <b>NUM</b>: ${why}. Scroll <b>–</b> / <b>+</b> and pick a similar sound by ear.</li>`};
   let h=`<p class="lbl">Copies “${esc(k.name)}” onto the module so it plays the same with no phone attached. Tick each step as you go. Your ticks are kept if you close this.</p>
     <div class="hwbar"><span id="hwN"></span><button class="btn sm" data-a="reset">Start over</button></div>`;
   h+=`<h3 class="hwh">Before you start</h3>${PR.on?`<div class="hwwarn">KitPilot's Live processor is on, so every hit would play twice while you edit. <button class="btn sm" data-a="procoff">Turn it off</button></div>`:''}<ol class="hw">`+
@@ -1153,12 +1163,12 @@ function hwGuide(k){const hp=store.get('hwprog',{});let pg=hp[k.id];if(!pg||pg.a
   h+=`<h3 class="hwh">Step 2 · Copy each pad's sound and volume</h3>`;
   if(P.reads.length)h+=`<p class="lbl">First, note the sounds you'll copy, before you change anything.</p><ol class="hw">`+P.reads.map(n=>step('r'+n,'Read the '+ZNAME(n).toLowerCase()+' sound',`<p>${HIT[n]}, then press <b>Voice</b>. Type the number on the display:</p><label class="rd"><span class="lbl">NUM</span><input type="number" inputmode="numeric" min="0" max="999" class="sel" data-num="${n}" value="${esc(pg.n[n]||'')}" aria-label="${esc(ZNAME(n))} NUM"></label>`)).join('')+'</ol>';
   if(P.pads.length)P.pads.forEach(pd=>{h+=`<h4 class="hwp">${PAD[pd.p].name}</h4><ol class="hw">`+pd.rows.map(r=>step(r.id,r.hit+', press Voice',`<ul class="hwl">${numLine(r)}${volLine(r)}</ul>`)).join('')+'</ol>'+(pd.app.length?`<p class="lbl hwk">Stays in KitPilot: ${esc(pd.app.join(', '))}</p>`:'')});
-  else h+='<p class="lbl">Nothing to copy here. This kit only changes feel settings, which stay in KitPilot (see below).</p>';
+  else h+=`<p class="lbl">${P.keep.length?'Nothing in this kit copies exactly onto the module. It stays in KitPilot (see below).':'No pad changes in this kit, so there\'s nothing to copy.'}</p>`;
   const opts=[...Array(16)].map((_,i)=>{const n=33+i,u=slotUse(n,k);return `<option value="${n}"${n===pg.slot?' selected':''}>Kit ${n}${u?' · '+esc(u):''}</option>`}).join('');
   h+=`<h3 class="hwh">Step 3 · Save it on the module</h3><ol class="hw">`+step('tempo','Set the click tempo',`<p>Press <b>Tempo</b>, then <b>–</b> / <b>+</b> to ${pv(k.bpm)} BPM.</p>`)+
     step('save','Save to a user kit',`<ol class="hwl"><li>Press <b>Save</b>.</li><li>Use <b>–</b> / <b>+</b> to pick <select class="sel" id="hwSlot" aria-label="User kit slot">${opts}</select></li><li>Press <b>Save</b> again to lock it in.</li></ol><p class="lbl" id="hwSlotNote"></p>`)+'</ol>';
   h+=`<div class="hwloc"><b>Playing unplugged?</b> LOC must be ON: press <b>Utility</b> until <b>LOC</b> shows, then <b>+</b> to ON. Set it back to OFF only when you use KitPilot's Live processor.</div>`;
-  if(P.keep.length)h+=`<details class="hwx"><summary>What stays in KitPilot</summary><ul class="plain">${P.keep.map(([p,a])=>`<li><b>${PAD[p].name}</b> <span class="lbl">${esc(a.join(', '))}</span></li>`).join('')}</ul><p class="lbl">The module plays one sound per pad, so layers can't copy. It has its own feel settings for each pad in <b>Utility</b> (SEN, THR, CRO, CUR), but they use different scales from KitPilot's, so tune those by feel if you need them unplugged.</p></details>`;
+  if(P.keep.length)h+=`<details class="hwx"${P.pads.length?'':' open'}><summary>What stays in KitPilot</summary><ul class="plain">${P.keep.map(([p,a])=>`<li><b>${PAD[p].name}</b> <span class="lbl">${esc(a.join(', '))}</span></li>`).join('')}</ul><p class="lbl">The module plays one sound per pad, so layers can't copy. Swaps to a hi-hat sound, an unconnected pad or a note that isn't a pad have no exact match. It has its own feel settings for each pad in <b>Utility</b> (SEN, THR, CRO, CUR), but they use different scales from KitPilot's, so tune those by feel if you need them unplugged.</p></details>`;
   h+=`<div class="row mt"><button class="btn pri" data-a="done" id="hwDone"></button></div>`;
   const sync=()=>{const n=pg.d.filter(x=>ids.includes(x)).length;$('#hwN').textContent=`${n} of ${ids.length} done`;const s=pg.slot,u=slotUse(s,k);
     $('#hwSlotNote').textContent=u?`KitPilot has kit ${s} down as “${u}”. Saving replaces it on the module.`:`Saving replaces whatever is in kit ${s} on the module now.`;$('#hwDone').textContent=`Done: it's saved as kit ${s}`};
@@ -1175,7 +1185,7 @@ function hwGuide(k){const hp=store.get('hwprog',{});let pg=hp[k.id];if(!pg||pg.a
 
 /* ---------- phone-control test ---------- */
 function renderCaps(){const c=S.caps,yn=v=>v===true?'<b class="good">Yes</b>':v===false?'<b class="bad">No</b>':'<span class="lbl">Not tested</span>';
-  $('#capsBox').innerHTML=`<div class="capr"><span>Switch kits from the phone</span>${yn(c.pc)}</div><div class="capr"><span>Play sounds sent from the phone</span>${yn(c.notes)}</div><div class="capr"><span>Answers an identity request</span>${c.id?'<b class="good">Yes</b>':c.tested?'<b class="bad">No</b>':'<span class="lbl">Not tested</span>'}</div>${c.id?`<code>${esc(c.id)}</code>`:''}${c.probe&&c.probe.learn?`<div class="capr"><span>Tempo / start / volume from phone</span><span>${[c.probe.clock,c.probe.start,c.probe.cc].map(v=>v?'<b class="good">Yes</b>':'<b class="bad">No</b>').join(' · ')}</span></div><div class="capr"><span>Reports setting changes</span>${c.probe.learn.length?'<b class="good">Yes</b>':'<b class="bad">No</b>'}</div>`:''}`;
+  $('#capsBox').innerHTML=`<div class="capr"><span>Switch kits from the phone</span>${yn(c.pc)}</div><div class="capr"><span>Play sounds sent from the phone</span>${yn(c.notes)}</div><div class="capr"><span>Answers an identity request</span>${c.id?'<b class="good">Yes</b>':c.tested?'<b class="bad">No</b>':'<span class="lbl">Not tested</span>'}</div>${c.id?`<code>${esc(c.id)}</code>`:''}${c.probe&&c.probe.learn?`<div class="capr exp"><span>Tempo / start / volume from phone</span><span>${[c.probe.clock,c.probe.start,c.probe.cc].map(v=>v?'<b class="good">Yes</b>':'<b class="bad">No</b>').join(' · ')}</span></div><div class="capr exp"><span>Reports setting changes</span>${c.probe.learn.length?'<b class="good">Yes</b>':'<b class="bad">No</b>'}</div>`:''}`;
   $('#capsNote').textContent=!c.tested?'A 1-minute test finds out what your module accepts from the phone. Everything else in KitPilot works either way.':c.pc?'Tap any kit below to switch to it.':'The list below works as your kit reference and notebook.'}
 function identity(){return new Promise(res=>{if(!S.out){res(null);return}let done=false;
   idWait=d=>{done=true;idWait=null;res(hex(d))};if(!send([0xF0,0x7E,0x7F,0x06,0x01,0xF7])){idWait=null;res(null);return}
@@ -1266,6 +1276,10 @@ $$('nav.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 function renderAll(){setExtra('tom4',S.extras.tom4);setExtra('crash2',S.extras.crash2);renderStrips();renderProcUI();renderSrc();renderGates();renderMetUI();renderCalib();renderHistory();renderTiming();renderDoc();renderLive();renderKits();renderCaps();renderKitNow();renderConn();$('#trOn').checked=S.trainer.on}
 renderAll();setPMode(store.get('pmode','click'));{const ls=store.get('lastSong',null),m=S.songs.find(x=>x.id===ls);if(m)openSong(m)}showTab(store.get('tab','play'));
 if(store.get('debug',false))window.__kp={song,met,G,gst,PR,MK};
+/* ---------- experimental switch ---------- */
+function setExp(on,quiet){EXP.on=on;store.set('exp',on);document.body.classList.toggle('exp-on',on);const b=$('#expSw');b.setAttribute('aria-checked',String(on));
+  if(!on)['tom4','crash2'].forEach(p=>{if(S.extras[p])setExtra(p,false)});if(!quiet)toast(on?'Experimental features shown, marked Experimental':'Showing only what works with your Nitro Max')}
+$('#expSw').onclick=()=>setExp(!EXP.on);setExp(EXP.on,true);
 /* ---------- installable app ---------- */
 let bip=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('#installCard').hidden=false});
