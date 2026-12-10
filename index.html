@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#121214">
-<meta name="kp-build" content="2026-12-10 21:03">
+<meta name="kp-build" content="2026-12-10 21:46">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>KitPilot</title>
@@ -67,6 +67,11 @@ nav.tabs button.on{color:var(--red)}nav svg,.ico{width:24px;height:24px;fill:non
 .pstep small{display:block;color:var(--mute);font-size:13px}.pdot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line)}.pstep.done .pdot,.pstep.known .pdot{background:var(--ink);border-color:var(--ink)}.pstep.cur .pdot{border-color:var(--red);box-shadow:inset 0 0 0 3px var(--bg),inset 0 0 0 9px var(--red)}
 .phow{margin:8px 0 10px;padding-left:20px}.phow li{margin:4px 0}.ppic{margin:6px 0 10px;overflow-x:auto}
 .pgbig{font-size:32px;font-weight:800;margin:14px 0 6px}.pgfb{min-height:44px;font-weight:600}.pgfb.ok{color:var(--ok,#2e7d32)}.pgfb.no{color:var(--red)}
+.pstep.lock .pdot{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}.pchk{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 12px}.pchk small{display:block;color:var(--mute);font-size:13px}
+.pcue{border-left:3px solid var(--red);padding:2px 0 2px 10px;margin:8px 0}.hph{font-size:26px;font-weight:800;margin:10px 0 4px}
+.hsay{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.hsay span{min-width:44px;padding:8px 6px;text-align:center;border-radius:8px;border:1px solid var(--line);font-weight:700;font-size:18px;color:var(--mute)}.hsay span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cmdots{display:flex;gap:10px;margin:4px 0 8px}.cmdots span{width:18px;height:18px;border-radius:50%;border:2px solid var(--line)}.cmdots span.on{background:var(--ink);border-color:var(--ink)}.pgbig.you{color:var(--red)}
+.pwhy{padding-left:20px;margin:0}.pwhy li{margin:0 0 12px}.pwhy p{margin:2px 0}
 #updBar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:19;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:14px;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25)}#updBar span{flex:1}
 #toast{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}#toast.on{opacity:1}
 </style>
@@ -1781,7 +1786,7 @@ $('#favEdit').addEventListener('click',e=>{const b=e.target.closest('[data-fe]')
 /* ---------- learn: shared state, XP and badges ---------- */
 const LRN=Object.assign({xp:0,best:{},badges:{},rud:{},speed:[],days:{},weeks:{},wkT:null,view:'hw',judge:'std',click:true,speed1:1,rudN:50,rudSfs:true,rudId:'para',rudBpm:80,hh:null,ic:{n:2,grid:1},spdDur:10,color:false,sec:'play',bb:null,rt2:false,fills:0,cleanRud:{},undoPads:null,guide:'smart',bk:{},rev:{},revDone:0,ind:{},indBpm:75,dz:null},store.get('learn',{}));
 const LCH={list:store.get('charts',[])},LBT={list:store.get('beats',[])};
-function lClean(){const L=LRN;if(L.path&&(typeof L.path!=='object'||Array.isArray(L.path)))L.path=null;if(L.path){for(const k of['known','done'])if(!L.path[k]||typeof L.path[k]!=='object'||Array.isArray(L.path[k]))L.path[k]={}}for(const k of['best','badges','rud','days','weeks','cleanRud','rev','ind'])if(!L[k]||typeof L[k]!=='object'||Array.isArray(L[k]))L[k]={};
+function lClean(){const L=LRN;if(L.path&&(typeof L.path!=='object'||Array.isArray(L.path)))L.path=null;if(L.path){for(const k of['known','done','rung'])if(!L.path[k]||typeof L.path[k]!=='object'||Array.isArray(L.path[k]))L.path[k]={}}for(const k of['best','badges','rud','days','weeks','cleanRud','rev','ind'])if(!L[k]||typeof L[k]!=='object'||Array.isArray(L[k]))L[k]={};
   for(const k in L.days){const d=L.days[k];if(!d||!Array.isArray(d.s)||d.s.length!==3)delete L.days[k];else d.s=d.s.map(x=>Math.max(0,+x||0))}
   for(const k in L.best){const b=L.best[k];if(!b||typeof b!=='object')delete L.best[k];else{b.acc=Math.max(0,Math.min(1,+b.acc||0));b.stars=Math.max(0,Math.min(3,Math.round(+b.stars||0)))}}
   if(!Array.isArray(L.speed))L.speed=[];L.speed=L.speed.filter(x=>x&&isFinite(x.hps)&&isFinite(x.even));L.xp=Math.max(0,Math.round(+L.xp||0));
@@ -1866,13 +1871,17 @@ const PATHCH=[
   chartFrom('p-q60','Feel the beat',60,16,{38:'x...x...x...x...'},4,{}),
   chartFrom('p-k13','Kick on 1 and 3',60,16,{36:'x.......x.......'},4,{}),
   chartFrom('p-s24','Snare on 2 and 4',60,16,{38:'....x.......x...'},4,{}),
+  chartFrom('p-hq60','Hi-hat on the beat',60,16,{42:'x...x...x...x...'},4,{}),
+  chartFrom('p-hs60','Hi-hat and snare',60,16,{42:'x...x...x...x...',38:'....x.......x...'},4,{}),
+  chartFrom('p-hk60','Hi-hat and kick',60,16,{42:'x...x...x...x...',36:'x.......x.......'},4,{}),
+  chartFrom('p-all4','All three together',60,16,{42:'x...x...x...x...',36:'x.......x.......',38:'....x.......x...'},4,{}),
   chartFrom('p-h8','Hi-hat eighth notes',60,16,{42:'x.x.x.x.x.x.x.x.'},4,{}),
   chartFrom('p-ks60','Kick and snare together',60,16,{36:'x.......x.......',38:'....x.......x...'},4,{}),
   chartFrom('p-rock60','The whole beat',60,16,{42:'x.x.x.x.x.x.x.x.',36:'x.......x.......',38:'....x.......x...'},4,{}),
   chartFrom('p-read','Read the beat',60,16,{42:'x.x.x.x.x.x.x.x.',36:'x.......x.......',38:'....x.......x...'},4,{}),
   chartFrom('p-values','Note lengths',60,16,b=>[{38:'x...............'},{38:'x.......x.......'},{38:'x...x...x...x...'},{38:'x.x.x.x.x.x.x.x.'}][b],4,{})];
 const LEVELS=[[1,'First beats',0],[2,'Rock basics',6],[3,'Fills',14],[4,'Hi-hat feet',22],[5,'Sixteenths and ghosts',32],[6,'Speed',42]];
-const chartById=id=>BUILTIN.find(c=>c.id===id)||PATHCH.find(c=>c.id===id)||LCH.list.find(c=>c.id===id)||(DYN&&DYN.find(c=>c.id===id))||null;
+const chartById=id=>BUILTIN.find(c=>c.id===id)||PATHCH.find(c=>c.id===id)||LCH.list.find(c=>c.id===id)||(DYN&&DYN.find(c=>c.id===id))||(id==='p-sr'?srChart():null)||null;
 const starsOf=id=>{const b=LRN.best[id];return b?b.stars||0:0};
 function starTotal(){return BUILTIN.reduce((a,c)=>a+starsOf(c.id),0)}
 function lvUnlocked(){const s=starTotal();let u=1;for(const[n,,need]of LEVELS)if(s>=need)u=n;return u}
@@ -1991,7 +2000,8 @@ function lePass(T){const ch=LE.ch,o=LE.o,A=o.region?o.region[0]:0,B=o.region?o.r
   for(const e of ch.ev){if(e[0]<A-1e-6||e[0]>=B-1e-6)continue;const m=NOTES[e[1]];if(!m)continue;const gr=+e[4]||0,t=T+ms(e[0]-A)-gr;
     LE.exp.push({t,n:e[1],v:e[2],pad:m[0],b:e[0],bar:Math.floor(e[0]/ch.sig),pass:k,j:-1,d:0,st:e[3]||'',gr});
     if(o.hear)add.push({t,n:e[1],v:e[2]});else if(S.demo){if(Math.random()>.04)simHit(e[1],e[2]+rnd(10),t+rnd(13)+3)}else if(o.guide!=='off'&&!gr)add.push({t,n:e[1],v:e[2],g:1})}
-  if(o.click)for(let b=0;b<B-A-1e-6;b++)add.push({t:T+ms(b),c:((A+b)%ch.sig)===0?2:1});
+  // A check plays with gaps: o.gap bars of click, then o.gap bars of silence, so your own sense of time carries it.
+  if(o.click)for(let b=0;b<B-A-1e-6;b++){if(o.gap&&Math.floor(b/ch.sig)%(2*o.gap)>=o.gap)continue;add.push({t:T+ms(b),c:((A+b)%ch.sig)===0?2:1})}
   for(let b=0;b<B-A-1e-6;b++)LE.beatT.push({t:T+ms(b),bar:((A+b)%ch.sig)===0,n:(A+b)%ch.sig+1});
   if(LE.beatT.length>900)LE.beatT.splice(0,LE.beatT.length-900);
   const seg=LE.exp.splice(n0).sort((a,b)=>a.t-b.t);for(const x of seg)LE.exp.push(x);
@@ -2117,10 +2127,10 @@ function leResults(r,abort){const ch=LE.ch,o=LE.o;let xp=0,note='';
     if(ch.dyn&&r.stars>=3)badge('dyn');
     if(r.acc>=.9&&Math.abs(r.mean)<=5&&r.n>=40)badge('pocket');if(lvUnlocked()>=6)badge('alllv');
     const W=wkInfo();if(W.ch&&W.ch.id===ch.id&&!W.done&&r.stars>=W.target){LRN.weeks[W.wn]=1;xp+=award(150);badge('week');note='Weekly challenge done. '}}
-  else if(!abort&&o.speed<1&&!o.region)note=`Practice speed (${Math.round(o.speed*100)}%): stars count at full speed. `;
+  else if(!abort&&o.speed<1&&!o.region&&!o.path)note=`Practice speed (${Math.round(o.speed*100)}%): stars count at full speed. `;
   if(S.demo&&!abort)note='Demo kit: KitPilot played this for you, so it doesn\'t count toward your stars, XP or reviews. Connect your kit to play it yourself. ';
   const rv=full&&!ch.dyn?revAfter(ch.id,r):null;
-  if(full){note+=pathNote(ch.id,r.stars);renderPath()}
+  note+=pathAfter(ch,o,r,abort,prev);renderPath();
   xp+=award(Math.round(r.pts/60));lSave();
   const hb=!abort?hardBars():null,news=LNEW.splice(0);
   openModal(abort?'Stopped':'Result',`<div class="rbig"><span class="num">${Math.round(r.acc*100)}%</span>${starsHtml(r.stars)}</div>
@@ -2428,17 +2438,26 @@ const DRILL={snare:{38:'X.x.X.x.X.x.X.x.',36:'x.......x.......'},kick:{36:'x...x
   crash1:{49:'x...x...x...x...',36:'x...x...x...x...',38:'....x.......x...'},crash2:{57:'x...x...x...x...',36:'x...x...x...x...',38:'....x.......x...'},ride:{51:'x.x.x.x.x.x.x.x.',36:'x.......x.......',38:'....x.......x...'}};
 function weakPad(){const to=Date.now()+1,from=to-28*864e5,cur=stAgg(from,to),rows=PORDER.filter(p=>cur[p]&&cur[p][0]>=20).map(p=>Object.assign({p},stPad(cur[p])));if(rows.length<2)return null;const bad=r=>r.sd/12+(100-r.ev)/12;return rows.reduce((a,b)=>bad(b)>bad(a)?b:a).p}
 const dayNo=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};
-function rtPlan(){const wp=weakPad(),p=wp||'snare',dn=dayNo(),R=RUDS[dn%RUDS.length],u=lvUnlocked(),pool=BUILTIN.filter(c=>c.lv<=u),rd=revDue()[0],rc=rd?chartById(rd):null,pc=pathChart(),g=pc||rc||pool.find(c=>starsOf(c.id)<3)||pool[dn%pool.length];
-  return[{k:'warm',name:PAD[p].name+' warm-up',sub:wp?'Your weakest pad lately':'Even eighth notes',ch:chartFrom('drill-'+p,PAD[p].name+' warm-up',80,16,DRILL[p]||DRILL.snare,4,{})},{k:'rud',name:R.name,sub:'Rudiment of the day',R},{k:'groove',name:g.name,sub:pc?'Your path step':rc?'Due for review':'Groove',ch:g,rev:!pc&&!!rc}]}
+// Three different things each day, switched between rather than drilled one at a time: something you learned before
+// (a check without help when one is due), your hands, and the new thing.
+function rtPlan(){const wp=weakPad(),p=wp||'snare',dn=dayNo(),u=lvUnlocked(),pool=BUILTIN.filter(c=>c.lv<=u),rd=revDue()[0],rc=rd?chartById(rd):null,ps=pathOn()?pathCur():null,pc=ps&&ps.kind==='chart'?chartById(ps.ch):null;
+  // On the path, hands practice sticks to what a beginner exam asks for: single strokes, double strokes and paradiddles.
+  const beg=ps?['single','double','para']:null,R=ps&&ps.kind==='rud'?RUDS.find(r=>r.id===ps.rud):beg?RUDS.find(r=>r.id===beg[dn%3]):RUDS[dn%RUDS.length],g=pc||pool.find(c=>starsOf(c.id)<3)||pool[dn%pool.length];
+  return[rc?{k:'rev',name:rc.name,sub:'Check: no drum guide, gaps in the click',ch:rc,rev:true}:{k:'warm',name:PAD[p].name+' warm-up',sub:wp?'Your weakest pad lately':'Even eighth notes',ch:chartFrom('drill-'+p,PAD[p].name+' warm-up',80,16,DRILL[p]||DRILL.snare,4,{})},
+    {k:'rud',name:(R||RUDS[0]).name,sub:ps&&ps.kind==='rud'?'Your path step':'Hands',R:R||RUDS[0]},
+    {k:'groove',name:pc?ps.name:g.name,sub:pc?'New: your path step'+(rungOf(ps)<stepBpm(ps)?' at '+rungOf(ps)+' BPM':''):'Groove',ch:g,step:pc?ps:null,sp:pc?+(rungOf(ps)/g.bpm).toFixed(4):1}]}
 function rtDay(){const k=dayKey(Date.now());if(!LRN.days[k]||!Array.isArray(LRN.days[k].s)){LRN.days[k]={s:[0,0,0],done:false};const ks=Object.keys(LRN.days);if(ks.length>60)ks.slice(0,ks.length-60).forEach(x=>delete LRN.days[x])}return LRN.days[k]}
 const RT={on:false,order:[],plan:null};
 function rtOrder(){return LRN.rt2?[0,1,2,0,1,2]:[0,1,2]}
 function rtNextSeg(){const day=rtDay(),o=rtOrder(),seen=[0,0,0];for(let j=0;j<o.length;j++){const b=o[j];seen[b]++;if(day.s[b]<180*seen[b]-5)return j}return -1}
 function rtStart(){const j=rtNextSeg();if(j<0){const d=rtDay();d.s=[0,0,0];d.done=false;lSave();rtSeg(0);return}rtSeg(j)}
 function rtSeg(j){const o=rtOrder(),b=o[j],day=rtDay(),plan=RT.plan=rtPlan(),B=plan[b],seen=o.slice(0,j+1).filter(x=>x===b).length,left=Math.max(20,180*seen-day.s[b]);RT.on=true;
-  const end=(r,abort)=>{const secs=Math.max(0,Math.min(left+5,(now()-LE.t0)/1000));if(!S.demo)day.s[b]=Math.round(day.s[b]+secs);if(B.rev&&r&&r.n>=12){const v=revAfter(B.ch.id,r,true);if(v)toast(revTxt(v))}lSave();rtAfter(j,abort)};
+  const end=(r,abort)=>{const secs=Math.max(0,Math.min(left+5,(now()-LE.t0)/1000));if(!S.demo)day.s[b]=Math.round(day.s[b]+secs);if(B.rev&&r&&r.n>=12){const v=revAfter(B.ch.id,r,true);if(v)toast(revTxt(v))}
+    // The path step moves its tempo the same way here, and passes when you play it at the full tempo with 80% or more.
+    if(B.step&&r&&r.n>=12&&!abort){if(B.sp>=.999&&r.acc>=.8){pathMark(B.step.id);revAfter(B.ch.id,r,true);toast('Path step done: '+B.step.name+'. It comes back tomorrow as a check.');renderPath()}else{const m=rungAfter(B.step,r.acc);if(m)toast(m.trim())}}
+    lSave();rtAfter(j,abort)};
   const sub=`${B.sub} · part ${j+1} of ${o.length}`;
-  if(B.k==='rud')rudStart(B.R.id,{limit:left*1000,onEnd:end});else leStart(B.ch,{mode:'routine',loop:true,limit:left*1000,title:B.name,sub,onEnd:end});
+  if(B.k==='rud')rudStart(B.R.id,{limit:left*1000,onEnd:end});else leStart(B.ch,Object.assign({mode:'routine',loop:true,limit:left*1000,title:B.name,sub,onEnd:end,speed:B.sp||1},B.rev?{guide:'off',gap:2}:{}));
   $('#lepSub').textContent=sub}
 function rtAfter(j,abort){const o=rtOrder(),day=rtDay();renderToday();
   if(abort){RT.on=false;openModal('Routine paused',`<p>${rtDone()} of ${o.length*3} minutes done today. Pick it up again from the Learn tab.</p>`,()=>{if(!LE.on)leClose()});return}
@@ -2446,7 +2465,7 @@ function rtAfter(j,abort){const o=rtOrder(),day=rtDay();renderToday();
       ()=>{clearInterval(RT.t);if(!LE.on)leClose()},{go:()=>{clearInterval(RT.t);modalClose=null;$('#modal').hidden=true;rtSeg(j+1)},stop:()=>{RT.on=false;closeModal()}});
     clearInterval(RT.t);RT.t=setInterval(()=>{n--;const el=$('#rtN');if(!el){clearInterval(RT.t);return}el.textContent=n;if(n<=0){clearInterval(RT.t);modalClose=null;$('#modal').hidden=true;rtSeg(j+1)}},1000);return}
   RT.on=false;const first=!day.done&&!S.demo;if(!S.demo)day.done=true;const xp=first?award(60):0;const nd=Object.values(LRN.days).filter(d=>d.done).length;if(nd>=5)badge('routine5');checkStreak();lSave();const news=LNEW.splice(0);
-  openModal('Today\'s routine is done',`<p>${o.length*3} minutes, switching between three different things. That mix is what makes practice stick.</p><p class="xpline">${xp?'+'+xp+' XP':''}${news.length?' · '+esc(news.join(' · ')):''}</p><p class="lbl">${streak()} day streak.</p>`,()=>{if(!LE.on)leClose()});renderToday()}
+  openModal('Today\'s routine is done',`<p>${o.length*3} minutes, switching between three different things. That mix is what makes practice stick, and a night's sleep locks in what you did today.</p><p class="xpline">${xp?'+'+xp+' XP':''}${news.length?' · '+esc(news.join(' · ')):''}</p><p class="lbl">${streak()} day streak.</p>`,()=>{if(!LE.on)leClose()});renderToday()}
 const rtDone=()=>{const d=rtDay();return Math.round(d.s.reduce((a,b)=>a+b,0)/60)};
 const ring=(p,lab,sub)=>{const r=24,c=2*Math.PI*r;return `<div class="ring"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="${r}" class="rbg"/>${p>0?`<circle cx="30" cy="30" r="${r}" class="rfg" stroke-dasharray="${(c*Math.min(1,p)).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 30 30)"/>`:''}${p>=1?'<path d="M21 30l6 6 12-12" class="rok"/>':''}</svg><b>${esc(lab)}</b><span class="lbl">${esc(sub)}</span></div>`};
 function renderToday(){const box=$('#rtBox');if(!box)return;const plan=rtPlan(),day=rtDay(),o=rtOrder(),tg=[0,1,2].map(b=>180*o.filter(x=>x===b).length),any=day.s.some(x=>x>0);
@@ -2547,7 +2566,7 @@ function stgRender(){if(!STG.on)return;const L=tm.last;$('#stgLast').textContent
 
 lClean();
 /* ---------- learn: hit routing ---------- */
-function learnHit(note,pad,vel,t,suspect,blocked){hhNote(note);if(PG.on){if(!blocked&&!suspect)pgHit(pad);return}if(DC.on)dcHit(pad,vel);else if(!LE.on)dynHit(pad,vel);if(BAL.on)balHit(pad,vel);if(SPD.on&&!blocked)spdHit(pad,vel,t);if(IC.on&&!suspect&&!blocked)icHit(t);if(LE.on&&!blocked&&(!suspect||LE.o.mode==='rud'))leHit(note,pad,vel,t)}
+function learnHit(note,pad,vel,t,suspect,blocked){hhNote(note);if(PG.on){if(!blocked&&!suspect)pgHit(pad);return}if(CM.on){if(!blocked&&!suspect)cmHit(pad,t);return}if(DC.on)dcHit(pad,vel);else if(!LE.on)dynHit(pad,vel);if(BAL.on)balHit(pad,vel);if(SPD.on&&!blocked)spdHit(pad,vel,t);if(IC.on&&!suspect&&!blocked)icHit(t);if(LE.on&&!blocked&&(!suspect||LE.o.mode==='rud'))leHit(note,pad,vel,t)}
 
 /* ---------- learn: dynamics (volume control) ---------- */
 // Zones are in raw hit strength (0-127) as the module reports it. "Set my zones" fits them to your own soft and loud hits.
@@ -3191,81 +3210,218 @@ function ckStep(i){const R=CK.res,next=()=>ckStep(i+1),skip=`<button class="btn"
 $('#ckGo').onclick=()=>{if(LE.on||met.running){toast('Stop what\'s playing first');return}ckStep(0)};
 $('#ckLastBtn').onclick=()=>{const c=store.get('checkup',null);if(!c)return;openModal('Last check-up',`<pre class="ckrep">${esc(c.txt)}</pre><div class="row mt"><button class="btn pri" data-a="copy">Copy report</button><button class="btn" data-a="done">Done</button></div>`,null,{copy:()=>navigator.clipboard.writeText(c.txt).then(()=>toast('Report copied'),()=>toast('Copy was blocked')),done:()=>closeModal()})};
 
-/* ---------- beginner path ---------- */
-// A step-by-step path for someone new to music and drums. The order follows Musora's beginner guide "How to learn drums":
-// sit and hold the sticks, the three main pads, one limb at a time, the whole beat, speed it up slowly, a little notation,
-// then a simple song. The guide doesn't say when to move on, so each step here has a measured pass mark.
-// Onboarding asks what the person already knows, and those steps are skipped.
+/* ---------- learning path ---------- */
+// How KitPilot teaches. Each rule comes from research on how drums and music are learned:
+// 1 Hear it and say it before you play or read it: sound before sight (Gordon's music learning theory), and drum teachers
+//   count a rhythm out loud at a slow tempo before the student plays it (MR-Drum formative study, NTU 2025).
+// 2 Build a beat one limb at a time with the right hand as the anchor, quarter notes before eighths (same study).
+// 3 Accuracy before speed: start slow, add 5 BPM after a clean run, drop 5 after a messy one. Teachers raise the tempo 5–10 BPM
+//   at a time; Duke, Simmons & Cash (2009) found the count of wrong run-throughs went with worse results the next day.
+// 4 Sleep on it, then check it again without help: a 24-hour gap gave fewer errors (Simmons 2012), and how you play later,
+//   not during practice, shows what you've learned. Leaning on the click can slow your own sense of time, so checks drop it out.
+// 5 Mix three things each session instead of drilling one (contextual interference: Carter & Grahn 2016; Musora's three-skill sessions).
+// 6 Ear and reading tasks like a beginner drum exam (RSL Rockschool Debut: groove recall, fill playback, 4-bar snare sight reading;
+//   technical work of single strokes, double strokes and paradiddles).
+// 7 Relaxed strokes: loose grip, play from the wrists, let the stick bounce back (the free stroke).
 const PSTEPS=[
-  {id:'sit',st:'Get ready',name:'Sit and hold the sticks',kind:'check',know:'sit',what:'Set yourself up so your hands and feet move easily before you play a note.',
-    how:['Set the throne so your thighs are about level with the floor and your knees sit a little below your hips.','Hold each stick about a third of the way up from the end, between your thumb and first finger. Let the other fingers wrap round loosely. Both hands hold the same way.','Keep your wrists loose. A tight grip makes you slower and tires you out.','Rest your right foot on the kick pedal. Heel down or heel up are both fine: use whichever feels steadier.'],pass:'Tick it off once you feel settled.'},
+  {id:'sit',st:'Get ready',name:'Sit, hold and bounce',kind:'check',know:'sit',what:'Set yourself up so your hands and feet move freely, and learn the one stroke almost everything else is built on.',
+    how:['Set the throne so your thighs are about level with the floor and your knees sit a little below your hips.','Hold each stick about a third of the way up from the end, between your thumb and first finger. Let the other fingers wrap round loosely. Both hands hold the same way.','Hold it just firmly enough not to drop it, no tighter.','Play from the wrists and let the stick bounce back up off the pad, like dribbling a basketball. Pressing it into the pad tires your arms and can hurt over time.','Rest your right foot on the kick pedal. Heel down or heel up are both fine.'],pass:'Tick it off once you feel settled.'},
   {id:'pads',st:'Get ready',name:'Meet the main pads',kind:'game',know:'pads',what:'Most beginner beats use three things: the kick, the snare and the hi-hat. The toms and other cymbals come later, for fills.',
-    how:['Kick: the pedal under your right foot.','Snare: the pad in front of you, between your knees. Your left hand plays it.','Hi-hat: the cymbal on your left. Your right hand crosses over to play it.','Hi-hat pedal: under your left foot. Pressed down, the hi-hat sounds closed and short. Lifted, it rings open.'],pass:'KitPilot names a pad and you hit it. Find all 9.'},
-  {id:'count',st:'Get ready',name:'Feel the beat',kind:'chart',ch:'p-q60',know:'time',what:'The beat is the steady pulse you tap your foot to. Tempo is how fast it goes, counted in beats per minute (BPM).',
-    how:['Most music counts in fours. Say "1, 2, 3, 4" out loud and keep repeating it.','Hit the snare on every count, right with the click.','Let the stick bounce back up after each hit instead of pressing it into the pad.'],pass:'2 stars at 60 BPM.'},
-  {id:'kick',st:'Your first beat',name:'Kick on 1 and 3',kind:'chart',ch:'p-k13',know:'beat',what:'You learn the beat one limb at a time, so each part feels easy before you combine them. First, the right foot.',
-    how:['Count "1, 2, 3, 4" and press the kick on 1 and 3.','Let the beater come back off the pad between hits.'],pass:'2 stars at 60 BPM.'},
-  {id:'snare',st:'Your first beat',name:'Snare on 2 and 4',kind:'chart',ch:'p-s24',know:'beat',what:'Now the left hand on its own. The snare on 2 and 4 is the backbeat, the part you clap along to in most songs.',
-    how:['Count out loud and hit the snare on 2 and 4 only.','Stay still on 1 and 3: that space is part of the beat.'],pass:'2 stars at 60 BPM.'},
-  {id:'hats',st:'Your first beat',name:'Hi-hat eighth notes',kind:'chart',ch:'p-h8',know:'beat',what:'Eighth notes are twice as fast as the beat. Count "1 and 2 and 3 and 4 and" and hit on every word.',
-    how:['Right hand on the hi-hat, crossed over your left.','Keep your left foot pressing the hi-hat pedal down, so it stays closed.','Every hit the same loudness.'],pass:'2 stars at 60 BPM.'},
-  {id:'ks',st:'Your first beat',name:'Kick and snare together',kind:'chart',ch:'p-ks60',know:'beat',what:'Two limbs at once: kick on 1 and 3, snare on 2 and 4. They take turns, so it feels like a seesaw.',
-    how:['Count out loud: kick, snare, kick, snare.','If it feels clumsy, that\'s normal. Repeating it is what fixes it.'],pass:'2 stars at 60 BPM.'},
-  {id:'beat',st:'Your first beat',name:'The whole beat',kind:'chart',ch:'p-rock60',know:'beat',what:'Put all three together: hi-hat eighth notes, kick on 1 and 3, snare on 2 and 4. This one beat is behind thousands of songs.',
-    how:['The hi-hat keeps going the whole time. Kick and snare land together with some of the hi-hat hits.','If it falls apart, drop the hi-hat, get kick and snare steady again, then add it back.','Slow is fine. Get it right first, and speed comes later.'],pass:'2 stars at 60 BPM.'},
-  {id:'b70',st:'Speed it up',name:'The beat at 70 BPM',kind:'chart',ch:'rock70',know:'beat',what:'The same beat, a little faster, for 8 bars with a crash at the end.',
-    how:['Only speed up once the slower one feels easy. Rushing is the most common beginner mistake.','Keep listening to the click. Even professional drummers practise with one.'],pass:'2 stars at 70 BPM.'},
-  {id:'b90',st:'Speed it up',name:'The beat at 90 BPM',kind:'chart',ch:'rock',know:'fast',what:'90 BPM is a comfortable speed for lots of rock and pop songs.',
-    how:['If it\'s hard, play it at 80% first and raise the speed as it gets clean.','Keep your hands relaxed: tension makes faster beats harder, not easier.'],pass:'2 stars at 90 BPM.'},
-  {id:'staff',st:'Read it',name:'Where the drums sit on the page',kind:'chart',ch:'p-read',view:'staff',know:'read',what:'Drum music uses five lines like other music, but each line or space stands for a drum instead of a note to sing.',
-    how:['Kick: the bottom space.','Snare: the middle of the lines.','Hi-hat: above the lines, with an x instead of a round note head.','You\'ll play the beat you know while it scrolls past as sheet music.'],pic:'p-read',pass:'2 stars with the sheet music showing.'},
-  {id:'values',st:'Read it',name:'Note lengths',kind:'chart',ch:'p-values',view:'staff',know:'read',what:'The type of note tells you how often to hit.',
-    how:['Bar 1, a whole note: one hit lasts the whole bar of 4 counts.','Bar 2, half notes: a hit every 2 counts.','Bar 3, quarter notes: a hit on every count.','Bar 4, eighth notes: two hits on every count, "1 and 2 and".'],pic:'p-values',pass:'2 stars with the sheet music showing.'},
-  {id:'song',st:'Play a song',name:'Play along to a song',kind:'song',know:'song',what:'Now use the beat with real music. Pick a song with a steady beat that keeps repeating, like a classic rock track.',
+    how:['Kick: the pedal under your right foot.','Snare: the pad in front of you, between your knees. Your left hand plays it.','Hi-hat: the cymbal on your left. Your right hand crosses over to play it.','Hi-hat pedal: under your left foot. Pressed down, the hi-hat sounds closed and short.'],pass:'KitPilot names a pad and you hit it. Find all 9.'},
+  {id:'count',st:'Get ready',name:'Feel the beat',kind:'chart',ch:'p-q60',know:'time',by:['hq'],say:4,what:'The beat is the steady pulse you tap your foot to. Tempo is how fast it goes, in beats per minute (BPM). Most music counts in fours.',
+    how:['Press Hear it first and count "1, 2, 3, 4" out loud with it.','Then hit the snare on every count, right with the click.'],cue:'Let the stick bounce back up after each hit.',pass:'2 stars at 60 BPM.'},
+  {id:'copy1',st:'Listen first',name:'Copy me: rhythms',kind:'cm',cm:'snare',know:'time',what:'KitPilot plays a one-bar rhythm on the snare and you play it straight back in the next bar. Copying by ear is how drummers pick up most of what they play, and it\'s one of the tests in a beginner drum exam.',
+    how:['Listen to the whole bar first and count along under your breath.','Play it back in the very next bar, on the snare.','After each one you see how it looks written down.'],pass:'6 of 8 right first time.'},
+  {id:'hq',st:'One limb at a time',name:'Right hand: hi-hat on the beat',kind:'chart',ch:'p-hq60',know:'beat',by:['hs'],say:4,what:'Drum teachers build a beat one limb at a time. The right hand on the hi-hat comes first: it keeps time and everything else fits around it.',
+    how:['Your right hand crosses over to the hi-hat. Keep your left foot pressing the hi-hat pedal so it stays closed.','One hit on every count.'],cue:'Elbows loose, shoulders down.',pass:'2 stars at 60 BPM.'},
+  {id:'hs',st:'One limb at a time',name:'Both hands: add the snare',kind:'chart',ch:'p-hs60',know:'beat',by:['hk'],say:4,what:'Keep the hi-hat going and add the left hand on the snare on 2 and 4. That snare is the backbeat, the part people clap along to.',
+    how:['On 2 and 4 both hands hit at exactly the same moment.','If they don\'t land together, slow down. They will.'],cue:'Same height, same bounce for both sticks.',pass:'2 stars at 60 BPM.'},
+  {id:'hk',st:'One limb at a time',name:'Hand and foot: add the kick',kind:'chart',ch:'p-hk60',know:'beat',by:['all4'],say:4,what:'Now the hi-hat with your right foot instead: kick on 1 and 3. Feet are usually the hardest to coordinate, so they get a step of their own.',
+    how:['Kick and hi-hat land together on 1 and 3.','Let the beater bounce off the pad instead of burying it.'],cue:'Relax your ankle between kicks.',pass:'2 stars at 60 BPM.'},
+  {id:'all4',st:'One limb at a time',name:'All three together',kind:'chart',ch:'p-all4',know:'beat',by:['h8'],say:4,what:'Hi-hat on every count, kick on 1 and 3, snare on 2 and 4. That\'s a real beat already.',
+    how:['Say "boom, chick, boom, chick" as you play. Boom is the kick, chick is the snare.','If it falls apart, drop the kick, get your hands steady, then add it back.'],cue:'Breathe. Tension creeps in when you concentrate.',pass:'2 stars at 60 BPM.'},
+  {id:'h8',st:'One limb at a time',name:'Eighth notes on the hi-hat',kind:'chart',ch:'p-h8',know:'beat',by:['beat'],say:8,what:'Eighth notes are two hits on every count, twice as fast as the beat. Say "1 and 2 and 3 and 4 and" and hit on every word.',
+    how:['Every hit the same loudness.','Count out loud. It keeps the gaps even.'],cue:'Small, relaxed strokes. Let the stick do the work.',pass:'2 stars at 60 BPM.'},
+  {id:'beat',st:'One limb at a time',name:'The whole beat',kind:'chart',ch:'p-rock60',know:'beat',by:['ladder'],say:8,what:'Eighth notes on the hi-hat with the kick and snare from before. This one beat is behind thousands of songs.',
+    how:['Hear it first and count along: the hi-hat on every word, kick on 1 and 3, snare on 2 and 4.','Slow is fine. Getting it right builds it faster than repeating mistakes.'],cue:'Keep the hi-hat steady even when the kick joins in.',pass:'2 stars at 60 BPM.'},
+  {id:'ladder',st:'Speed it up',name:'Speed it up to 90 BPM',kind:'chart',ch:'rock',from:60,know:'fast',say:8,what:'The same beat, faster, in small steps. It starts at 60 BPM and goes up 5 BPM each time you play it cleanly (80% or more). If a run goes badly it drops back 5 BPM.',
+    how:['Teachers speed students up 5 to 10 BPM at a time, and only once it\'s steady.','90 BPM is a comfortable speed for lots of rock and pop songs.'],cue:'Loose hands: tension makes fast beats harder, not easier.',pass:'2 stars at 90 BPM.'},
+  {id:'song',st:'Play a song',name:'Play along to a song',kind:'song',know:'song',what:'Now use the beat with real music. Pick a song you like with a steady beat that keeps repeating, like a classic rock track.',
     how:['Play just kick, snare and hi-hat, and keep it steady.','Skip the drummer\'s fills for now: keep your beat going through them.','If it feels fast, slow the song to 75%.'],pass:'2 stars on a Clone Hero song, or 2 minutes playing along in Practice › Song.'},
-  {id:'single',st:'Keep growing',name:'Single strokes',kind:'rud',rud:'single',know:'fills',what:'Rudiments are the basic hand patterns drummers practise. The first one just alternates hands: right, left, right, left.',
-    how:['Even spacing and even loudness matter more than speed.','Rudiments › Single stroke roll counts your clean strokes.'],pass:'20 clean strokes in a row.'},
-  {id:'fill1',st:'Keep growing',name:'Your first fill',kind:'chart',ch:'fsn',know:'fills',what:'A fill is a short burst that leads into the next part of a song, usually at the end of a bar.',
-    how:['Three bars of the beat, then the fourth bar on the snare.','Come back in on beat 1 with the kick, without slowing down.'],pass:'2 stars.'},
-  {id:'fill2',st:'Keep growing',name:'Around the toms',kind:'chart',ch:'ftom',know:'fills',what:'The same idea, moving from the snare across the toms, high to low.',
+  {id:'staff',st:'Read it',name:'Where the drums sit on the page',kind:'chart',ch:'p-read',view:'staff',know:'read',say:8,what:'Now you can play the beat, here\'s how it looks written down. Drum music uses five lines, and each line or space stands for a drum.',
+    how:['Kick: the bottom space.','Snare: the middle of the lines.','Hi-hat: above the lines, with an x instead of a round note head.','You\'ll play the beat you know while it scrolls past as sheet music.'],pic:1,pass:'2 stars with the sheet music showing.'},
+  {id:'values',st:'Read it',name:'Note lengths',kind:'chart',ch:'p-values',view:'staff',know:'read',say:4,hb:4,what:'The type of note tells you how often to hit.',
+    how:['Bar 1, a whole note: one hit lasts the whole bar of 4 counts.','Bar 2, half notes: a hit every 2 counts.','Bar 3, quarter notes: a hit on every count.','Bar 4, eighth notes: two hits on every count, "1 and 2 and".'],pic:4,pass:'2 stars with the sheet music showing.'},
+  {id:'sight',st:'Read it',name:'Read a new rhythm',kind:'chart',ch:'p-sr',view:'staff',know:'read',what:'A short snare rhythm you haven\'t seen before, new every day. Beginner drum exams have the same kind of test.',
+    how:['Before you play, look through it and count it in your head: "1 and 2 and".','A rest means stay silent for that count. Keep counting through it.','Don\'t press Hear it first this time: reading it yourself is the point.'],pic:4,pass:'2 stars on a new rhythm.'},
+  {id:'single',st:'Hands',name:'Single strokes',kind:'rud',rud:'single',know:'fills',what:'Rudiments are the basic hand patterns drummers practise. The first just alternates hands: right, left, right, left. Exam boards start here too.',
+    how:['Even spacing and even loudness matter more than speed.','Rudiments › Single stroke roll counts your clean strokes.'],cue:'Both sticks from the same height.',pass:'20 clean strokes in a row.'},
+  {id:'double',st:'Hands',name:'Double strokes',kind:'rud',rud:'double',know:'fills',what:'Two hits with each hand: right right, left left. The second hit of each pair comes from the bounce, not a second push.',
+    how:['Start slow, so both hits of a pair sound the same.','Rudiments › Double stroke open roll counts your clean strokes.'],cue:'Let the stick rebound and catch it with your fingers.',pass:'20 clean strokes in a row.'},
+  {id:'fill1',st:'Fills and feel',name:'Your first fill',kind:'chart',ch:'fsn',know:'fills',say:8,what:'A fill is a short burst that leads into the next part of a song, usually at the end of a bar.',
+    how:['Three bars of the beat, then the fourth bar on the snare.','Come back in on beat 1 with the kick, without slowing down.'],cue:'Keep counting through the fill.',pass:'2 stars.'},
+  {id:'copy2',st:'Fills and feel',name:'Copy me: grooves',kind:'cm',cm:'groove',know:'fills',what:'KitPilot plays a one-bar beat on kick, snare and hi-hat, and you play it back. Exams call this groove recall.',
+    how:['Listen for the kick first: that\'s what changes most between beats.','The snare stays on 2 and 4.'],pass:'6 of 8 right first time.'},
+  {id:'fill2',st:'Fills and feel',name:'Around the toms',kind:'chart',ch:'ftom',know:'fills',say:8,what:'The same idea, moving from the snare across the toms, high to low.',
     how:['Lead with your right hand and let your arms follow the toms round.','Land on beat 1 with kick and crash together.'],pass:'2 stars.'},
-  {id:'ghost',st:'Keep growing',name:'Loud and soft',kind:'chart',ch:'dyn3',know:'ghost',what:'Accents are loud hits and ghost notes are very soft ones. Mixing them makes a beat feel alive.',
-    how:['Loud hits: lift the stick higher. Soft hits: start low, just above the pad.','The bar at the bottom shows how loud each hit was.'],pass:'2 stars.'}];
+  {id:'ghost',st:'Fills and feel',name:'Loud and soft',kind:'chart',ch:'dyn3',know:'ghost',what:'Accents are loud hits and ghost notes are very soft ones. Mixing them makes a beat feel alive.',
+    how:['Loud hits: lift the stick higher. Soft hits: start low, just above the pad.','The bar at the bottom shows how loud each hit was.'],cue:'Height makes the volume, not force.',pass:'2 stars.'}];
 const PKNOW=[['sit','Sit at the kit and hold the sticks comfortably'],['pads','Tell the kick, snare and hi-hat apart, and which hand or foot plays each'],['time','Play in time with a click'],['beat','Play a basic rock beat: kick, snare and hi-hat together'],['fast','Play that beat at 90 BPM'],['read','Read simple drum notation'],['song','Play along to a song'],['fills','Play rudiments and simple fills'],['ghost','Play loud and soft hits (accents and ghost notes)']];
 function pathOn(){return!!(LRN.path&&LRN.path.set)}
 function pathSteps(){const g=LRN.path&&LRN.path.goal;let L=PSTEPS.slice();
   // Someone who mainly wants to play songs gets to a song as soon as they have the whole beat (at 75% speed if needed).
   if(g==='songs'){const s=L.find(x=>x.id==='song');L=L.filter(x=>x!==s);L.splice(L.findIndex(x=>x.id==='beat')+1,0,s)}return L}
 function songPassed(){return LCH.list.some(c=>/Clone Hero/.test(c.from||'')&&starsOf(c.id)>=2)||S.sessions.some(x=>/^Song /.test(String(x.bpm))&&x.mins>=2)}
-function stepState(s){const P=LRN.path||{};if(P.done&&P.done[s.id])return'done';
+// A step counts as done when you pass it, or when you've passed a later step that contains it (the whole beat contains the hi-hat on its own).
+function stepState(s,seen){const P=LRN.path||{};if(P.done&&P.done[s.id])return'done';
   if(s.kind==='chart'&&starsOf(s.ch)>=2)return'done';if(s.kind==='rud'&&((LRN.rud[s.rud]||{}).best||0)>=20)return'done';if(s.kind==='song'&&songPassed())return'done';
+  seen=seen||{};seen[s.id]=1;if(s.by&&s.by.some(id=>{const t=PSTEPS.find(x=>x.id===id);return t&&!seen[t.id]&&stepState(t,seen)==='done'}))return'done';
   if(P.known&&P.known[s.know])return'known';return'todo'}
+// Passed, then played well again a day or more later.
+function stepLocked(s){const R=s.kind==='chart'&&LRN.rev[s.ch];return!!(R&&R.b>=1)}
+function stepCheckDue(s){const R=s.kind==='chart'&&LRN.rev[s.ch];return!!(R&&R.b===0&&R.due<=dayNo())}
 function pathCur(){return pathSteps().find(s=>stepState(s)==='todo')||null}
 function pathChart(){if(!pathOn())return null;const s=pathCur();return s&&s.kind==='chart'?chartById(s.ch):null}
-function renderPath(){const box=$('#pathCard');if(!box)return;
+function pathChecks(){return pathOn()?pathSteps().filter(stepCheckDue):[]}
+
+/* ---------- tempo ladder ---------- */
+const stepBpm=s=>{const c=chartById(s.ch);return c?Math.round(c.bpm):60};
+const rungMin=s=>Math.max(40,Math.round(stepBpm(s)*.6/5)*5);
+function rungOf(s){const t=stepBpm(s),R=(LRN.path&&LRN.path.rung)||{};let v=+R[s.id];if(!isFinite(v)||v<=0)v=s.from||t;return Math.max(rungMin(s),Math.min(t,Math.round(v)))}
+function rungSet(s,v){if(!LRN.path)return;LRN.path.rung=LRN.path.rung||{};LRN.path.rung[s.id]=v;lSave()}
+// Move a step's tempo after a run and say why.
+function rungAfter(s,acc){const t=stepBpm(s),c=rungOf(s);
+  if(acc>=.8&&c<t){const n=Math.min(t,c+5);rungSet(s,n);return`Clean at ${c} BPM. Next run: ${n} BPM. `}
+  if(acc<.6&&c>rungMin(s)){const n=Math.max(rungMin(s),c-5);rungSet(s,n);return`That one was hard, so the next run drops to ${n} BPM. Getting it right slowly builds it faster than repeating mistakes. `}
+  if(acc<.8)return`Nearly: 80% moves you on. Play it again at ${c} BPM, or practise the hardest bars. `;return''}
+const pathSub=s=>{const t=stepBpm(s),c=rungOf(s);return c<t?`${c} BPM · building up to ${t}`:`${t} BPM`};
+function pathPlay(s,extra){const ch=chartById(s.ch);if(!ch)return;if(s.view)LRN.view=s.view;lSave();leStart(ch,Object.assign({speed:+(rungOf(s)/ch.bpm).toFixed(4),path:s.id,sub:pathSub(s)},extra||{}))}
+// The check a day later: no drum guide, and the click drops out for 2 bars in every 4.
+function pathCheck(s){const ch=chartById(s.ch);if(!ch)return;if(s.view)LRN.view=s.view;lSave();leStart(ch,{speed:1,guide:'off',gap:2,title:'Check: '+s.name,sub:'No drum guide. The click drops out for 2 bars in every 4.'})}
+// After a play-along: move the step's tempo, and say when it passed a step.
+function pathAfter(ch,o,r,abort,prev){if(abort||!pathOn())return'';const s=o.path&&pathSteps().find(x=>x.id===o.path);
+  // Passed before: say so when this run was the check that locked it in, and nothing else.
+  if(prev&&prev.stars>=2){const t=pathSteps().find(x=>x.kind==='chart'&&x.ch===ch.id),R=LRN.rev[ch.id];return t&&R&&R.b===1&&R.last===dayNo()&&r.acc>=.8?`Locked in: ${t.name}. `:''}
+  if(!s||o.region||o.loop)return r.full?pathNote(ch.id,r.stars):'';
+  if(Math.abs(ch.bpm*o.speed-rungOf(s))>2)return'';
+  const msg=r.full&&r.stars>=2?'':rungAfter(s,r.acc);o.speed=+(rungOf(s)/ch.bpm).toFixed(4);o.sub=pathSub(s);
+  return(r.full?pathNote(ch.id,r.stars):'')+msg}
+function pathNote(chId,stars){if(!pathOn()||stars<2)return'';const s=pathSteps().find(x=>x.kind==='chart'&&x.ch===chId);if(!s)return'';const n=pathCur();
+  return`Path step done: ${s.name}. It comes back tomorrow as a check without help. `+(n?`Next: ${n.name}. `:'That was the last step. ')}
+function pathMark(id){if(!LRN.path)return;LRN.path.done=LRN.path.done||{};LRN.path.done[id]=1;lSave()}
+
+/* ---------- path card and step sheets ---------- */
+function renderPath(){const box=$('#pathCard');if(!box)return;renderToday();
   if(!pathOn()){box.innerHTML=LRN.pathNo?`<div class="row sb"><span class="lbl" style="margin:0">Beginner path: step by step from your first beat to your first song.</span><button class="btn sm" data-p="setup">Set up</button></div>`
     :`<h2>New to drums?</h2><p class="lbl">Answer a few quick questions and KitPilot builds a step-by-step path, from holding the sticks to playing along to a song. It skips what you already know.</p><div class="row"><button class="btn pri" data-p="setup">Set up my path</button><button class="btn" data-p="no">Not now</button></div>`;return}
-  const L=pathSteps(),n=L.filter(s=>stepState(s)!=='todo').length,c=pathCur(),pct=Math.round(n/L.length*100);
+  const L=pathSteps(),n=L.filter(s=>stepState(s)!=='todo').length,c=pathCur(),pct=Math.round(n/L.length*100),chk=pathChecks()[0];
   box.innerHTML=`<div class="row sb"><h2>Your path</h2><span class="lbl" style="margin:0">${n} of ${L.length}</span></div><div class="pbar"><i style="width:${pct}%"></i></div>`+
-    (c?`<p class="pstage">Step ${L.indexOf(c)+1} · ${esc(c.st)}</p><p class="pname">${esc(c.name)}</p><p class="lbl">${esc(c.what)}</p><div class="row"><button class="btn pri" data-p="open" data-id="${c.id}">${c.kind==='check'?'Open':'Start'}</button><button class="btn" data-p="all">All steps</button></div>`
+    (chk?`<div class="pchk"><span><b>Check due:</b> ${esc(chk.name)}<small>You passed it before. Play it once without help to lock it in.</small></span><button class="btn sm" data-p="check" data-id="${chk.id}">Check it</button></div>`:'')+
+    (c?`<p class="pstage">Step ${L.indexOf(c)+1} · ${esc(c.st)}</p><p class="pname">${esc(c.name)}</p><p class="lbl">${esc(c.what)}</p>${c.kind==='chart'&&rungOf(c)<stepBpm(c)?`<p class="lbl"><b>Now at ${rungOf(c)} BPM</b>, building up to ${stepBpm(c)}.</p>`:''}<div class="row"><button class="btn pri" data-p="open" data-id="${c.id}">${c.kind==='check'?'Open':'Start'}</button><button class="btn" data-p="all">All steps</button></div>`
       :`<p class="pname">Path complete</p><p class="lbl">You've got the basics. Keep going with Levels 2 to 6 in Play-along, songs you like, and the Rudiments, Dynamics and Independence sections.</p><div class="row"><button class="btn" data-p="all">All steps</button></div>`)}
+function stepSub(s){const k=stepState(s);if(k==='known')return'You know this already';if(k==='done')return stepLocked(s)?'Locked in':s.kind==='chart'&&LRN.rev[s.ch]?(stepCheckDue(s)?'Passed · check due':'Passed · check later'):'Done';
+  return s===pathCur()?'Up next'+(s.kind==='chart'&&rungOf(s)<stepBpm(s)?` · now at ${rungOf(s)} BPM`:''):s.pass}
 function pathAll(){const L=pathSteps();let st='';
-  openModal('Your path',`<ol class="plist">${L.map((s,i)=>{const k=stepState(s),h=s.st!==st?`<li class="phead">${esc(st=s.st)}</li>`:'';return h+`<li><button class="pstep ${k}${s===pathCur()?' cur':''}" data-a="s${i}"><span class="pdot"></span><span><b>${esc(s.name)}</b><small>${k==='done'?'Done':k==='known'?'You know this already':s===pathCur()?'Up next':esc(s.pass)}</small></span></button></li>`}).join('')}</ol>
-    <div class="row mt"><button class="btn" data-a="redo">Change what I know</button></div><p class="lbl">The order follows Musora's beginner guide, <a href="https://www.musora.com/blog/how-to-learn-drums/" target="_blank" rel="noopener">How to learn drums</a>. KitPilot adds a pass mark to each step.</p>`,null,
-    Object.assign({redo:()=>obStart()},Object.fromEntries(L.map((s,i)=>['s'+i,()=>pathOpen(s.id)]))))}
-function pathOpen(id){const L=pathSteps(),s=L.find(x=>x.id===id);if(!s)return;const k=stepState(s),ch=s.ch&&chartById(s.ch);
-  const pic=s.pic&&ch?`<div class="ppic">${engrave(ch.ev.filter(e=>e[0]<ch.sig*(s.id==='values'?4:1)).map(e=>({b:e[0],n:e[1],v:e[2]})),{sig:4,bars:s.id==='values'?4:1,width:Math.max(300,Math.min(600,($('#mBody').clientWidth||360)-4))})}</div>`:'';
-  const btns=s.kind==='chart'?`<button class="btn pri" data-a="go">${k==='done'?'Play it again':'Play it'}</button>`:s.kind==='game'?`<button class="btn pri" data-a="game">Start</button>`:s.kind==='check'?`<button class="btn pri" data-a="ok">I'm set up</button>`
+  openModal('Your path',`<ol class="plist">${L.map((s,i)=>{const k=stepState(s),h=s.st!==st?`<li class="phead">${esc(st=s.st)}</li>`:'';return h+`<li><button class="pstep ${k}${stepLocked(s)?' lock':''}${s===pathCur()?' cur':''}" data-a="s${i}"><span class="pdot"></span><span><b>${esc(s.name)}</b><small>${esc(stepSub(s))}</small></span></button></li>`}).join('')}</ol>
+    <p class="lbl">A filled dot is passed. A dot with a ring is locked in: you played it well again a day or more later.</p>
+    <div class="row mt"><button class="btn" data-a="why">How the path teaches</button><button class="btn" data-a="redo">Change what I know</button></div>`,null,
+    Object.assign({redo:()=>obStart(),why:()=>pathWhy()},Object.fromEntries(L.map((s,i)=>['s'+i,()=>pathOpen(s.id)]))))}
+// The reasons behind the path, in plain words, with where each one comes from.
+const PWHY=[
+  ['Hear it and say it, then play it','You learn music like a language: sound first, reading later. Teachers count a rhythm out loud before you play it, so every new beat starts with Hear it first, and the notation comes after you can play it.',
+    [['Gordon music learning theory','https://en.wikipedia.org/wiki/Gordon_music_learning_theory']]],
+  ['One limb at a time','Drum teachers break a beat down: the right hand on the hi-hat first, then the other hand, then the foot, and quarter notes before eighths. The beat steps follow that order.',
+    [['MR-Drum: how drum teachers structure practice (NTU, 2025)','https://tdr.lib.ntu.edu.tw/jspui/retrieve/466fa1d7-ea4d-4e88-8e0c-77240add061d/ntu-113-1.pdf']]],
+  ['Right first, then faster','The best practisers in a piano study weren\'t the ones who practised longest. They made fewer wrong run-throughs and slowed down for the hard spots. So each step starts slow, goes up 5 BPM after a clean run and drops 5 after a messy one.',
+    [['It\'s not how much; it\'s how (Duke, Simmons & Cash, 2009)','https://musicmark.org.uk/news/8-things-top-practicers-do-differently']]],
+  ['Sleep on it, then check it','Skills settle overnight, and how well you play a day later is the real test. Each step you pass comes back the next day without the drum guide, and the click drops out for 2 bars in every 4 so your own sense of time does the work.',
+    [['Distributed practice in music (Simmons, 2012)','https://www.bohrium.com/paper-details/distributed-practice-and-procedural-memory-consolidation-in-musicians-skill-learning/813362932149649409-5172']]],
+  ['Mix it up','Switching between tasks feels harder than drilling one, but you remember more later. Today\'s routine mixes a review, your hands, and your new step.',
+    [['Blocked and interleaved practice (Carter & Grahn, 2016)','https://pmc.ncbi.nlm.nih.gov/articles/PMC4989027/'],['Musora\'s curriculum','https://help.musora.com/article/981-do-you-have-a-curriculum']]],
+  ['Ears and eyes, like a real exam','A beginner drum exam has you play back grooves by ear and read a short snare rhythm, alongside single strokes, double strokes and fills. The path has the same.',
+    [['RSL Rockschool drums','https://www.rslawards.com/learn-drums/']]],
+  ['Relaxed hands','A loose grip and a stroke that bounces back off the pad save energy and help avoid injury. Each step reminds you of one thing to keep loose.',[]],
+  ['A song early','Playing real music keeps you going. The path gets you to a song as soon as you have a steady beat, and you pick the song.',
+    [['Musora: how to learn drums','https://www.musora.com/blog/how-to-learn-drums/']]]];
+function pathWhy(){openModal('How the path teaches',`<ol class="pwhy">${PWHY.map(([h,t,L])=>`<li><b>${esc(h)}</b><p>${esc(t)}</p>${L.length?`<p class="lbl">${L.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' · ')}</p>`:''}</li>`).join('')}</ol>`)}
+function pathOpen(id){const L=pathSteps(),s=L.find(x=>x.id===id);if(!s)return;const k=stepState(s),ch=s.ch&&chartById(s.ch),due=stepCheckDue(s);
+  const pic=s.pic&&ch?`<div class="ppic">${engrave(ch.ev.filter(e=>e[0]<ch.sig*s.pic).map(e=>({b:e[0],n:e[1],v:e[2]})),{sig:4,bars:s.pic,width:Math.max(300,Math.min(600,($('#mBody').clientWidth||360)-4))})}</div>`:'';
+  const fresh=s.kind==='chart'&&!LRN.best[s.ch]&&!(((LRN.path||{}).rung||{})[s.id]),hear=s.kind==='chart'&&s.say;
+  const btns=s.kind==='chart'?(hear&&fresh&&!due?`<button class="btn pri" data-a="hear">Hear it first</button><button class="btn" data-a="go">Play it</button>`:`<button class="btn pri" data-a="go">${k==='done'?'Play it again':'Play it'}</button>${hear?'<button class="btn" data-a="hear">Hear it</button>':''}`)+(due?'<button class="btn" data-a="chk">Check it</button>':'')
+    :s.kind==='game'?`<button class="btn pri" data-a="game">Start</button>`:s.kind==='cm'?`<button class="btn pri" data-a="cm">Start</button>`:s.kind==='check'?`<button class="btn pri" data-a="ok">I'm set up</button>`
     :s.kind==='song'?`<button class="btn pri" data-a="ch">Add a Clone Hero song</button><button class="btn" data-a="yt">Play a YouTube video</button>`:`<button class="btn pri" data-a="rud">Open Rudiments</button>`;
-  openModal(s.name,`<p class="pstage">Step ${L.indexOf(s)+1} of ${L.length} · ${esc(s.st)}${k==='done'?' · done':k==='known'?' · you know this':''}</p><p>${esc(s.what)}</p><ul class="phow">${s.how.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${pic}
-    <p class="lbl"><b>To pass:</b> ${esc(s.pass)}${s.view==='staff'?' KitPilot switches the view to sheet music for this. Change it back under Show on any song.':''}</p>
+  const tempo=s.kind==='chart'&&ch?(rungOf(s)<stepBpm(s)?`<p class="lbl"><b>Tempo:</b> now at ${rungOf(s)} BPM, building up to ${stepBpm(s)}. Each clean run adds 5 BPM.</p>`:''):'';
+  openModal(s.name,`<p class="pstage">Step ${L.indexOf(s)+1} of ${L.length} · ${esc(s.st)}${k==='done'?(stepLocked(s)?' · locked in':' · passed'):k==='known'?' · you know this':''}</p><p>${esc(s.what)}</p><ul class="phow">${s.how.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${pic}
+    ${s.cue?`<p class="pcue"><b>Technique:</b> ${esc(s.cue)}</p>`:''}${tempo}
+    <p class="lbl"><b>To pass:</b> ${esc(s.pass)}${s.view==='staff'?' KitPilot switches the view to sheet music for this. Change it back under Show on any song.':''}${due?' <b>Check due:</b> play it once without help to lock it in.':''}</p>
     <div class="row mt">${btns}${k==='todo'&&s.kind!=='check'?'<button class="btn" data-a="skip">Skip</button>':''}</div>`,null,{
-    go:()=>{if(!ch)return;closeModal();if(s.view)LRN.view=s.view;lSave();leStart(ch,{speed:1})},
-    game:()=>{closeModal();pgStart()},ok:()=>{pathMark(s.id);closeModal();toast('Done. On to the next step');renderPath()},skip:()=>{pathMark(s.id);closeModal();renderPath()},
+    go:()=>{closeModal();pathPlay(s)},hear:()=>hearIt(s),chk:()=>{closeModal();pathCheck(s)},
+    game:()=>{closeModal();pgStart()},cm:()=>cmStart(s.cm,s.id),ok:()=>{pathMark(s.id);closeModal();toast('Done. On to the next step');renderPath()},skip:()=>{pathMark(s.id);closeModal();renderPath()},
     ch:()=>{closeModal();showTab('learn');addDlg()},yt:()=>{closeModal();linkDlg('yt')},rud:()=>{closeModal();LRN.sec='rud';lSave();renderLearn();document.getElementById('lnRud')&&document.getElementById('lnRud').scrollIntoView({behavior:'smooth'})}})}
-function pathMark(id){if(!LRN.path)return;LRN.path.done=LRN.path.done||{};LRN.path.done[id]=1;lSave()}
-// After a play-along: say so when it passed a path step, and name the next one.
-function pathNote(chId,stars){if(!pathOn()||stars<2)return'';const s=pathSteps().find(x=>x.kind==='chart'&&x.ch===chId);if(!s)return'';const n=pathCur();return`Path step done: ${s.name}. `+(n?`Next: ${n.name}. `:'That was the last step. ')}
+
+/* ---------- hear it, say it ---------- */
+// KitPilot plays the step's beat with a bar of count-in while the count lights up, so you can say it out loud before you play it.
+const HR={on:false,t:0};
+function hearIt(s){const ch=chartById(s.ch);if(!ch)return;ensureCtx();clearInterval(HR.t);
+  const bpm=rungOf(s),bm=60000/bpm,sig=ch.sig,bars=Math.min(Math.floor(ch.len/sig),s.hb||2),per=s.say===8?2:1,t0=now()+600,T1=t0+sig*bm,end=T1+bars*sig*bm;
+  for(let i=0;i<sig+bars*sig;i++)lClick(t0+i*bm,i%sig===0?2:1);
+  ch.ev.filter(e=>e[0]<bars*sig-1e-6).forEach(e=>playNote(e[1],e[2],T1+e[0]*bm));
+  const words=[];for(let b=0;b<sig;b++){words.push(String(b+1));if(per===2)words.push('and')}
+  $('#mTitle').textContent='Hear it, say it';
+  $('#mBody').innerHTML=`<p class="lbl">${bpm} BPM. One bar of clicks, then the beat ${bars===2?'twice':bars+' bars'}. Say the count out loud with it.</p><p class="hph" id="hrPh">Count-in</p><div class="hsay" id="hrSay">${words.map(w=>`<span>${w}</span>`).join('')}</div><p class="lbl" id="hrBar">&nbsp;</p><div class="row mt" id="hrBtns" hidden><button class="btn pri" data-a="go">Now play it</button><button class="btn" data-a="hear">Hear it again</button></div>`;
+  if(!S.out)toast('Playing on the phone. Connect the kit to hear it on the module.');
+  HR.on=true;HR.t=setInterval(()=>{const el=$('#hrSay');if(!el){clearInterval(HR.t);HR.on=false;return}const n=now();
+    if(n>=end){clearInterval(HR.t);HR.on=false;$$('#hrSay span').forEach(x=>x.classList.remove('on'));$('#hrPh').textContent='Your turn';$('#hrBar').textContent='';$('#hrBtns').hidden=false;return}
+    if(n<t0)return;const k=Math.floor((n-t0)/(bm/per)),i=k%(sig*per);$$('#hrSay span').forEach((x,j)=>x.classList.toggle('on',j===i));
+    $('#hrPh').textContent=n<T1?'Count-in':'Listen and say it';$('#hrBar').textContent=n<T1?'':`Bar ${Math.floor((n-T1)/(sig*bm))+1} of ${bars}`},30)}
+
+/* ---------- copy me (call and response) ---------- */
+// KitPilot plays one bar, you play it back in the next bar. Rhythms on the snare first, then whole grooves.
+// A miss replays the same bar once straight away: fixing a mistake on the spot beats moving on with it.
+const CM={on:false,tm:[],t:0};
+const CMG=(()=>{const K=[[0,2],[0,2,2.5],[0,.5,2],[0,1.5,2],[0,2,3.5],[0,2.5]],G=[];
+  for(const e of[0,1])for(const k of K){if(!e&&k.some(b=>b%1))continue;const p=[];for(let b=0;b<4;b+=e?.5:1)p.push([b,42]);p.push([1,38],[3,38]);k.forEach(b=>p.push([b,36]));G.push(p)}return G})();
+function cmPat(set){if(set==='groove'){const p=CMG[Math.floor(Math.random()*CMG.length)];return p===CM.last?cmPat(set):(CM.last=p)}
+  // Snare rhythms: each count is a quarter note, two eighth notes or a rest. The first count always has a note.
+  for(let t=0;t<50;t++){const p=[];let rests=0;for(let b=0;b<4;b++){const r=Math.random(),c=!b?(r<.5?'q':'e'):r<.4?'q':r<.75?'e':'r';if(c==='q')p.push([b,38]);else if(c==='e')p.push([b,38],[b+.5,38]);else rests++}
+    const key=p.map(x=>x[0]).join();if(rests<=1&&p.length>=3&&key!==CM.lastKey){CM.lastKey=key;return p}}return[[0,38],[1,38],[2,38],[2.5,38],[3,38]]}
+function cmStart(set,stepId){if(!S.inp&&!S.demo){toast('Connect the kit first');return}stopOthers();if(LE.on)leFinish(true,true);
+  Object.assign(CM,{on:true,set,step:stepId,i:0,first:0,retry:false,pat:null,bpm:70});
+  openModal(set==='groove'?'Copy me: grooves':'Copy me: rhythms','',cmStop,{});cmRound()}
+function cmStop(){CM.on=false;CM.tm.forEach(clearTimeout);CM.tm=[];clearInterval(CM.t)}
+const cmCount=b=>b%1?`"${Math.floor(b)+1} and"`:`"${b+1}"`;
+function cmRound(){CM.tm.forEach(clearTimeout);CM.tm=[];clearInterval(CM.t);if(!CM.on)return;if(!CM.retry)CM.pat=cmPat(CM.set);
+  const bm=60000/CM.bpm,t0=now()+700,T1=t0+4*bm,T2=T1+4*bm,T3=T2+4*bm;Object.assign(CM,{bm,T1,T2,T3,hits:[],early:false});ensureCtx();
+  for(let i=0;i<12;i++)lClick(t0+i*bm,i%4===0?2:1);
+  CM.pat.forEach(([b,n])=>playNote(n,b%1?80:100,T1+b*bm));
+  if(S.demo)CM.pat.forEach(([b,n])=>{if(Math.random()>.03)simHit(n,95,T2+b*bm+rnd(25))});
+  $('#mBody').innerHTML=`<p class="pstage">${CM.retry?'Once more: the same bar':`${CM.i+1} of 8`}</p><p class="pgbig" id="cmPh">Get ready</p><div class="cmdots" id="cmDots">${'<span></span>'.repeat(4)}</div><p class="pgfb" id="cmFb">&nbsp;</p><div class="ppic" id="cmPic"></div><div class="row" id="cmBtns"></div>`;
+  CM.t=setInterval(()=>{const n=now(),ph=$('#cmPh');if(!ph){cmStop();return}const k=Math.floor((n-t0)/bm);
+    ph.textContent=n<t0?'Get ready':n<T1?'Count-in '+(k%4+1):n<T2?'Listen':n<T3?'Your turn':'…';ph.className='pgbig'+(n>=T2&&n<T3?' you':'');
+    $$('#cmDots span').forEach((x,j)=>x.classList.toggle('on',n>=t0&&n<T3&&k%4===j))},30);
+  CM.tm.push(setTimeout(cmJudge,T3-now()+Math.min(250,bm*.25)))}
+function cmHit(pad,t){if(!CM.on||pad==='hhpedal')return;const ta=t-S.calib;
+  if(ta>=CM.T1-60&&ta<CM.T2-CM.bm*.4){if(!CM.early){CM.early=true;const fb=$('#cmFb');if(fb){fb.textContent='Listen first, then play it back.';fb.className='pgfb no'}}return}
+  if(ta>=CM.T2-CM.bm*.4&&ta<CM.T3-CM.bm*.2)CM.hits.push({pad,t:ta})}
+function cmJudge(){clearInterval(CM.t);if(!CM.on)return;const tol=Math.min(140,CM.bm*.3),H=CM.hits.slice(),miss=[];let got=0;
+  for(const[b,n]of CM.pat){const pad=(NOTES[n]||[])[0],t=CM.T2+b*CM.bm;let bi=-1,bd=1e9;H.forEach((h,i)=>{const d=Math.abs(h.t-t);if(h.pad===pad&&d<=tol&&d<bd){bd=d;bi=i}});if(bi>=0){got++;H.splice(bi,1)}else miss.push([b,pad])}
+  const ok=!miss.length&&H.length<=1,fb=$('#cmFb'),ph=$('#cmPh');if(!fb)return;ph.textContent=ok?'Spot on':'Not quite';ph.className='pgbig';$$('#cmDots span').forEach(x=>x.classList.remove('on'));
+  fb.textContent=ok?'✓ You copied it exactly.':`${got} of ${CM.pat.length} notes right${H.length?`, ${H.length} extra hit${H.length>1?'s':''}`:''}.${miss.length?` Missing: ${miss.slice(0,2).map(([b,p])=>`${PAD[p]?PAD[p].name.toLowerCase():p} on ${cmCount(b)}`).join(', ')}.`:''}`;fb.className='pgfb '+(ok?'ok':'no');
+  $('#cmPic').innerHTML=`<p class="lbl" style="margin:0">Written down, it looks like this:</p>`+engrave(CM.pat.map(([b,n])=>({b,n,v:100})),{sig:4,bars:1,width:Math.max(260,Math.min(420,($('#mBody').clientWidth||320)-4))});
+  if(ok&&!CM.retry)CM.first++;const again=!ok&&!CM.retry;CM.retry=again;if(!again)CM.i++;
+  if(CM.i>=8){CM.tm.push(setTimeout(cmDone,1400));return}
+  $('#cmBtns').innerHTML=`<button class="btn pri" data-a="next">${again?'Hear it again':'Next'}</button>`;S.mAct.next=()=>cmRound();CM.tm.push(setTimeout(()=>{if(CM.on&&$('#cmBtns'))cmRound()},again?2600:2200))}
+function cmDone(){if(!CM.on)return;cmStop();const pass=CM.first>=6,xp=S.demo?0:award(10+CM.first*3);if(pass&&!S.demo&&CM.step)pathMark(CM.step);
+  $('#mTitle').textContent=pass?'Good ears':'Keep listening';
+  $('#mBody').innerHTML=`<p class="rbig"><span class="num">${CM.first} of 8</span></p><p>right first time.${pass?'':' 6 passes. Try another round: it gets easier fast.'}</p>${S.demo?'<p class="lbl">Demo kit: this one doesn\'t count. Try it with your kit.</p>':`<p class="xpline">+${xp} XP</p>`}<div class="row mt">${pass&&CM.step?'<button class="btn pri" data-a="next">Next step</button>':''}<button class="btn${pass?'':' pri'}" data-a="again">Again</button></div>`;
+  S.mAct.next=()=>{const c=pathCur();if(c)pathOpen(c.id);else closeModal()};S.mAct.again=()=>cmStart(CM.set,CM.step);renderPath()}
+
+/* ---------- a new rhythm to read each day ---------- */
+// Four bars on the snare at 60 BPM built from quarter notes, pairs of eighth notes and quarter rests, like a beginner sight-reading test.
+let SRC=null;
+function srChart(){const d=dayNo();if(SRC&&SRC.d===d)return SRC.ch;let x=Math.imul(d,2654435761)>>>0;const r=()=>{x=(Math.imul(x,1103515245)+12345)>>>0;return(x>>>8)/16777216};
+  const bars=[];for(let b=0;b<4;b++){let s,ok=false;for(let t=0;t<30&&!ok;t++){s='';let rests=0;for(let q=0;q<4;q++){const v=r(),c=b===0&&q===0?'x...':v<.42?'x...':v<.78?'x.x.':'....';if(c==='....')rests++;s+=c}ok=rests<=1&&s!==bars[b-1]}bars.push(s)}
+  const ch=chartFrom('p-sr','A new rhythm',60,16,b=>({38:bars[b]}),4,{});SRC={d,ch};return ch}
 
 /* ---------- onboarding ---------- */
 const OB={};
@@ -3281,14 +3437,14 @@ function obQ(n){const B=$('#mBody'),ask=(q,sub,opts)=>{B.innerHTML=`<p class="ps
     A.next=()=>{OB.known={};$$('#mBody [data-k]').forEach(c=>{if(c.checked)OB.known[c.dataset.k]=1});obQ(4)};return}
   if(n===4){ask('What do you want most?','',[['g0','Play songs I like','Gets you to a song sooner'],['g1','Learn properly from the basics','Reading music before songs'],['g2','Play with other people','Steady time first, then songs']]);
     ['songs','basics','band'].forEach((g,i)=>A['o_g'+i]=()=>{OB.goal=g;obQ(5)});return}
-  if(n===5){ask('How long can you practise most days?','Ten minutes a day, five days a week, beats one long session a week.',[['t0','10 to 15 minutes'],['t1','20 to 30 minutes'],['t2','More than 30 minutes']]);
+  if(n===5){ask('How long can you practise most days?','Ten minutes a day beats one long session a week: skills settle while you sleep.',[['t0','10 to 15 minutes'],['t1','20 to 30 minutes'],['t2','More than 30 minutes']]);
     [12,25,40].forEach((m,i)=>A['o_t'+i]=()=>{OB.mins=m;obDone()});return}}
 function obDone(){LRN.path=Object.assign(LRN.path||{},{set:true,known:OB.known,goal:OB.goal,mins:OB.mins,music:OB.music,drums:OB.drums,done:(LRN.path&&LRN.path.done)||{},at:Date.now()});LRN.rt2=OB.mins>=20;LRN.pathNo=false;lSave();
   const L=pathSteps(),skip=L.filter(s=>stepState(s)!=='todo').length,c=pathCur();
   $('#mTitle').textContent='Your path is ready';
   $('#mBody').innerHTML=`<p>${L.length} steps${skip?`, and ${skip} already done or skipped because you know them`:''}.</p>${c?`<p class="pstage">First up</p><p class="pname">${esc(c.name)}</p><p class="lbl">${esc(c.what)}</p>`:'<p>You know everything on the path already. Head for Levels 2 to 6 and songs.</p>'}
-    <p class="lbl">Today on the Learn tab now plays ${OB.mins>=20?'an 18-minute':'a 9-minute'} routine: a warm-up, a rudiment, and your current path step. Little and often works best.</p><div class="row mt">${c?'<button class="btn pri" data-a="go">Start this step</button>':''}<button class="btn" data-a="later">Later</button></div>`;
-  S.mAct.go=()=>pathOpen(c.id);S.mAct.later=()=>closeModal();renderLearn()}
+    <p class="lbl">Each new beat starts slow, with KitPilot playing it first, and speeds up as you get it right. Anything you pass comes back the next day as a quick check without help. Today on the Learn tab mixes three things in ${OB.mins>=20?'18':'9'} minutes: a review, your hands, and your path step.</p><div class="row mt">${c?'<button class="btn pri" data-a="go">Start this step</button>':''}<button class="btn" data-a="why">How the path teaches</button><button class="btn" data-a="later">Later</button></div>`;
+  S.mAct.go=()=>pathOpen(c.id);S.mAct.why=()=>pathWhy();S.mAct.later=()=>closeModal();renderLearn()}
 
 /* ---------- meet the main pads (a quick game) ---------- */
 const PG={on:false,seq:[],i:0,first:0,miss:false,wait:false,t:0};
@@ -3305,10 +3461,11 @@ function pgHit(pad){if(!PG.on||PG.wait||pad==='hhpedal')return;const want=PG.seq
 function pgDone(){PG.on=false;const xp=S.demo?0:award(20);if(!S.demo)pathMark('pads');
   $('#mTitle').textContent='You found every pad';$('#mBody').innerHTML=`<p>${PG.first} of ${PG.seq.length} right first time.${PG.first<7?' Try it once more until they feel familiar.':''}</p>${S.demo?'<p class="lbl">Demo kit: this one doesn\'t count. Try it with your kit.</p>':`<p class="xpline">+${xp} XP</p>`}<div class="row mt"><button class="btn pri" data-a="next">Next step</button><button class="btn" data-a="again">Again</button></div>`;
   S.mAct.next=()=>{const c=pathCur();if(c)pathOpen(c.id);else closeModal()};S.mAct.again=()=>pgStart();renderPath()}
-$('#pathCard').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const a=b.dataset.p;if(a==='setup')obStart();else if(a==='no'){LRN.pathNo=true;lSave();renderPath()}else if(a==='all')pathAll();else if(a==='open')pathOpen(b.dataset.id)};
+$('#pathCard').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const a=b.dataset.p,s=b.dataset.id&&PSTEPS.find(x=>x.id===b.dataset.id);
+  if(a==='setup')obStart();else if(a==='no'){LRN.pathNo=true;lSave();renderPath()}else if(a==='all')pathAll();else if(a==='open')pathOpen(b.dataset.id);else if(a==='check'&&s)pathCheck(s)};
 
 renderAll();setPMode(store.get('pmode','click'));{const ls=store.get('lastSong',null),m=S.songs.find(x=>x.id===ls);if(m)openSong(m)}showTab(store.get('tab','play'));bbFromHash();addEventListener('hashchange',bbFromHash);
-if(store.get('debug',false))window.__kp={song,met,G,gst,PR,MK,SL,GX,gv,tm,FAV,LE,LRN,LCH,LBT,RUD,SPD,IC,HH,BB,BAL,RT,BUILTIN,chartById,leStart,midToChart,engrave,recQuant,rec,click,S};
+if(store.get('debug',false))window.__kp={song,met,G,gst,PR,MK,SL,GX,gv,tm,FAV,LE,LRN,LCH,LBT,RUD,SPD,IC,HH,BB,BAL,RT,CM,BUILTIN,chartById,leStart,midToChart,engrave,recQuant,rec,click,S};
 /* ---------- new version banner ---------- */
 const KP_BUILD=(document.querySelector('meta[name="kp-build"]')||{}).content||'';
 {const v=$('#appVer');if(v&&KP_BUILD)v.textContent='App version '+KP_BUILD}
