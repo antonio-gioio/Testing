@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#121214">
-<meta name="kp-build" content="2026-12-07 23:45">
+<meta name="kp-build" content="2026-12-10 21:03">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>KitPilot</title>
@@ -59,6 +59,14 @@ nav.tabs button.on{color:var(--red)}nav svg,.ico{width:24px;height:24px;fill:non
 .sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
 .sheet .row.sb:first-child{margin-bottom:8px}.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px;cursor:pointer}
 .dlist li.drow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}.dlist small{display:block;color:var(--mute);font-size:13px}.ckv{list-style:none;padding:0;margin:0 0 8px}.ckv li{padding:6px 0 6px 26px;position:relative}.ckv li:before{position:absolute;left:0;font-weight:700}.ckv li.ok:before{content:"✓";color:var(--ok,#2e7d32)}.ckv li.warn:before{content:"!";color:#b26a00}.ckv li.bad:before{content:"✗";color:var(--red)}.ckrep{white-space:pre-wrap;font-size:12px;background:var(--card);padding:10px;border-radius:10px;max-height:220px;overflow:auto}
+.path h2{margin:0}.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0 12px}.pbar i{display:block;height:100%;background:var(--red);border-radius:4px}
+.pstage{font-size:13px;color:var(--mute);margin:0 0 2px}.pname{font-size:20px;font-weight:700;margin:0 0 4px}.pq{font-size:20px;font-weight:700;margin:4px 0 6px}
+.opts1{display:grid;gap:8px;margin-top:10px}.obo{text-align:left;justify-content:flex-start;display:block}.obo small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.obk .check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}.obk input{margin-top:3px;flex:none}
+.plist{list-style:none;padding:0;margin:0}.plist .phead{font-size:13px;color:var(--mute);margin:12px 0 4px}.pstep{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:8px 0;color:inherit;font:inherit;cursor:pointer}
+.pstep small{display:block;color:var(--mute);font-size:13px}.pdot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line)}.pstep.done .pdot,.pstep.known .pdot{background:var(--ink);border-color:var(--ink)}.pstep.cur .pdot{border-color:var(--red);box-shadow:inset 0 0 0 3px var(--bg),inset 0 0 0 9px var(--red)}
+.phow{margin:8px 0 10px;padding-left:20px}.phow li{margin:4px 0}.ppic{margin:6px 0 10px;overflow-x:auto}
+.pgbig{font-size:32px;font-weight:800;margin:14px 0 6px}.pgfb{min-height:44px;font-weight:600}.pgfb.ok{color:var(--ok,#2e7d32)}.pgfb.no{color:var(--red)}
 #updBar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:19;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:14px;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25)}#updBar span{flex:1}
 #toast{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}#toast.on{opacity:1}
 </style>
@@ -381,6 +389,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:400px){n
 </style>
 <section id="tab-learn" class="tab" aria-label="Learn">
   <div class="lvbox" id="lvlBox"></div>
+  <div class="card path" id="pathCard"></div>
   <div class="card" id="rtCard"><div class="row sb"><h2>Today</h2><span class="lbl" id="rtStreak"></span></div><div id="rtBox"></div></div>
   <div class="card wk" id="wkCard"></div>
   <div class="seg2" id="lnSeg" role="group" aria-label="Learn section"><button data-s="play">Play-along<small>Levels and stars</small></button><button data-s="rud">Rudiments<small>Rep counter</small></button><button data-s="ind">Independence<small>One limb steady</small></button><button data-s="dyn">Dynamics<small>Ghosts and accents</small></button><button data-s="bb">Beat builder<small>Make it, share it</small></button><button data-s="tests">Skill tests<small>Speed, hi-hat, timing</small></button></div>
@@ -1772,7 +1781,7 @@ $('#favEdit').addEventListener('click',e=>{const b=e.target.closest('[data-fe]')
 /* ---------- learn: shared state, XP and badges ---------- */
 const LRN=Object.assign({xp:0,best:{},badges:{},rud:{},speed:[],days:{},weeks:{},wkT:null,view:'hw',judge:'std',click:true,speed1:1,rudN:50,rudSfs:true,rudId:'para',rudBpm:80,hh:null,ic:{n:2,grid:1},spdDur:10,color:false,sec:'play',bb:null,rt2:false,fills:0,cleanRud:{},undoPads:null,guide:'smart',bk:{},rev:{},revDone:0,ind:{},indBpm:75,dz:null},store.get('learn',{}));
 const LCH={list:store.get('charts',[])},LBT={list:store.get('beats',[])};
-function lClean(){const L=LRN;for(const k of['best','badges','rud','days','weeks','cleanRud','rev','ind'])if(!L[k]||typeof L[k]!=='object'||Array.isArray(L[k]))L[k]={};
+function lClean(){const L=LRN;if(L.path&&(typeof L.path!=='object'||Array.isArray(L.path)))L.path=null;if(L.path){for(const k of['known','done'])if(!L.path[k]||typeof L.path[k]!=='object'||Array.isArray(L.path[k]))L.path[k]={}}for(const k of['best','badges','rud','days','weeks','cleanRud','rev','ind'])if(!L[k]||typeof L[k]!=='object'||Array.isArray(L[k]))L[k]={};
   for(const k in L.days){const d=L.days[k];if(!d||!Array.isArray(d.s)||d.s.length!==3)delete L.days[k];else d.s=d.s.map(x=>Math.max(0,+x||0))}
   for(const k in L.best){const b=L.best[k];if(!b||typeof b!=='object')delete L.best[k];else{b.acc=Math.max(0,Math.min(1,+b.acc||0));b.stars=Math.max(0,Math.min(3,Math.round(+b.stars||0)))}}
   if(!Array.isArray(L.speed))L.speed=[];L.speed=L.speed.filter(x=>x&&isFinite(x.hps)&&isFinite(x.even));L.xp=Math.max(0,Math.round(+L.xp||0));
@@ -1852,8 +1861,18 @@ const BUILTIN=[
   chartFrom('h16f','16th hi-hats, fast',105,16,GP('hats16'),8,{lv:6,six:true,end:true}),
   chartFrom('ft16f','Sixteenth tom fill, fast',110,16,FILLAT(GP('rock'),FT16),8,{lv:6,six:true,end:true}),
   chartFrom('funkf','Funk, faster',95,16,GP('funk'),8,{lv:6,six:true,end:true})];
+// Beginner path charts: slow, four bars, one limb at a time before the full beat.
+const PATHCH=[
+  chartFrom('p-q60','Feel the beat',60,16,{38:'x...x...x...x...'},4,{}),
+  chartFrom('p-k13','Kick on 1 and 3',60,16,{36:'x.......x.......'},4,{}),
+  chartFrom('p-s24','Snare on 2 and 4',60,16,{38:'....x.......x...'},4,{}),
+  chartFrom('p-h8','Hi-hat eighth notes',60,16,{42:'x.x.x.x.x.x.x.x.'},4,{}),
+  chartFrom('p-ks60','Kick and snare together',60,16,{36:'x.......x.......',38:'....x.......x...'},4,{}),
+  chartFrom('p-rock60','The whole beat',60,16,{42:'x.x.x.x.x.x.x.x.',36:'x.......x.......',38:'....x.......x...'},4,{}),
+  chartFrom('p-read','Read the beat',60,16,{42:'x.x.x.x.x.x.x.x.',36:'x.......x.......',38:'....x.......x...'},4,{}),
+  chartFrom('p-values','Note lengths',60,16,b=>[{38:'x...............'},{38:'x.......x.......'},{38:'x...x...x...x...'},{38:'x.x.x.x.x.x.x.x.'}][b],4,{})];
 const LEVELS=[[1,'First beats',0],[2,'Rock basics',6],[3,'Fills',14],[4,'Hi-hat feet',22],[5,'Sixteenths and ghosts',32],[6,'Speed',42]];
-const chartById=id=>BUILTIN.find(c=>c.id===id)||LCH.list.find(c=>c.id===id)||(DYN&&DYN.find(c=>c.id===id))||null;
+const chartById=id=>BUILTIN.find(c=>c.id===id)||PATHCH.find(c=>c.id===id)||LCH.list.find(c=>c.id===id)||(DYN&&DYN.find(c=>c.id===id))||null;
 const starsOf=id=>{const b=LRN.best[id];return b?b.stars||0:0};
 function starTotal(){return BUILTIN.reduce((a,c)=>a+starsOf(c.id),0)}
 function lvUnlocked(){const s=starTotal();let u=1;for(const[n,,need]of LEVELS)if(s>=need)u=n;return u}
@@ -2101,6 +2120,7 @@ function leResults(r,abort){const ch=LE.ch,o=LE.o;let xp=0,note='';
   else if(!abort&&o.speed<1&&!o.region)note=`Practice speed (${Math.round(o.speed*100)}%): stars count at full speed. `;
   if(S.demo&&!abort)note='Demo kit: KitPilot played this for you, so it doesn\'t count toward your stars, XP or reviews. Connect your kit to play it yourself. ';
   const rv=full&&!ch.dyn?revAfter(ch.id,r):null;
+  if(full){note+=pathNote(ch.id,r.stars);renderPath()}
   xp+=award(Math.round(r.pts/60));lSave();
   const hb=!abort?hardBars():null,news=LNEW.splice(0);
   openModal(abort?'Stopped':'Result',`<div class="rbig"><span class="num">${Math.round(r.acc*100)}%</span>${starsHtml(r.stars)}</div>
@@ -2408,8 +2428,8 @@ const DRILL={snare:{38:'X.x.X.x.X.x.X.x.',36:'x.......x.......'},kick:{36:'x...x
   crash1:{49:'x...x...x...x...',36:'x...x...x...x...',38:'....x.......x...'},crash2:{57:'x...x...x...x...',36:'x...x...x...x...',38:'....x.......x...'},ride:{51:'x.x.x.x.x.x.x.x.',36:'x.......x.......',38:'....x.......x...'}};
 function weakPad(){const to=Date.now()+1,from=to-28*864e5,cur=stAgg(from,to),rows=PORDER.filter(p=>cur[p]&&cur[p][0]>=20).map(p=>Object.assign({p},stPad(cur[p])));if(rows.length<2)return null;const bad=r=>r.sd/12+(100-r.ev)/12;return rows.reduce((a,b)=>bad(b)>bad(a)?b:a).p}
 const dayNo=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};
-function rtPlan(){const wp=weakPad(),p=wp||'snare',dn=dayNo(),R=RUDS[dn%RUDS.length],u=lvUnlocked(),pool=BUILTIN.filter(c=>c.lv<=u),rd=revDue()[0],rc=rd?chartById(rd):null,g=rc||pool.find(c=>starsOf(c.id)<3)||pool[dn%pool.length];
-  return[{k:'warm',name:PAD[p].name+' warm-up',sub:wp?'Your weakest pad lately':'Even eighth notes',ch:chartFrom('drill-'+p,PAD[p].name+' warm-up',80,16,DRILL[p]||DRILL.snare,4,{})},{k:'rud',name:R.name,sub:'Rudiment of the day',R},{k:'groove',name:g.name,sub:rc?'Due for review':'Groove',ch:g,rev:!!rc}]}
+function rtPlan(){const wp=weakPad(),p=wp||'snare',dn=dayNo(),R=RUDS[dn%RUDS.length],u=lvUnlocked(),pool=BUILTIN.filter(c=>c.lv<=u),rd=revDue()[0],rc=rd?chartById(rd):null,pc=pathChart(),g=pc||rc||pool.find(c=>starsOf(c.id)<3)||pool[dn%pool.length];
+  return[{k:'warm',name:PAD[p].name+' warm-up',sub:wp?'Your weakest pad lately':'Even eighth notes',ch:chartFrom('drill-'+p,PAD[p].name+' warm-up',80,16,DRILL[p]||DRILL.snare,4,{})},{k:'rud',name:R.name,sub:'Rudiment of the day',R},{k:'groove',name:g.name,sub:pc?'Your path step':rc?'Due for review':'Groove',ch:g,rev:!pc&&!!rc}]}
 function rtDay(){const k=dayKey(Date.now());if(!LRN.days[k]||!Array.isArray(LRN.days[k].s)){LRN.days[k]={s:[0,0,0],done:false};const ks=Object.keys(LRN.days);if(ks.length>60)ks.slice(0,ks.length-60).forEach(x=>delete LRN.days[x])}return LRN.days[k]}
 const RT={on:false,order:[],plan:null};
 function rtOrder(){return LRN.rt2?[0,1,2,0,1,2]:[0,1,2]}
@@ -2484,7 +2504,7 @@ function chOpen(id){const ch=chartById(id);if(!ch)return;const st={sp:ch.id===(L
 $('#tab-learn').addEventListener('click',e=>{const b=e.target.closest('.chi[data-ch]');if(b&&!b.disabled)chOpen(b.dataset.ch)});
 $('#chFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.arrayBuffer().then(buf=>{const ch=midToChart(buf,f.name);LCH.list.unshift(ch);if(!chSave()){LCH.list.shift();return}renderLearn();toast(`Imported ${ch.ev.length} notes from ${ch.from}`);chOpen(ch.id)}).catch(err=>openModal('Can\'t use that file',`<p>${esc(err&&err.message||'That file couldn\'t be read.')}</p>`))};
 $('#lnSeg').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;LRN.sec=b.dataset.s;lSave();renderLearn()};
-function renderLearn(){if(!$('#tab-learn'))return;renderLvl();renderToday();renderWeek();const s=LRN.sec||'play';$$('#lnSeg [data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+function renderLearn(){if(!$('#tab-learn'))return;renderLvl();renderPath();renderToday();renderWeek();const s=LRN.sec||'play';$$('#lnSeg [data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
   $('#lnPlay').hidden=s!=='play';$('#lnRud').hidden=s!=='rud';$('#lnInd').hidden=s!=='ind';$('#lnDyn').hidden=s!=='dyn';$('#lnBB').hidden=s!=='bb';$('#lnTests').hidden=s!=='tests';
   if(s==='play')renderPlay();else if(s==='rud')renderRud();else if(s==='ind')renderInd();else if(s==='dyn')renderDyn();else if(s==='bb')renderBB();else{renderSpd();renderHH();renderIC()}}
 
@@ -2527,7 +2547,7 @@ function stgRender(){if(!STG.on)return;const L=tm.last;$('#stgLast').textContent
 
 lClean();
 /* ---------- learn: hit routing ---------- */
-function learnHit(note,pad,vel,t,suspect,blocked){hhNote(note);if(DC.on)dcHit(pad,vel);else if(!LE.on)dynHit(pad,vel);if(BAL.on)balHit(pad,vel);if(SPD.on&&!blocked)spdHit(pad,vel,t);if(IC.on&&!suspect&&!blocked)icHit(t);if(LE.on&&!blocked&&(!suspect||LE.o.mode==='rud'))leHit(note,pad,vel,t)}
+function learnHit(note,pad,vel,t,suspect,blocked){hhNote(note);if(PG.on){if(!blocked&&!suspect)pgHit(pad);return}if(DC.on)dcHit(pad,vel);else if(!LE.on)dynHit(pad,vel);if(BAL.on)balHit(pad,vel);if(SPD.on&&!blocked)spdHit(pad,vel,t);if(IC.on&&!suspect&&!blocked)icHit(t);if(LE.on&&!blocked&&(!suspect||LE.o.mode==='rud'))leHit(note,pad,vel,t)}
 
 /* ---------- learn: dynamics (volume control) ---------- */
 // Zones are in raw hit strength (0-127) as the module reports it. "Set my zones" fits them to your own soft and loud hits.
@@ -3106,7 +3126,7 @@ $('#dataSongs').onclick=e=>{const b=e.target.closest('[data-dsong]');if(!b)retur
     {no:()=>closeModal(),ok:async()=>{if(song.meta&&song.meta.id===id){try{song.el.pause()}catch(err){}song.el=null;song.meta=null}S.songs=S.songs.filter(x=>x.id!==id);saveSongs();try{await idb.del(id)}catch(err){}
       for(const k in LRN.bk)if(LRN.bk[k]&&LRN.bk[k].s===id)delete LRN.bk[k];lSave();closeModal();renderData();renderSong();toast('Song deleted')}})};
 $('#dataReset').onclick=()=>openModal('Reset your progress?','<p>This clears your stars, XP and level, badges, reviews, daily streak, rudiment and speed records, and practice history.</p><p>Your charts, songs, kits, settings and calibration stay.</p><p class="lbl">Back up first if you might want them back.</p><div class="row mt"><button class="btn bad" data-a="ok">Reset</button><button class="btn" data-a="no">Cancel</button></div>',null,
-  {no:()=>closeModal(),ok:()=>{Object.assign(LRN,{xp:0,best:{},badges:{},rud:{},speed:[],days:{},weeks:{},cleanRud:{},rev:{},revDone:0,ind:{},fills:0});lClean();lSave();S.sessions=[];store.set('sessions',[]);try{renderHistory()}catch(e){}renderLearn();closeModal();renderData();toast('Progress reset')}});
+  {no:()=>closeModal(),ok:()=>{if(LRN.path)LRN.path.done={};Object.assign(LRN,{xp:0,best:{},badges:{},rud:{},speed:[],days:{},weeks:{},cleanRud:{},rev:{},revDone:0,ind:{},fills:0});lClean();lSave();S.sessions=[];store.set('sessions',[]);try{renderHistory()}catch(e){}renderLearn();closeModal();renderData();toast('Progress reset')}});
 // Ask Chrome to keep songs and progress, once there's something worth keeping.
 setTimeout(()=>{if(S.songs.some(m=>!m.yt)||LCH.list.length)keepData(true)},2000);
 
@@ -3170,6 +3190,122 @@ function ckStep(i){const R=CK.res,next=()=>ckStep(i+1),skip=`<button class="btn"
   store.set('checkup',{d:Date.now(),txt:ckReport(R)});CK.cancel=null;closeModal();renderData();ckShow(R)}
 $('#ckGo').onclick=()=>{if(LE.on||met.running){toast('Stop what\'s playing first');return}ckStep(0)};
 $('#ckLastBtn').onclick=()=>{const c=store.get('checkup',null);if(!c)return;openModal('Last check-up',`<pre class="ckrep">${esc(c.txt)}</pre><div class="row mt"><button class="btn pri" data-a="copy">Copy report</button><button class="btn" data-a="done">Done</button></div>`,null,{copy:()=>navigator.clipboard.writeText(c.txt).then(()=>toast('Report copied'),()=>toast('Copy was blocked')),done:()=>closeModal()})};
+
+/* ---------- beginner path ---------- */
+// A step-by-step path for someone new to music and drums. The order follows Musora's beginner guide "How to learn drums":
+// sit and hold the sticks, the three main pads, one limb at a time, the whole beat, speed it up slowly, a little notation,
+// then a simple song. The guide doesn't say when to move on, so each step here has a measured pass mark.
+// Onboarding asks what the person already knows, and those steps are skipped.
+const PSTEPS=[
+  {id:'sit',st:'Get ready',name:'Sit and hold the sticks',kind:'check',know:'sit',what:'Set yourself up so your hands and feet move easily before you play a note.',
+    how:['Set the throne so your thighs are about level with the floor and your knees sit a little below your hips.','Hold each stick about a third of the way up from the end, between your thumb and first finger. Let the other fingers wrap round loosely. Both hands hold the same way.','Keep your wrists loose. A tight grip makes you slower and tires you out.','Rest your right foot on the kick pedal. Heel down or heel up are both fine: use whichever feels steadier.'],pass:'Tick it off once you feel settled.'},
+  {id:'pads',st:'Get ready',name:'Meet the main pads',kind:'game',know:'pads',what:'Most beginner beats use three things: the kick, the snare and the hi-hat. The toms and other cymbals come later, for fills.',
+    how:['Kick: the pedal under your right foot.','Snare: the pad in front of you, between your knees. Your left hand plays it.','Hi-hat: the cymbal on your left. Your right hand crosses over to play it.','Hi-hat pedal: under your left foot. Pressed down, the hi-hat sounds closed and short. Lifted, it rings open.'],pass:'KitPilot names a pad and you hit it. Find all 9.'},
+  {id:'count',st:'Get ready',name:'Feel the beat',kind:'chart',ch:'p-q60',know:'time',what:'The beat is the steady pulse you tap your foot to. Tempo is how fast it goes, counted in beats per minute (BPM).',
+    how:['Most music counts in fours. Say "1, 2, 3, 4" out loud and keep repeating it.','Hit the snare on every count, right with the click.','Let the stick bounce back up after each hit instead of pressing it into the pad.'],pass:'2 stars at 60 BPM.'},
+  {id:'kick',st:'Your first beat',name:'Kick on 1 and 3',kind:'chart',ch:'p-k13',know:'beat',what:'You learn the beat one limb at a time, so each part feels easy before you combine them. First, the right foot.',
+    how:['Count "1, 2, 3, 4" and press the kick on 1 and 3.','Let the beater come back off the pad between hits.'],pass:'2 stars at 60 BPM.'},
+  {id:'snare',st:'Your first beat',name:'Snare on 2 and 4',kind:'chart',ch:'p-s24',know:'beat',what:'Now the left hand on its own. The snare on 2 and 4 is the backbeat, the part you clap along to in most songs.',
+    how:['Count out loud and hit the snare on 2 and 4 only.','Stay still on 1 and 3: that space is part of the beat.'],pass:'2 stars at 60 BPM.'},
+  {id:'hats',st:'Your first beat',name:'Hi-hat eighth notes',kind:'chart',ch:'p-h8',know:'beat',what:'Eighth notes are twice as fast as the beat. Count "1 and 2 and 3 and 4 and" and hit on every word.',
+    how:['Right hand on the hi-hat, crossed over your left.','Keep your left foot pressing the hi-hat pedal down, so it stays closed.','Every hit the same loudness.'],pass:'2 stars at 60 BPM.'},
+  {id:'ks',st:'Your first beat',name:'Kick and snare together',kind:'chart',ch:'p-ks60',know:'beat',what:'Two limbs at once: kick on 1 and 3, snare on 2 and 4. They take turns, so it feels like a seesaw.',
+    how:['Count out loud: kick, snare, kick, snare.','If it feels clumsy, that\'s normal. Repeating it is what fixes it.'],pass:'2 stars at 60 BPM.'},
+  {id:'beat',st:'Your first beat',name:'The whole beat',kind:'chart',ch:'p-rock60',know:'beat',what:'Put all three together: hi-hat eighth notes, kick on 1 and 3, snare on 2 and 4. This one beat is behind thousands of songs.',
+    how:['The hi-hat keeps going the whole time. Kick and snare land together with some of the hi-hat hits.','If it falls apart, drop the hi-hat, get kick and snare steady again, then add it back.','Slow is fine. Get it right first, and speed comes later.'],pass:'2 stars at 60 BPM.'},
+  {id:'b70',st:'Speed it up',name:'The beat at 70 BPM',kind:'chart',ch:'rock70',know:'beat',what:'The same beat, a little faster, for 8 bars with a crash at the end.',
+    how:['Only speed up once the slower one feels easy. Rushing is the most common beginner mistake.','Keep listening to the click. Even professional drummers practise with one.'],pass:'2 stars at 70 BPM.'},
+  {id:'b90',st:'Speed it up',name:'The beat at 90 BPM',kind:'chart',ch:'rock',know:'fast',what:'90 BPM is a comfortable speed for lots of rock and pop songs.',
+    how:['If it\'s hard, play it at 80% first and raise the speed as it gets clean.','Keep your hands relaxed: tension makes faster beats harder, not easier.'],pass:'2 stars at 90 BPM.'},
+  {id:'staff',st:'Read it',name:'Where the drums sit on the page',kind:'chart',ch:'p-read',view:'staff',know:'read',what:'Drum music uses five lines like other music, but each line or space stands for a drum instead of a note to sing.',
+    how:['Kick: the bottom space.','Snare: the middle of the lines.','Hi-hat: above the lines, with an x instead of a round note head.','You\'ll play the beat you know while it scrolls past as sheet music.'],pic:'p-read',pass:'2 stars with the sheet music showing.'},
+  {id:'values',st:'Read it',name:'Note lengths',kind:'chart',ch:'p-values',view:'staff',know:'read',what:'The type of note tells you how often to hit.',
+    how:['Bar 1, a whole note: one hit lasts the whole bar of 4 counts.','Bar 2, half notes: a hit every 2 counts.','Bar 3, quarter notes: a hit on every count.','Bar 4, eighth notes: two hits on every count, "1 and 2 and".'],pic:'p-values',pass:'2 stars with the sheet music showing.'},
+  {id:'song',st:'Play a song',name:'Play along to a song',kind:'song',know:'song',what:'Now use the beat with real music. Pick a song with a steady beat that keeps repeating, like a classic rock track.',
+    how:['Play just kick, snare and hi-hat, and keep it steady.','Skip the drummer\'s fills for now: keep your beat going through them.','If it feels fast, slow the song to 75%.'],pass:'2 stars on a Clone Hero song, or 2 minutes playing along in Practice › Song.'},
+  {id:'single',st:'Keep growing',name:'Single strokes',kind:'rud',rud:'single',know:'fills',what:'Rudiments are the basic hand patterns drummers practise. The first one just alternates hands: right, left, right, left.',
+    how:['Even spacing and even loudness matter more than speed.','Rudiments › Single stroke roll counts your clean strokes.'],pass:'20 clean strokes in a row.'},
+  {id:'fill1',st:'Keep growing',name:'Your first fill',kind:'chart',ch:'fsn',know:'fills',what:'A fill is a short burst that leads into the next part of a song, usually at the end of a bar.',
+    how:['Three bars of the beat, then the fourth bar on the snare.','Come back in on beat 1 with the kick, without slowing down.'],pass:'2 stars.'},
+  {id:'fill2',st:'Keep growing',name:'Around the toms',kind:'chart',ch:'ftom',know:'fills',what:'The same idea, moving from the snare across the toms, high to low.',
+    how:['Lead with your right hand and let your arms follow the toms round.','Land on beat 1 with kick and crash together.'],pass:'2 stars.'},
+  {id:'ghost',st:'Keep growing',name:'Loud and soft',kind:'chart',ch:'dyn3',know:'ghost',what:'Accents are loud hits and ghost notes are very soft ones. Mixing them makes a beat feel alive.',
+    how:['Loud hits: lift the stick higher. Soft hits: start low, just above the pad.','The bar at the bottom shows how loud each hit was.'],pass:'2 stars.'}];
+const PKNOW=[['sit','Sit at the kit and hold the sticks comfortably'],['pads','Tell the kick, snare and hi-hat apart, and which hand or foot plays each'],['time','Play in time with a click'],['beat','Play a basic rock beat: kick, snare and hi-hat together'],['fast','Play that beat at 90 BPM'],['read','Read simple drum notation'],['song','Play along to a song'],['fills','Play rudiments and simple fills'],['ghost','Play loud and soft hits (accents and ghost notes)']];
+function pathOn(){return!!(LRN.path&&LRN.path.set)}
+function pathSteps(){const g=LRN.path&&LRN.path.goal;let L=PSTEPS.slice();
+  // Someone who mainly wants to play songs gets to a song as soon as they have the whole beat (at 75% speed if needed).
+  if(g==='songs'){const s=L.find(x=>x.id==='song');L=L.filter(x=>x!==s);L.splice(L.findIndex(x=>x.id==='beat')+1,0,s)}return L}
+function songPassed(){return LCH.list.some(c=>/Clone Hero/.test(c.from||'')&&starsOf(c.id)>=2)||S.sessions.some(x=>/^Song /.test(String(x.bpm))&&x.mins>=2)}
+function stepState(s){const P=LRN.path||{};if(P.done&&P.done[s.id])return'done';
+  if(s.kind==='chart'&&starsOf(s.ch)>=2)return'done';if(s.kind==='rud'&&((LRN.rud[s.rud]||{}).best||0)>=20)return'done';if(s.kind==='song'&&songPassed())return'done';
+  if(P.known&&P.known[s.know])return'known';return'todo'}
+function pathCur(){return pathSteps().find(s=>stepState(s)==='todo')||null}
+function pathChart(){if(!pathOn())return null;const s=pathCur();return s&&s.kind==='chart'?chartById(s.ch):null}
+function renderPath(){const box=$('#pathCard');if(!box)return;
+  if(!pathOn()){box.innerHTML=LRN.pathNo?`<div class="row sb"><span class="lbl" style="margin:0">Beginner path: step by step from your first beat to your first song.</span><button class="btn sm" data-p="setup">Set up</button></div>`
+    :`<h2>New to drums?</h2><p class="lbl">Answer a few quick questions and KitPilot builds a step-by-step path, from holding the sticks to playing along to a song. It skips what you already know.</p><div class="row"><button class="btn pri" data-p="setup">Set up my path</button><button class="btn" data-p="no">Not now</button></div>`;return}
+  const L=pathSteps(),n=L.filter(s=>stepState(s)!=='todo').length,c=pathCur(),pct=Math.round(n/L.length*100);
+  box.innerHTML=`<div class="row sb"><h2>Your path</h2><span class="lbl" style="margin:0">${n} of ${L.length}</span></div><div class="pbar"><i style="width:${pct}%"></i></div>`+
+    (c?`<p class="pstage">Step ${L.indexOf(c)+1} · ${esc(c.st)}</p><p class="pname">${esc(c.name)}</p><p class="lbl">${esc(c.what)}</p><div class="row"><button class="btn pri" data-p="open" data-id="${c.id}">${c.kind==='check'?'Open':'Start'}</button><button class="btn" data-p="all">All steps</button></div>`
+      :`<p class="pname">Path complete</p><p class="lbl">You've got the basics. Keep going with Levels 2 to 6 in Play-along, songs you like, and the Rudiments, Dynamics and Independence sections.</p><div class="row"><button class="btn" data-p="all">All steps</button></div>`)}
+function pathAll(){const L=pathSteps();let st='';
+  openModal('Your path',`<ol class="plist">${L.map((s,i)=>{const k=stepState(s),h=s.st!==st?`<li class="phead">${esc(st=s.st)}</li>`:'';return h+`<li><button class="pstep ${k}${s===pathCur()?' cur':''}" data-a="s${i}"><span class="pdot"></span><span><b>${esc(s.name)}</b><small>${k==='done'?'Done':k==='known'?'You know this already':s===pathCur()?'Up next':esc(s.pass)}</small></span></button></li>`}).join('')}</ol>
+    <div class="row mt"><button class="btn" data-a="redo">Change what I know</button></div><p class="lbl">The order follows Musora's beginner guide, <a href="https://www.musora.com/blog/how-to-learn-drums/" target="_blank" rel="noopener">How to learn drums</a>. KitPilot adds a pass mark to each step.</p>`,null,
+    Object.assign({redo:()=>obStart()},Object.fromEntries(L.map((s,i)=>['s'+i,()=>pathOpen(s.id)]))))}
+function pathOpen(id){const L=pathSteps(),s=L.find(x=>x.id===id);if(!s)return;const k=stepState(s),ch=s.ch&&chartById(s.ch);
+  const pic=s.pic&&ch?`<div class="ppic">${engrave(ch.ev.filter(e=>e[0]<ch.sig*(s.id==='values'?4:1)).map(e=>({b:e[0],n:e[1],v:e[2]})),{sig:4,bars:s.id==='values'?4:1,width:Math.max(300,Math.min(600,($('#mBody').clientWidth||360)-4))})}</div>`:'';
+  const btns=s.kind==='chart'?`<button class="btn pri" data-a="go">${k==='done'?'Play it again':'Play it'}</button>`:s.kind==='game'?`<button class="btn pri" data-a="game">Start</button>`:s.kind==='check'?`<button class="btn pri" data-a="ok">I'm set up</button>`
+    :s.kind==='song'?`<button class="btn pri" data-a="ch">Add a Clone Hero song</button><button class="btn" data-a="yt">Play a YouTube video</button>`:`<button class="btn pri" data-a="rud">Open Rudiments</button>`;
+  openModal(s.name,`<p class="pstage">Step ${L.indexOf(s)+1} of ${L.length} · ${esc(s.st)}${k==='done'?' · done':k==='known'?' · you know this':''}</p><p>${esc(s.what)}</p><ul class="phow">${s.how.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${pic}
+    <p class="lbl"><b>To pass:</b> ${esc(s.pass)}${s.view==='staff'?' KitPilot switches the view to sheet music for this. Change it back under Show on any song.':''}</p>
+    <div class="row mt">${btns}${k==='todo'&&s.kind!=='check'?'<button class="btn" data-a="skip">Skip</button>':''}</div>`,null,{
+    go:()=>{if(!ch)return;closeModal();if(s.view)LRN.view=s.view;lSave();leStart(ch,{speed:1})},
+    game:()=>{closeModal();pgStart()},ok:()=>{pathMark(s.id);closeModal();toast('Done. On to the next step');renderPath()},skip:()=>{pathMark(s.id);closeModal();renderPath()},
+    ch:()=>{closeModal();showTab('learn');addDlg()},yt:()=>{closeModal();linkDlg('yt')},rud:()=>{closeModal();LRN.sec='rud';lSave();renderLearn();document.getElementById('lnRud')&&document.getElementById('lnRud').scrollIntoView({behavior:'smooth'})}})}
+function pathMark(id){if(!LRN.path)return;LRN.path.done=LRN.path.done||{};LRN.path.done[id]=1;lSave()}
+// After a play-along: say so when it passed a path step, and name the next one.
+function pathNote(chId,stars){if(!pathOn()||stars<2)return'';const s=pathSteps().find(x=>x.kind==='chart'&&x.ch===chId);if(!s)return'';const n=pathCur();return`Path step done: ${s.name}. `+(n?`Next: ${n.name}. `:'That was the last step. ')}
+
+/* ---------- onboarding ---------- */
+const OB={};
+function obStart(){Object.assign(OB,{music:null,drums:null,known:Object.assign({},(LRN.path&&LRN.path.known)||{}),goal:(LRN.path&&LRN.path.goal)||null,mins:(LRN.path&&LRN.path.mins)||null});
+  openModal('Set up your path','',null,{});obQ(1)}
+function obQ(n){const B=$('#mBody'),ask=(q,sub,opts)=>{B.innerHTML=`<p class="pstage">Question ${n} of 5</p><p class="pq">${q}</p>${sub?`<p class="lbl">${sub}</p>`:''}<div class="opts1">${opts.map(([k,t,d])=>`<button class="btn obo" data-a="o_${k}">${t}${d?`<small>${d}</small>`:''}</button>`).join('')}</div>`};const A=S.mAct;for(const k in A)delete A[k];
+  if(n===1){ask('Have you learned any music before?','Any instrument, or singing, counts.',[['m0','No, never'],['m1','A little','I can count along to a song'],['m2','Yes','I can read some music']]);
+    ['m0','m1','m2'].forEach((k,i)=>A['o_'+k]=()=>{OB.music=i;if(i===2)OB.known.read=1;obQ(2)});return}
+  if(n===2){ask('Have you played drums before?','',[['d0','Never'],['d1','I\'ve had a go','I know my way around the kit'],['d2','Yes','I can play a basic beat']]);
+    ['d0','d1','d2'].forEach((k,i)=>A['o_'+k]=()=>{OB.drums=i;if(i>=1){OB.known.sit=1;OB.known.pads=1}if(i>=2){OB.known.time=1;OB.known.beat=1}obQ(3)});return}
+  if(n===3){B.innerHTML=`<p class="pstage">Question 3 of 5</p><p class="pq">Tick what you can already do</p><p class="lbl">KitPilot skips those steps. You can still open them, and change this any time.</p>
+      <div class="obk">${PKNOW.map(([k,t])=>`<label class="check"><input type="checkbox" data-k="${k}"${OB.known[k]?' checked':''}> ${esc(t)}</label>`).join('')}</div><div class="row mt"><button class="btn pri" data-a="next">Next</button></div>`;
+    A.next=()=>{OB.known={};$$('#mBody [data-k]').forEach(c=>{if(c.checked)OB.known[c.dataset.k]=1});obQ(4)};return}
+  if(n===4){ask('What do you want most?','',[['g0','Play songs I like','Gets you to a song sooner'],['g1','Learn properly from the basics','Reading music before songs'],['g2','Play with other people','Steady time first, then songs']]);
+    ['songs','basics','band'].forEach((g,i)=>A['o_g'+i]=()=>{OB.goal=g;obQ(5)});return}
+  if(n===5){ask('How long can you practise most days?','Ten minutes a day, five days a week, beats one long session a week.',[['t0','10 to 15 minutes'],['t1','20 to 30 minutes'],['t2','More than 30 minutes']]);
+    [12,25,40].forEach((m,i)=>A['o_t'+i]=()=>{OB.mins=m;obDone()});return}}
+function obDone(){LRN.path=Object.assign(LRN.path||{},{set:true,known:OB.known,goal:OB.goal,mins:OB.mins,music:OB.music,drums:OB.drums,done:(LRN.path&&LRN.path.done)||{},at:Date.now()});LRN.rt2=OB.mins>=20;LRN.pathNo=false;lSave();
+  const L=pathSteps(),skip=L.filter(s=>stepState(s)!=='todo').length,c=pathCur();
+  $('#mTitle').textContent='Your path is ready';
+  $('#mBody').innerHTML=`<p>${L.length} steps${skip?`, and ${skip} already done or skipped because you know them`:''}.</p>${c?`<p class="pstage">First up</p><p class="pname">${esc(c.name)}</p><p class="lbl">${esc(c.what)}</p>`:'<p>You know everything on the path already. Head for Levels 2 to 6 and songs.</p>'}
+    <p class="lbl">Today on the Learn tab now plays ${OB.mins>=20?'an 18-minute':'a 9-minute'} routine: a warm-up, a rudiment, and your current path step. Little and often works best.</p><div class="row mt">${c?'<button class="btn pri" data-a="go">Start this step</button>':''}<button class="btn" data-a="later">Later</button></div>`;
+  S.mAct.go=()=>pathOpen(c.id);S.mAct.later=()=>closeModal();renderLearn()}
+
+/* ---------- meet the main pads (a quick game) ---------- */
+const PG={on:false,seq:[],i:0,first:0,miss:false,wait:false,t:0};
+const PGH={kick:'Right foot, the pedal.',snare:'Left hand, the pad between your knees.',hihat:'Right hand, crossed over to the cymbal on your left.'},PGN={kick:36,snare:38,hihat:42};
+function pgStart(){if(!S.inp&&!S.demo){toast('Connect the kit first');return}const b=['kick','snare','hihat'];let q=[];
+  // Three of each pad, shuffled so the same pad never comes twice in a row.
+  for(let t=0;t<200;t++){q=[...b,...b,...b].sort(()=>Math.random()-.5);if(q.every((x,i)=>!i||x!==q[i-1]))break}
+  Object.assign(PG,{on:true,seq:q,i:0,first:0,miss:false,wait:false});openModal('Meet the main pads','',()=>{PG.on=false;clearTimeout(PG.t)},{});pgShow()}
+function pgShow(){const p=PG.seq[PG.i];PG.wait=false;$('#mBody').innerHTML=`<p class="pstage">${PG.i+1} of ${PG.seq.length}</p><p class="pgbig">Hit the ${PAD[p].name.toLowerCase()}</p><p class="lbl">${PGH[p]}</p><p class="pgfb" id="pgFb">&nbsp;</p>`;
+  if(S.demo){clearTimeout(PG.t);PG.t=setTimeout(()=>{if(PG.on)simHit(PGN[p],90,now())},900)}}
+function pgHit(pad){if(!PG.on||PG.wait||pad==='hhpedal')return;const want=PG.seq[PG.i],fb=$('#pgFb');
+  if(pad===want){if(!PG.miss)PG.first++;PG.miss=false;PG.i++;PG.wait=true;if(fb){fb.textContent='✓ '+PAD[pad].name;fb.className='pgfb ok'}setTimeout(PG.i>=PG.seq.length?pgDone:pgShow,450)}
+  else{PG.miss=true;if(fb){fb.textContent=`That was the ${(PAD[pad]||PAD.other).name.toLowerCase()}. ${PGH[want]}`;fb.className='pgfb no'}}}
+function pgDone(){PG.on=false;const xp=S.demo?0:award(20);if(!S.demo)pathMark('pads');
+  $('#mTitle').textContent='You found every pad';$('#mBody').innerHTML=`<p>${PG.first} of ${PG.seq.length} right first time.${PG.first<7?' Try it once more until they feel familiar.':''}</p>${S.demo?'<p class="lbl">Demo kit: this one doesn\'t count. Try it with your kit.</p>':`<p class="xpline">+${xp} XP</p>`}<div class="row mt"><button class="btn pri" data-a="next">Next step</button><button class="btn" data-a="again">Again</button></div>`;
+  S.mAct.next=()=>{const c=pathCur();if(c)pathOpen(c.id);else closeModal()};S.mAct.again=()=>pgStart();renderPath()}
+$('#pathCard').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const a=b.dataset.p;if(a==='setup')obStart();else if(a==='no'){LRN.pathNo=true;lSave();renderPath()}else if(a==='all')pathAll();else if(a==='open')pathOpen(b.dataset.id)};
 
 renderAll();setPMode(store.get('pmode','click'));{const ls=store.get('lastSong',null),m=S.songs.find(x=>x.id===ls);if(m)openSong(m)}showTab(store.get('tab','play'));bbFromHash();addEventListener('hashchange',bbFromHash);
 if(store.get('debug',false))window.__kp={song,met,G,gst,PR,MK,SL,GX,gv,tm,FAV,LE,LRN,LCH,LBT,RUD,SPD,IC,HH,BB,BAL,RT,BUILTIN,chartById,leStart,midToChart,engrave,recQuant,rec,click,S};
